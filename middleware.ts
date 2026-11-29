@@ -12,6 +12,7 @@ const LIMITS: [RegExp, number][] = [
   [/^\/api\/(swap|pendle\/quote)/, 60],
   [/^\/api\/(net|lenders|v1\/wallets)/, 60],
   [/^\/api\/card/, 30],              // image rendering
+  [/^\/api\/report/, 12],            // pages a wallet's whole year from Hyperliquid
   [/^\/api\//, 240]
 ];
 const hits = new Map<string, { n: number; reset: number }>();

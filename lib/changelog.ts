@@ -3,6 +3,16 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 17, date: "2026-11-30", title: "See the rules before they bite", tag: "New",
+    items: [
+      "Rate impact: Borrow shows how your own loan moves each lender's rate, and ranks routes by the rate you would actually pay.",
+      "Parameter changes: a public feed of every LTV, threshold, cap, freeze and vault change, with a push when one touches your positions.",
+      "Lender X-ray for HyperLend, HypurrFi and Felix: every market's settings, usage, caps and oracle.",
+      "Vault X-ray now covers Morpho V2 vaults too.",
+      "Yearly report: perps PnL, fees, funding, lending interest and liquidations for a calendar year, as CSV or PDF."
+    ]
+  },
+  {
     id: 16, date: "2026-11-30", title: "Vault X-ray, withdrawal risk and a lighter app", tag: "New",
     items: [
       "Vault X-ray: where every Morpho vault lends, how much can be withdrawn now, caps, fees and risk notes.",
