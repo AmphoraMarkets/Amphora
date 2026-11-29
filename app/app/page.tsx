@@ -113,7 +113,7 @@ export default function Dashboard() {
       {connected && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{loans.data?.length ?? 0} active</span></div>
-          <LenderHealth positions={loans.data} loading={loans.isLoading} />
+          <LenderHealth positions={loans.data} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
         </div>
       )}
 

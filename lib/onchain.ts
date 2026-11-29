@@ -54,8 +54,8 @@ export async function lenderPositions(user: Address): Promise<LenderPosition[]> 
       collateralUsd: Number(coll) / 1e8, debtUsd: Number(debt) / 1e8, availableUsd: Number(avail) / 1e8,
       liqThreshold: Number(lt) / 1e4,
       healthFactor: debt === 0n ? null : Number(formatUnits(hf, 18)),
-      supplied: reserves.filter((r) => r && r.supplied > dust(r.t.symbol)).map((r) => ({ symbol: r!.t.symbol, amount: r!.supplied, collateral: r!.asColl })),
-      borrowed: reserves.filter((r) => r && r.debt > dust(r.t.symbol)).map((r) => ({ symbol: r!.t.symbol, amount: r!.debt }))
+      supplied: reserves.filter((r) => r && r.supplied > dust(r.t.symbol)).map((r) => ({ symbol: r!.t.symbol, amount: r!.supplied, collateral: r!.asColl, address: r!.t.address, decimals: r!.t.decimals })),
+      borrowed: reserves.filter((r) => r && r.debt > dust(r.t.symbol)).map((r) => ({ symbol: r!.t.symbol, amount: r!.debt, address: r!.t.address, decimals: r!.t.decimals }))
     } satisfies LenderPosition;
   }).map((p) => p.catch(() => null)));
   return out.filter((x): x is LenderPosition => !!x);

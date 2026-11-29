@@ -22,6 +22,8 @@ export const BORROW_TOKENS: Record<string, Token> = {
 export const poolAbi = parseAbi([
   "function supply(address asset, uint256 amount, address onBehalfOf, uint16 referralCode)",
   "function borrow(address asset, uint256 amount, uint256 interestRateMode, uint16 referralCode, address onBehalfOf)",
+  "function repay(address asset, uint256 amount, uint256 interestRateMode, address onBehalfOf) returns (uint256)",
+  "function withdraw(address asset, uint256 amount, address to) returns (uint256)",
   "function getUserAccountData(address user) view returns (uint256 totalCollateralBase, uint256 totalDebtBase, uint256 availableBorrowsBase, uint256 currentLiquidationThreshold, uint256 ltv, uint256 healthFactor)"
 ]);
 export const erc20Abi = parseAbi([
@@ -29,7 +31,7 @@ export const erc20Abi = parseAbi([
   "function allowance(address owner, address spender) view returns (uint256)",
   "function approve(address spender, uint256 amount) returns (bool)"
 ]);
-export const wethAbi = parseAbi(["function deposit() payable"]);
+export const wethAbi = parseAbi(["function deposit() payable", "function withdraw(uint256 wad)"]);
 export const dataProviderAbi = parseAbi([
   "function getReserveConfigurationData(address asset) view returns (uint256 decimals, uint256 ltv, uint256 liquidationThreshold, uint256 liquidationBonus, uint256 reserveFactor, bool usageAsCollateralEnabled, bool borrowingEnabled, bool stableBorrowRateEnabled, bool isActive, bool isFrozen)",
   "function getPaused(address asset) view returns (bool)"
@@ -56,6 +58,14 @@ export const userReserveAbi = parseAbi([
 export type LenderPosition = {
   id: string; name: string; url: string;
   collateralUsd: number; debtUsd: number; availableUsd: number; liqThreshold: number; healthFactor: number | null;
-  supplied: { symbol: string; amount: number; collateral: boolean }[];
-  borrowed: { symbol: string; amount: number }[];
+  supplied: { symbol: string; amount: number; collateral: boolean; address: Address; decimals: number }[];
+  borrowed: { symbol: string; amount: number; address: Address; decimals: number }[];
 };
+
+export const WHYPE = "0x5555555555555555555555555555555555555555" as Address;
+/** Rough USD price for a portfolio symbol from Hyperliquid mids (stables = 1). */
+export function priceOf(symbol: string, mids: Record<string, number>): number {
+  if (/USD/.test(symbol)) return 1;
+  if (/HYPE/.test(symbol)) return mids.HYPE ?? 0;
+  return mids[symbol] ?? 0;
+}

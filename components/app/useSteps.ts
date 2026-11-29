@@ -1,0 +1,53 @@
+"use client";
+import { useState } from "react";
+import { useChainId, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
+import type { Hash } from "viem";
+import { hyperEvm } from "@/lib/chains";
+
+export type StepState = "idle" | "active" | "done" | "skip" | "error";
+export type Step = { key: string; label: string; state: StepState; hash?: Hash };
+
+/** Runs a list of wallet transactions on HyperEVM one by one, tracking each step for the UI. */
+export function useSteps(chain: number = hyperEvm.id) {
+  const chainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
+  const { writeContractAsync } = useWriteContract();
+  const client = usePublicClient({ chainId: chain });
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const set = (key: string, patch: Partial<Step>) => setSteps((s) => s.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+
+  async function run(plan: { key: string; label: string }[], body: (ctx: { send: (key: string, req: Record<string, unknown>) => Promise<Hash>; skip: (key: string) => void; client: NonNullable<typeof client> }) => Promise<void>) {
+    if (!client) return false;
+    setError(null); setRunning(true);
+    setSteps(plan.map((p) => ({ ...p, state: "idle" })));
+    let current = plan[0]?.key;
+    try {
+      if (chainId !== chain) await switchChainAsync({ chainId: chain });
+      await body({
+        client,
+        skip: (key) => { current = key; set(key, { state: "skip" }); },
+        send: async (key, req) => {
+          current = key; set(key, { state: "active" });
+          const hash = await writeContractAsync({ ...req, chainId: chain } as unknown as Parameters<typeof writeContractAsync>[0]);
+          set(key, { hash });
+          const rc = await client.waitForTransactionReceipt({ hash });
+          if (rc.status !== "success") throw new Error("Transaction reverted");
+          set(key, { state: "done" });
+          return hash;
+        }
+      });
+      return true;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(/rejected|denied/i.test(msg) ? "You rejected the request in your wallet." : msg.split("\n")[0].slice(0, 220));
+      if (current) set(current, { state: "error" });
+      return false;
+    } finally {
+      setRunning(false);
+    }
+  }
+  const done = steps.length > 0 && steps.every((s) => s.state === "done" || s.state === "skip");
+  return { steps, error, running, done, run, reset: () => { setSteps([]); setError(null); } };
+}
