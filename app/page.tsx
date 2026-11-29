@@ -8,13 +8,15 @@ import SmoothScroll from "@/components/SmoothScroll";
 import HeroVessel from "@/components/landing/HeroVessel";
 import Story from "@/components/landing/Story";
 import { loadRisk } from "@/lib/riskdata";
-import { loadLenderData, quotesFor } from "@/lib/rates";
+import { kinetiqStats, loadLenderData, quotesFor } from "@/lib/rates";
+import { pendleMarkets } from "@/lib/pendle";
+import { radar } from "@/lib/radar";
 import { pct, usd } from "@/lib/format";
 
 export const revalidate = 60;
 
 async function liveFacts() {
-  const [risk, lenders] = await Promise.allSettled([loadRisk(14), loadLenderData()]);
+  const [risk, lenders, k, pt, rad] = await Promise.allSettled([loadRisk(14), loadLenderData(), kinetiqStats(), pendleMarkets(), radar()]);
   const rows = risk.status === "fulfilled" ? risk.value : [];
   const hype = rows.find((r) => r.coin === "HYPE");
   const quotes = lenders.status === "fulfilled" ? quotesFor(lenders.value, "HYPE", "USDC") : [];
@@ -23,6 +25,9 @@ async function liveFacts() {
     best: quotes[0],
     quotes: quotes.slice(0, 3),
     measured: rows.length,
+    stakeApy: k.status === "fulfilled" ? (k.value as { apy?: number } | null)?.apy ?? null : null,
+    fixed: pt.status === "fulfilled" ? pt.value.slice().sort((a, b) => b.fixedApy - a.fixedApy)[0] ?? null : null,
+    atRisk: rad.status === "fulfilled" ? rad.value.atRisk.length : null,
     rows: rows.slice(0, 5)
   };
 }
@@ -55,7 +60,7 @@ const JSONLD = {
 export default async function Landing() {
   const f = await liveFacts();
   const hypeD2 = f.hype?.depth.find((d) => d.band === 0.02)?.bidUsd;
-  const ecosystem = ["Elysium", "Hyperliquid", "Kinetiq", "HyperLend", "HypurrFi", "Felix", "Morpho", "Derive"];
+  const ecosystem = ["Elysium", "Hyperliquid", "Kinetiq", "HyperLend", "HypurrFi", "Felix", "Morpho", "Pendle", "Euler", "Derive"];
   const tierPill = (t: string) => (t === "Deep" ? "pill-deep" : t === "Moderate" ? "pill-mod" : t === "Thin" ? "pill-thin" : "pill-none");
 
   return (
@@ -74,7 +79,7 @@ export default async function Landing() {
           </Link>
           <nav style={{ display: "flex", alignItems: "center", gap: 26, fontSize: 15, fontWeight: 500 }}>
             <span className="hide-sm" style={{ display: "flex", gap: 26 }}>
-              <a href="#products" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Product</a>
+              <a href="#products" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Product</a><a href="#features" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Tools</a>
               <a href="#risk" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Risk</a>
               <a href="#security" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Security</a>
               <Link href="/docs" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Docs</Link>
@@ -222,10 +227,47 @@ export default async function Landing() {
         </div>
       </section>
 
+
+      {/* Everything else, already built */}
+      <section id="features" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(20px, 4vw, 60px)", paddingBottom: "clamp(40px, 6vw, 90px)" }}>
+        {LBL_NUM("02", "Everything around the loan")}
+        <h2 className="serif" style={{ margin: "14px 0 0", fontSize: "clamp(38px, 5vw, 68px)", lineHeight: 0.96, maxWidth: 820 }}>The tools you reach for <em className="grad">after</em> you borrow.</h2>
+        <div className="num" style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "22px 0 18px" }}>
+          {[
+            f.best ? `Cheapest HYPE→USDC now ${pct(f.best.borrowApy / 100, 2)} · ${f.best.lender.name}` : null,
+            f.stakeApy != null ? `kHYPE staking ${pct(f.stakeApy / 100, 2)}` : null,
+            f.fixed ? `Fixed PT-${f.fixed.name} ${pct(f.fixed.fixedApy / 100, 2)}` : null,
+            f.atRisk != null ? `${f.atRisk} big loans under 1.20 health` : null
+          ].filter(Boolean).map((t) => <span key={t as string} className="pill" style={{ background: "var(--surface-2)", color: "var(--ink)", padding: "8px 14px", fontSize: 13 }}>{t}</span>)}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(clamp(148px, 22vw, 250px), 1fr))", gap: 10 }}>
+          {[
+            ["warn", "Alerts on your phone", "Liquidation, price and Monday summary pushes. One tap opens the fix.", "/app"],
+            ["borrow", "Repay with collateral", "No stablecoins on hand? Pay the loan down with what backs it, in safe steps.", "/app"],
+            ["swap", "Swap collateral, keep the loan", "Move HYPE into kHYPE without closing your position.", "/app"],
+            ["lock", "Fixed yield", "Pendle PTs lock today's rate until maturity.", "/app/earn"],
+            ["earn", "Curated vaults + rotation", "Felix and Morpho vaults beside the pools, and a one-tap move when a better rate opens.", "/app/earn"],
+            ["bridge", "Borrow to trade", "Send borrowed USDC straight to your Hyperliquid perps account.", "/app"],
+            ["markets", "Price-drop stress test", "Drag HYPE down 30% and see which loans survive.", "/app"],
+            ["search", "Watch any wallet", "Read-only health, interest and totals across all your wallets.", "/app/watch"],
+            ["refresh", "Preview before you sign", "Every step is simulated first: what leaves, what arrives, or why it would fail.", "/app"],
+            ["layers", "Liquidation radar", "Big loans near the edge and the latest liquidations, every 5 minutes.", "/radar"],
+            ["code", "Public API & SDK", "Safe LTVs, routes, yields and wallet health for your own app or bot.", "/docs#v1"],
+            ["home", "In numbers", "Wallets, volume and the cheapest rate day by day, in public.", "/numbers"]
+          ].map(([ic, t, d, href]) => (
+            <Link key={t} href={href} className="card lift" style={{ padding: "clamp(13px, 2vw, 18px)", display: "flex", flexDirection: "column", gap: 8, textDecoration: "none", color: "var(--ink)" }}>
+              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>
+              <span style={{ fontSize: "clamp(15px, 1.6vw, 18px)", fontWeight: 600, lineHeight: 1.25 }}>{t}</span>
+              <span style={{ fontSize: "clamp(12.5px, 1.3vw, 14px)", lineHeight: 1.5, color: "var(--ink-2)" }}>{d}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* How it works */}
       <section id="how" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(40px, 6vw, 90px)", paddingBottom: "clamp(40px, 6vw, 90px)" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 28, maxWidth: 720 }}>
-          {LBL_NUM("02", "How it works")}
+          {LBL_NUM("03", "How it works")}
           <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 5.4vw, 76px)", lineHeight: 0.96 }}>Most lending breaks when liquidity is <em className="grad">thin.</em> Ours reads it.</h2>
           <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: "var(--ink-2)" }}>Other lenders trust an oracle price. Amphora checks how much the market can actually absorb, then sets every limit from it.</p>
         </div>
@@ -260,7 +302,7 @@ export default async function Landing() {
         <Landscape variant="dark" peakX={0.72} top={0.35} />
         <div className="wrap" style={{ position: "relative", paddingTop: "clamp(70px, 9vw, 130px)", paddingBottom: "clamp(70px, 9vw, 130px)", display: "flex", flexWrap: "wrap", gap: 48, alignItems: "center" }}>
           <div style={{ flex: "1 1 380px", display: "flex", flexDirection: "column", gap: 18 }}>
-            {LBL_NUM("03", "Risk engine", true)}
+            {LBL_NUM("04", "Risk engine", true)}
             <h2 className="serif" style={{ margin: 0, fontSize: "clamp(42px, 5.6vw, 80px)", lineHeight: 0.95 }}>Safe limits from <em style={{ color: "var(--foam)" }}>real</em> depth.</h2>
             <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: "#A9B4CC", maxWidth: 440 }}>Every market is scored live from the HyperCore order book. Thin markets get small limits, or none at all. Builders can use the same data through the open Risk API.</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -289,7 +331,7 @@ export default async function Landing() {
       <section id="security" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(70px, 9vw, 130px)", paddingBottom: "clamp(30px, 4vw, 60px)" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 40, alignItems: "flex-start" }}>
           <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 12 }}>
-            {LBL_NUM("04", "Security")}
+            {LBL_NUM("05", "Security")}
             <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 5vw, 68px)", lineHeight: 0.96 }}>Built to be <em>boring</em> where it matters.</h2>
           </div>
           <div style={{ flex: "1.4 1 460px", display: "flex", flexDirection: "column" }}>
@@ -314,7 +356,7 @@ export default async function Landing() {
       {/* FAQ */}
       <section className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(50px, 7vw, 100px)", paddingBottom: "clamp(50px, 7vw, 100px)", display: "flex", flexWrap: "wrap", gap: 40 }}>
         <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 10 }}>
-          {LBL_NUM("05", "FAQ")}
+          {LBL_NUM("06", "FAQ")}
           <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 5vw, 68px)", lineHeight: 0.96 }}>Questions, <em>answered.</em></h2>
         </div>
         <div style={{ flex: "1.4 1 460px", display: "flex", flexDirection: "column", gap: 12 }}>

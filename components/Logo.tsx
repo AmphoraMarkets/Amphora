@@ -10,6 +10,8 @@ const SRC: Record<string, string> = {
   HYPE: "/logos/hyperliquid.webp",
   HyperEVM: "/logos/hyperevm.webp",
   Derive: "/logos/derive.webp",
+  Pendle: "/logos/pendle.webp",
+  Euler: "/logos/euler.webp",
   Elysium: "/logos/kinetiq.webp"
 };
 
