@@ -69,7 +69,7 @@ export default function MorphoLeverage() {
       if (authed) skip("auth"); else await send("auth", { address: MORPHO, abi: morphoAbi, functionName: "setAuthorization", args: [helper, true] });
       await send("lev", { address: helper, abi: morphoSwapAbi, functionName: "leverage", args: [toParams(m.params), wei, borrowWei, r.data, (BigInt(r.amountOut) * 995n) / 1000n] });
       await send("revoke", { address: MORPHO, abi: morphoAbi, functionName: "setAuthorization", args: [helper, false] });
-    }, () => debtUsd);
+    }, () => debtUsd, { batch: true });
   }
 
   if (!MORPHO_SWAP) return null;
@@ -131,7 +131,7 @@ export function MorphoClose({ pos: p, onClose, onDone }: { pos: MorphoPosition; 
       if (authed) skip("auth"); else await send("auth", { address: MORPHO, abi: morphoAbi, functionName: "setAuthorization", args: [helper, true] });
       await send("close", { address: helper, abi: morphoSwapAbi, functionName: "close", args: [toParams(p.market.params), r.data, (BigInt(r.amountOut) * 995n) / 1000n] });
       await send("revoke", { address: MORPHO, abi: morphoAbi, functionName: "setAuthorization", args: [helper, false] });
-    }, () => p.debtUsd);
+    }, () => p.debtUsd, { batch: true });
     if (ok) onDone();
   }
   return (

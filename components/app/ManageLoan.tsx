@@ -78,7 +78,7 @@ export default function ManageLoan({ position: p, mids, initial = "repay", onClo
         const al = await client.readContract({ address: asset.address, abi: erc20Abi, functionName: "allowance", args: [address, m.pool] });
         if (al >= need) skip("approve"); else await send("approve", { address: asset.address, abi: erc20Abi, functionName: "approve", args: [m.pool, need] });
         await send("repay", { address: m.pool, abi: poolAbi, functionName: "repay", args: [asset.address, isMax ? maxUint256 : wei, 2n, address] });
-      });
+      }, undefined, { batch: true });
     } else if (mode === "add") {
       await tx.run([...(native ? [{ key: "wrap", label: "Wrap HYPE" }] : []), { key: "approve", label: `Approve ${asset.symbol}` }, { key: "supply", label: `Supply ${qty.toLocaleString()} ${asset.symbol}` }], async ({ send, skip, client }) => {
         if (native) {
@@ -88,7 +88,7 @@ export default function ManageLoan({ position: p, mids, initial = "repay", onClo
         const al = await client.readContract({ address: asset.address, abi: erc20Abi, functionName: "allowance", args: [address, m.pool] });
         if (al >= wei) skip("approve"); else await send("approve", { address: asset.address, abi: erc20Abi, functionName: "approve", args: [m.pool, wei] });
         await send("supply", { address: m.pool, abi: poolAbi, functionName: "supply", args: [asset.address, wei, address, 0] });
-      });
+      }, undefined, { batch: true });
     } else {
       const all = isMax && p.debtUsd < 0.01;
       await tx.run([{ key: "withdraw", label: `Withdraw ${all ? "all" : qty.toLocaleString()} ${asset.symbol}` }, ...(native ? [{ key: "unwrap", label: "Unwrap to HYPE" }] : [])], async ({ send, client }) => {

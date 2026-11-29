@@ -77,7 +77,7 @@ export default function MorphoManage({ pos: p, initial = "repay", onClose, onDon
         await send("withdraw", { address: MORPHO, abi: morphoAbi, functionName: "withdrawCollateral", args: [params, wei, address, address] });
         if (isHype) await send("unwrap", { address: WHYPE as Address, abi: wethAbi, functionName: "withdraw", args: [wei] });
       }
-    }, () => qty * (mode === "repay" ? m.loan.priceUsd : m.collateral.priceUsd));
+    }, () => qty * (mode === "repay" ? m.loan.priceUsd : m.collateral.priceUsd), { batch: true });
     if (ok) onDone();
   }
 

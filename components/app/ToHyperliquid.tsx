@@ -31,7 +31,7 @@ export default function ToHyperliquid({ initial, onClose }: { initial?: number; 
       const al = await client.readContract({ address: USDC, abi: erc20Abi, functionName: "allowance", args: [address, CORE_DEPOSIT] });
       if (al >= wei) skip("approve"); else await send("approve", { address: USDC, abi: erc20Abi, functionName: "approve", args: [CORE_DEPOSIT, wei] });
       await send("dep", { address: CORE_DEPOSIT, abi: depositAbi, functionName: "deposit", args: [wei, dex === "perps" ? PERPS : SPOT] });
-    }, () => qty);
+    }, () => qty, { batch: true });
   }
   return (
     <Sheet title="Send USDC to Hyperliquid" onClose={onClose} locked={tx.running}>

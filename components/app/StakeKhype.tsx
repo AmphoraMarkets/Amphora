@@ -45,7 +45,7 @@ export default function StakeKhype() {
         const al = await client.readContract({ address: KINETIQ.kHYPE, abi: erc20Abi, functionName: "allowance", args: [address, KINETIQ.stakingManager] });
         if (al >= wei) skip("approve"); else await send("approve", { address: KINETIQ.kHYPE, abi: erc20Abi, functionName: "approve", args: [KINETIQ.stakingManager, wei] });
         await send("queue", { address: KINETIQ.stakingManager, abi: stakingManagerAbi, functionName: "queueWithdrawal", args: [wei] });
-      });
+      }, undefined, { batch: true });
     }
   }
 

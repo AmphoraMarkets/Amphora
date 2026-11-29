@@ -34,6 +34,7 @@ const GLOSSARY: [string, string, React.ReactNode][] = [
   ["flash", "Flash loan", "A loan that is borrowed and repaid in the same transaction. Amphora's one-transaction tools use Morpho's free flash loan; if repayment fails, the whole transaction is undone."],
   ["slippage", "Slippage limit", "The worst price you accept on a swap. Amphora uses 0.5% by default; if the price moves more before your transaction lands, it reverts instead of filling badly."],
   ["preview", "Preview (simulation)", "Before your wallet opens, Amphora dry-runs each step on HyperEVM and shows the balance changes. If the dry run fails, nothing is sent."],
+  ["batch", "Batched transactions", "If your wallet supports EIP-5792 batches (smart-account wallets, and EIP-7702 accounts such as MetaMask Smart Account where available), steps like approve + supply are simulated together and signed in one prompt, and they land together or not at all. Other wallets sign each step in turn."],
   ["authorization", "Authorization", "Some one-transaction tools need you to allow Amphora's helper contract to act on your Morpho position for that transaction. The last step removes the permission again."]
 ];
 

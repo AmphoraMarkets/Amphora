@@ -49,7 +49,7 @@ export default function MorphoCollateralSwap({ pos: p, onClose, onDone }: { pos:
       if (authed) skip("auth"); else await send("auth", { address: MORPHO, abi: morphoAbi, functionName: "setAuthorization", args: [helper, true] });
       await send("swap", { address: helper, abi: morphoSwapAbi, functionName: "swapCollateral", args: [toParams(p.market.params), toParams(t.m.params), r.data, minOut] });
       await send("revoke", { address: MORPHO, abi: morphoAbi, functionName: "setAuthorization", args: [helper, false] });
-    }, () => p.collateralUsd);
+    }, () => p.collateralUsd, { batch: true });
     if (ok) onDone();
   }
 

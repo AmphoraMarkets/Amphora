@@ -81,7 +81,7 @@ export default function SwapPanel({ from: f0, to: t0 }: { from?: string | null; 
         if (al >= amountIn) skip("approve"); else await send("approve", { address: from.address, abi: erc20Abi, functionName: "approve", args: [b.to, amountIn] });
       }
       await sendRaw("swap", { to: b.to, data: b.data, value: BigInt(b.value ?? "0") });
-    }, () => inUsd);
+    }, () => inUsd, { batch: true });
   }
 
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: n >= 1000 ? 2 : 6 });

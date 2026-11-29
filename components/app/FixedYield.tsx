@@ -34,7 +34,7 @@ function usePendleTx() {
         if (al >= amountIn) skip("approve"); else await send("approve", { address: tokenIn, abi: erc20Abi, functionName: "approve", args: [q.to, amountIn] });
       }
       await sendRaw("swap", { to: q.to, data: q.data, value: BigInt(q.value) });
-    });
+    }, undefined, { batch: true });
   }
   return { tx, exec };
 }

@@ -46,7 +46,7 @@ function SupplySheet({ asset, offer, onClose }: { asset: LendAsset; offer: LendO
       if (al >= wei) skip("approve"); else await send("approve", { address: a.address, abi: erc20Abi, functionName: "approve", args: [m.pool, wei] });
       if (isVault) await send("supply", { address: m.pool, abi: vaultAbi, functionName: "deposit", args: [wei, address] });
       else await send("supply", { address: m.pool, abi: poolAbi, functionName: "supply", args: [a.address, wei, address, 0] });
-    });
+    }, undefined, { batch: true });
   }
 
   return (
