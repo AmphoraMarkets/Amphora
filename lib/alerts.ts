@@ -5,6 +5,7 @@ import { BORROWS, LENDERS, loadLenderData, quotesFor, type BorrowKey, type Colla
 import { felixTroves, lenderPositions, reserveStatuses } from "./onchain";
 import { morphoPositions } from "./morphoApi";
 import { netSummary } from "./net";
+import { recordSnapshot } from "./portfolioHistory";
 import { AAVE_MARKETS } from "./aave";
 
 /**
@@ -175,7 +176,7 @@ export async function runDigest() {
   for (const [id, e] of subs) {
     for (const r of e.rules) {
       if (r.type !== "digest" || now - (e.last[r.id] ?? 0) < 6 * 86400_000) continue;
-      if (!memo.has(r.wallet)) memo.set(r.wallet, Promise.all([netSummary(r.wallet).catch(() => null), loansOf(r.wallet)]).then(([n, l]) => ({ net: n?.netMonthUsd ?? 0, hf: l.length ? Math.min(...l.map((x) => x.hf)) : null, lines: n?.lines.length ?? 0 })));
+      if (!memo.has(r.wallet)) memo.set(r.wallet, Promise.all([netSummary(r.wallet).catch(() => null), loansOf(r.wallet)]).then(async ([n, l]) => { if (n) await recordSnapshot(r.wallet, n).catch(() => {}); return { net: n?.netMonthUsd ?? 0, hf: l.length ? Math.min(...l.map((x) => x.hf)) : null, lines: n?.lines.length ?? 0 }; }));
       const w = await memo.get(r.wallet)!;
       const parts = [
         w.lines ? `Net interest ${money(w.net)}/mo` : "No open positions",

@@ -5,7 +5,7 @@ import { morphoPositions, vaultPositions } from "./morphoApi";
 
 /** One interest-bearing line in a wallet: something it earns on, or a loan it pays for. */
 export type NetLine = { source: string; side: "earn" | "borrow"; asset: string; amount: number; usd: number; apy: number; yearlyUsd: number };
-export type NetSummary = { lines: NetLine[]; earnYearUsd: number; costYearUsd: number; netYearUsd: number; netMonthUsd: number; updatedAt: number };
+export type NetSummary = { lines: NetLine[]; earnYearUsd: number; costYearUsd: number; netYearUsd: number; netMonthUsd: number; netWorthUsd: number; updatedAt: number };
 
 const dpRates = parseAbi([
   "function getReserveData(address asset) view returns (uint256 unbacked, uint256 accruedToTreasuryScaled, uint256 totalAToken, uint256 totalStableDebt, uint256 totalVariableDebt, uint256 liquidityRate, uint256 variableBorrowRate, uint256 stableBorrowRate, uint256 averageStableBorrowRate, uint256 liquidityIndex, uint256 variableBorrowIndex, uint40 lastUpdateTimestamp)"
@@ -47,5 +47,8 @@ export async function netSummary(user: Address): Promise<NetSummary> {
   const earn = lines.filter((l) => l.side === "earn").reduce((a, l) => a + l.yearlyUsd, 0);
   const cost = lines.filter((l) => l.side === "borrow").reduce((a, l) => a + l.yearlyUsd, 0);
   lines.sort((a, b) => Number(a.side === "borrow") - Number(b.side === "borrow") || b.usd - a.usd);
-  return { lines, earnYearUsd: earn, costYearUsd: cost, netYearUsd: earn - cost, netMonthUsd: (earn - cost) / 12, updatedAt: Date.now() };
+  // Net worth in lending: everything supplied or held as collateral and in vaults, minus all debt.
+  const netWorthUsd = aave.reduce((a, p) => a + p.collateralUsd + p.supplied.filter((x) => !x.collateral).reduce((b, x) => b + x.amount * priceOf(x.symbol, px), 0) - p.debtUsd, 0)
+    + felix.reduce((a, t) => a + t.collUsd - t.debt, 0) + morpho.reduce((a, l) => a + l.collateralUsd - l.debtUsd, 0) + vaults.reduce((a, v) => a + v.usd, 0);
+  return { lines, earnYearUsd: earn, costYearUsd: cost, netYearUsd: earn - cost, netMonthUsd: (earn - cost) / 12, netWorthUsd, updatedAt: Date.now() };
 }
