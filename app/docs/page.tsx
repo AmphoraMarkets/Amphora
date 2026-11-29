@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Mark, Wordmark } from "@/components/Mark";
+import { Icon } from "@/components/Icon";
+import { BANDS, LIQ_BUFFER, MAX_LTV, MIN_DEPTH_USD, safeLtv } from "@/lib/risk";
+
+export const metadata: Metadata = { title: "Docs", description: "How Amphora measures risk, the open Risk API, data sources and contracts." };
+
+const TOC = [
+  ["overview", "Overview"],
+  ["risk", "Risk engine"],
+  ["api", "Risk API"],
+  ["borrow", "Borrow routing"],
+  ["earn", "Earn"],
+  ["contracts", "Contracts"],
+  ["sources", "Data sources"],
+  ["network", "Network"]
+] as const;
+
+function H({ id, n, children }: { id: string; n: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="serif" style={{ scrollMarginTop: 100, margin: "56px 0 14px", fontSize: "clamp(32px, 4vw, 44px)", lineHeight: 1.05, display: "flex", alignItems: "baseline", gap: 14 }}>
+      <span className="num" style={{ fontSize: 14, color: "#1FB5A6" }}>{n}</span>{children}
+    </h2>
+  );
+}
+const P = ({ children }: { children: React.ReactNode }) => <p style={{ margin: "0 0 14px", fontSize: 16, lineHeight: 1.7, color: "var(--ink-2)" }}>{children}</p>;
+const Code = ({ children }: { children: string }) => (
+  <pre className="num" style={{ margin: "0 0 16px", padding: "16px 18px", borderRadius: 16, background: "var(--navy-deep)", color: "#DDF5EF", fontSize: 13, lineHeight: 1.6, overflowX: "auto", letterSpacing: 0 }}>{children}</pre>
+);
+
+export default function Docs() {
+  const examples = [20_000, 50_000, 250_000, 1_000_000, 10_000_000, 100_000_000];
+  return (
+    <div style={{ position: "relative", minHeight: "100vh", overflowX: "clip" }}>
+      <div className="blob" style={{ width: 380, height: 380, left: -140, top: -80, background: "#BDF3E7" }} />
+      <div className="blob" style={{ width: 340, height: 340, right: -120, top: 300, background: "#DCD7FF" }} />
+      <header style={{ position: "sticky", top: 12, zIndex: 20, padding: "0 12px" }}>
+        <div className="glass" style={{ maxWidth: 1080, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 60, padding: "0 8px 0 18px", borderRadius: 999 }}>
+          <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="dc" /><Wordmark size={23} /><span className="label hide-sm" style={{ marginLeft: 8 }}>Docs</span></Link>
+          <Link href="/app" className="btn btn-dark" style={{ minHeight: 46, padding: "0 20px" }}>Launch app <Icon name="arrow" size={16} /></Link>
+        </div>
+      </header>
+
+      <div style={{ position: "relative", maxWidth: 1080, margin: "0 auto", padding: "40px 20px 100px", display: "flex", gap: 48, alignItems: "flex-start", flexWrap: "wrap" }}>
+        <nav aria-label="On this page" className="hide-sm" style={{ flex: "0 0 200px", position: "sticky", top: 100, display: "flex", flexDirection: "column", gap: 4 }}>
+          <span className="label" style={{ marginBottom: 8 }}>On this page</span>
+          {TOC.map(([id, l]) => <a key={id} href={`#${id}`} style={{ color: "var(--ink-2)", textDecoration: "none", fontSize: 15, padding: "6px 0" }}>{l}</a>)}
+        </nav>
+
+        <article style={{ flex: "1 1 560px", minWidth: 0, maxWidth: 720 }}>
+          <div className="label">Documentation</div>
+          <h1 className="serif" style={{ margin: "6px 0 16px", fontSize: "clamp(48px, 7vw, 84px)", lineHeight: 0.95 }}>How Amphora <em className="grad">reads</em> the market.</h1>
+          <P>Amphora is a credit and yield hub on Elysium, the Hyperliquid L2 built by Kinetiq. It compares every lender in the Hyperliquid stack, sets borrowing limits from real order-book depth, and runs yield strategies from your own wallet.</P>
+
+          <H id="overview" n="01">Overview</H>
+          <P>Three products share one risk engine:</P>
+          <ul style={{ margin: "0 0 14px", paddingLeft: 20, fontSize: 16, lineHeight: 1.8, color: "var(--ink-2)" }}>
+            <li><b>Borrow</b>: live rates from HyperLend, HypurrFi and Felix, ranked cheapest first, plus Hock fixed-term loans on Elysium.</li>
+            <li><b>Earn</b>: delta-neutral HYPE funding, planned with live and 7-day funding data. Amphora pools follow after review.</li>
+            <li><b>Markets</b>: safe loan-to-value for every market, measured from live HyperCore depth.</li>
+          </ul>
+
+          <H id="risk" n="02">Risk engine</H>
+          <P>Most lenders price collateral from an oracle. That says what a token is worth, not how much of it the market can absorb during a liquidation. Amphora measures the second thing directly.</P>
+          <P>For each market we read the HyperCore L2 order book and sum the USD value of bids within {BANDS.map((b) => `${b * 100}%`).join(", ")} of mid. The info API shows 20 levels per side, so we also read aggregated books and use, for every band, the finest book that reaches past it.</P>
+          <Code>{`depth2 = USD of bids within 2% of mid
+ltv    = 0.30 + 0.12 × log10(depth2 / 50,000)
+ltv    = clamp(ltv, 0, ${MAX_LTV})        // never above ${MAX_LTV * 100}%
+ltv    = 0 if depth2 < $${MIN_DEPTH_USD.toLocaleString("en-US")}   // not borrowable
+liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
+          <div className="card" style={{ padding: 0, overflow: "hidden", marginBottom: 16 }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 15 }}>
+              <thead><tr style={{ background: "#F4F7F6" }}><th style={{ textAlign: "left", padding: "12px 16px" }}>Depth at −2%</th><th style={{ textAlign: "right", padding: "12px 16px" }}>Safe LTV</th></tr></thead>
+              <tbody>
+                {examples.map((d) => (
+                  <tr key={d} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td className="num" style={{ padding: "10px 16px" }}>${d.toLocaleString("en-US")}</td>
+                    <td className="num" style={{ padding: "10px 16px", textAlign: "right", fontWeight: 600 }}>{safeLtv(d) ? `${(safeLtv(d) * 100).toFixed(1)}%` : "Not borrowable"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <P>Tiers: <b>Deep</b> from 55%, <b>Moderate</b> from 42%, <b>Thin</b> below that, <b>Too thin</b> when the market is not borrowable. Liquid-staked HYPE (kHYPE) uses the HYPE book with a 10% haircut. These parameters are v1 and will be revised after review.</P>
+
+          <H id="api" n="03">Risk API</H>
+          <P>The same data is open to any builder. No key needed. Responses are cached for about 10 seconds and allow cross-origin requests.</P>
+          <Code>{`GET https://amphora.markets/api/risk
+
+{
+  "method": { "source": "HyperCore L2 order book (bids)", "depthBand": "-2% from mid", ... },
+  "assets": [
+    {
+      "coin": "HYPE",
+      "mid": 63.1,
+      "spreadBps": 1.6,
+      "depth": [{ "band": 0.005, "bidUsd": 1888113, "askUsd": 1742003 }, ...],
+      "safeLtv": 0.578,
+      "liqThreshold": 0.658,
+      "tier": "Deep",
+      "fundingApr": 0.11,
+      "dayVolumeUsd": 412000000,
+      "change24h": -0.005
+    }
+  ],
+  "updatedAt": 1795933926220
+}`}</Code>
+          <P>Other public endpoints: <span className="num">/api/rates?collateral=HYPE&amp;borrow=USDC</span> for live lender quotes, <span className="num">/api/funding?coin=HYPE</span> for current and 7-day funding, and <span className="num">/api/book/HYPE</span> for raw books.</P>
+
+          <H id="borrow" n="04">Borrow routing</H>
+          <P>Choose collateral (HYPE, kHYPE, BTC, ETH) and the asset to borrow (USDC, USDT0, feUSD). Amphora ranks live offers by borrow APY and shows each lender&apos;s own maximum LTV next to Amphora&apos;s safe limit. Routed loans settle on the lender&apos;s contracts; Amphora never takes custody of collateral on these routes.</P>
+
+          <H id="earn" n="05">Earn</H>
+          <P>The delta-neutral HYPE strategy holds spot HYPE and an equal 1× short perp on Hyperliquid. Price exposure cancels out, and while funding is positive, longs pay the short every hour. The planner uses the 7-day average funding on the hedged half of your size. Funding can turn negative, and both legs can be closed at any time.</P>
+
+          <H id="contracts" n="06">Contracts</H>
+          <P><b>AmphoraMarket</b> is an isolated lending market for Amphora&apos;s own pools. It is written and tested, and <b>not deployed</b>. It will only go live after an independent security review.</P>
+          <ul style={{ margin: "0 0 14px", paddingLeft: 20, fontSize: 16, lineHeight: 1.8, color: "var(--ink-2)" }}>
+            <li>LTV can be lowered by the risk keeper instantly, and raised only through a 24-hour timelock. Hard cap 70%.</li>
+            <li>Withdraw, repay and liquidate keep working while paused.</li>
+            <li>Liquidations: up to 50% per call, 5% bonus. Stale prices (over 1 hour) revert.</li>
+          </ul>
+          <a href="https://github.com/AmphoraMarkets/amphora/tree/main/contracts" className="btn btn-ghost" style={{ minHeight: 46 }}>View contracts on GitHub <Icon name="ext" size={16} /></a>
+
+          <H id="sources" n="07">Data sources</H>
+          <ul style={{ margin: "0 0 14px", paddingLeft: 20, fontSize: 16, lineHeight: 1.8, color: "var(--ink-2)" }}>
+            <li>HyperCore: public Hyperliquid info API (order books, market contexts, funding history, account state).</li>
+            <li>Lender rates and LTVs: DefiLlama yields API, refreshed every few minutes.</li>
+            <li>Balances: Elysium and HyperEVM RPC, read from your connected wallet address.</li>
+          </ul>
+
+          <H id="network" n="08">Network</H>
+          <Code>{`Network   Elysium (Kinetiq)
+Chain ID  99901
+RPC       https://rpc.elysium.kinetiq.xyz
+Explorer  https://elysium.kinetiq.xyz/explorer
+Gas       HYPE`}</Code>
+        </article>
+      </div>
+    </div>
+  );
+}

@@ -57,6 +57,7 @@ export default async function Landing() {
               <a href="#products" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Product</a>
               <a href="#risk" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Risk</a>
               <a href="#security" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Security</a>
+              <Link href="/docs" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Docs</Link>
             </span>
             <Link href="/app" className="btn btn-dark" style={{ minHeight: 46, padding: "0 20px" }}>Launch app <Icon name="arrow" size={16} /></Link>
           </nav>
@@ -244,7 +245,7 @@ export default async function Landing() {
             <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: "#A9B4CC", maxWidth: 440 }}>Every market is scored live from the HyperCore order book. Thin markets get small limits, or none at all. Builders can use the same data through the open Risk API.</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <Link href="/app/markets" className="btn btn-light">Explore markets <Icon name="arrow" size={16} /></Link>
-              <a href="/api/risk" className="btn" style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.4)" }}>Risk API (JSON)</a>
+              <Link href="/docs#api" className="btn" style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.4)" }}>Risk API docs</Link>
             </div>
           </div>
           <div style={{ flex: "1 1 420px", background: "rgba(255,255,255,0.06)", borderRadius: 28, padding: "10px 24px", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.1)", backdropFilter: "blur(12px)" }}>
@@ -322,7 +323,7 @@ export default async function Landing() {
           </div>
           <div style={{ display: "flex", gap: 48, flexWrap: "wrap", fontSize: 15 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}><span className="label">Product</span><Link href="/app/borrow" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Borrow</Link><Link href="/app/earn" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Earn</Link><Link href="/app/markets" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Markets</Link></div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}><span className="label">Developers</span><a href="/api/risk" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Risk API</a><a href="https://github.com/AmphoraMarkets/amphora" style={{ color: "var(--ink-2)", textDecoration: "none" }}>GitHub</a></div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}><span className="label">Developers</span><Link href="/docs" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Docs</Link><a href="/api/risk" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Risk API</a><a href="https://github.com/AmphoraMarkets/amphora" style={{ color: "var(--ink-2)", textDecoration: "none" }}>GitHub</a></div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}><span className="label">Network</span><a href="https://elysium.kinetiq.xyz/explorer" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Elysium explorer</a></div>
           </div>
         </div>

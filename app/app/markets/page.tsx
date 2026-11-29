@@ -65,7 +65,7 @@ export default function Markets() {
       </div>
       <div className="card" style={{ marginTop: 18, background: "var(--navy)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div><div style={{ fontSize: 16, fontWeight: 600 }}>Risk API for builders</div><div style={{ fontSize: 13, color: "#A9B4CC" }}>The same safe-LTV data, as open JSON.</div></div>
-        <a href="/api/risk" className="btn btn-light" style={{ minHeight: 44, fontSize: 14 }}>Open /api/risk</a>
+        <a href="/docs#api" className="btn btn-light" style={{ minHeight: 44, fontSize: 14 }}>Risk API docs</a>
       </div>
     </div>
   );
