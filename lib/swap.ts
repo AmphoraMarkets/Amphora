@@ -22,7 +22,9 @@ export const isSwapToken = (a: string) => allowed.has(a.toLowerCase());
 export type RouteSummary = { tokenIn: string; amountIn: string; amountInUsd: string; tokenOut: string; amountOut: string; amountOutUsd: string; gasUsd: string; route: { pool: string; exchange: string }[][]; [k: string]: unknown };
 
 export async function swapQuote(tokenIn: Address, tokenOut: Address, amountIn: bigint) {
-  const u = `${BASE}/routes?tokenIn=${tokenIn}&tokenOut=${tokenOut}&amountIn=${amountIn}`;
+  // SWAP_EXCLUDED_SOURCES (comma list) lets a fork test skip sources that need live-only state, e.g. signed-quote AMMs.
+  const ex = process.env.SWAP_EXCLUDED_SOURCES ? `&excludedSources=${encodeURIComponent(process.env.SWAP_EXCLUDED_SOURCES)}` : "";
+  const u = `${BASE}/routes?tokenIn=${tokenIn}&tokenOut=${tokenOut}&amountIn=${amountIn}${ex}`;
   const j = await fetch(u, { headers: HEADERS, cache: "no-store" }).then((r) => r.json());
   if (j.code !== 0 || !j.data?.routeSummary) throw new Error(j.message ?? "No route");
   return { routeSummary: j.data.routeSummary as RouteSummary, router: j.data.routerAddress as Address };

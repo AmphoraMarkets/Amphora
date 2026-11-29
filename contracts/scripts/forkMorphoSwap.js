@@ -55,6 +55,30 @@ async function main() {
   console.log("without authorization reverts:", failed);
   await (await morpho.setAuthorization(h, true)).wait();
   const rc = await (await helper.swapCollateral(P(src), P(dst), b.data, minOut)).wait();
+
+  // Leverage on the new market: flash-borrow 1,000 USDC → kHYPE → supply, plus 5 kHYPE added from the wallet.
+  const route = async (tin, tout, amt) => {
+    const q2 = await fetch(`${API}/api/swap/quote?tokenIn=${tin}&tokenOut=${tout}&amountIn=${amt}`).then((r) => r.json());
+    return fetch(`${API}/api/swap/build`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ routeSummary: q2.routeSummary, sender: h, slippageBps: 300 }) }).then((r) => r.json());
+  };
+  const before = await morpho.position(dst.id, userAddr);
+  const lev = ethers.parseUnits("1000", 6);
+  const r1 = await route(src.params.loanToken, dst.params.collateralToken, lev);
+  const add = ethers.parseUnits("5", 18);
+  await (await kh.approve(h, add)).wait().catch(() => {});
+  const khBal = await kh.balanceOf(userAddr);
+  const addAmt = khBal >= add ? add : 0n;
+  await (await helper.leverage(P(dst), addAmt, lev, r1.data, (BigInt(r1.amountOut) * 960n) / 1000n)).wait();
+  const afterLev = await morpho.position(dst.id, userAddr);
+  console.log("leverage: collateral", ethers.formatUnits(before[2], 18), "→", ethers.formatUnits(afterLev[2], 18), "added from wallet", ethers.formatUnits(addAmt, 18), "borrowShares", before[1].toString(), "→", afterLev[1].toString());
+
+  // Close everything: sell all collateral for USDC, repay, keep the rest.
+  const usdcC = new ethers.Contract(src.params.loanToken, eAbi, user);
+  const u0 = await usdcC.balanceOf(userAddr);
+  const r2 = await route(dst.params.collateralToken, src.params.loanToken, afterLev[2]);
+  await (await helper.close(P(dst), r2.data, (BigInt(r2.amountOut) * 960n) / 1000n)).wait();
+  const closed = await morpho.position(dst.id, userAddr);
+  console.log("close: borrowShares", closed[1].toString(), "collateral", closed[2].toString(), "USDC returned", ethers.formatUnits((await usdcC.balanceOf(userAddr)) - u0, 6));
   await (await morpho.setAuthorization(h, false)).wait();
 
   const s = await morpho.position(src.id, userAddr), t = await morpho.position(dst.id, userAddr);

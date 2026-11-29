@@ -9,7 +9,7 @@ what the contract must guarantee, who can do what, and what has already been che
 |---|---|---|
 | `src/AmphoraMarket.sol` | ~270 | Isolated lending market. |
 | `src/HyperCorePriceFeed.sol` | ~70 | `HyperCorePriceFeed` (HyperCore oracle precompile) and `LstPriceFeed` (kHYPE = HYPE x redemption rate). |
-| `src/AmphoraMorphoSwap.sol` | ~90 | One-transaction collateral swap between Morpho Blue markets via Morpho flash loan + KyberSwap router. Users grant it Morpho authorization for the duration of the swap. Key properties: every Morpho action is on behalf of the `swapCollateral` caller only; the flash-loan callback only runs while that call is active; no balances persist; the router target is immutable. Fork test: `scripts/forkMorphoSwap.js`. |
+| `src/AmphoraMorphoSwap.sol` | ~150 | One-transaction Morpho Blue tools via Morpho flash loan + KyberSwap router: collateral swap between markets, leverage, and close-with-collateral. Users grant it Morpho authorization for the duration of the swap. Key properties: every Morpho action is on behalf of the `swapCollateral` caller only; the flash-loan callback only runs while that call is active; no balances persist; the router target is immutable. Fork test: `scripts/forkMorphoSwap.js`. |
 | `src/mocks/Mocks.sol` | — | Test-only token and price feed. Out of scope. |
 
 Compiler `0.8.24` (cancun), OpenZeppelin Contracts 5.x (`SafeERC20`, `ReentrancyGuard`, `Math`).

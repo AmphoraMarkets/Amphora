@@ -52,5 +52,7 @@ export function sharesToAssets(shares: bigint, totalAssets: bigint, totalShares:
 /** AmphoraMorphoSwap helper (one-transaction collateral swap via Morpho flash loan). Unset until deployed. */
 export const MORPHO_SWAP = (process.env.NEXT_PUBLIC_MORPHO_SWAP || "") as Address | "";
 export const morphoSwapAbi = parseAbi([
-  `function swapCollateral(${MP} src, ${MP} dst, bytes swapData, uint256 minCollateralOut)`
+  `function swapCollateral(${MP} src, ${MP} dst, bytes swapData, uint256 minCollateralOut)`,
+  `function leverage(${MP} m, uint256 addCollateral, uint256 borrowAssets, bytes swapData, uint256 minCollateralOut)`,
+  `function close(${MP} m, bytes swapData, uint256 minLoanOut)`
 ]);

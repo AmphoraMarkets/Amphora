@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 const FixedYield = dynamic(() => import("@/components/app/FixedYield"), { ssr: false, loading: () => <div className="shim" style={{ height: 200, borderRadius: 22 }} /> });
 const LendPanel = dynamic(() => import("@/components/app/LendPanel"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const StakeKhype = dynamic(() => import("@/components/app/StakeKhype"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
+const MorphoLeverage = dynamic(() => import("@/components/app/MorphoLeverage"), { ssr: false });
 const LeverageLoop = dynamic(() => import("@/components/app/LeverageLoop"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const HedgeExecutor = dynamic(() => import("@/components/app/HedgeExecutor"), { ssr: false, loading: () => <div className="shim" style={{ height: 120, borderRadius: 16 }} /> });
 import { useState } from "react";
@@ -128,6 +129,7 @@ export default function Earn() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 14, alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <DeltaNeutral />
+            <MorphoLeverage />
             <LeverageLoop />
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
