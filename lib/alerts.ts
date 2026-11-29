@@ -7,6 +7,7 @@ import { morphoPositions } from "./morphoApi";
 import { netSummary } from "./net";
 import { recordSnapshot } from "./portfolioHistory";
 import { AAVE_MARKETS } from "./aave";
+import { monitor } from "./status";
 
 /**
  * Borrow-rate alerts delivered as Web Push. Subscriptions and their rules live in one private blob.
@@ -18,7 +19,8 @@ export type Rule =
   | { id: string; type: "cheaper"; lender: string; borrow: BorrowKey; collateral: CollateralKey; pp: number }
   | { id: string; type: "health"; wallet: `0x${string}`; hf: number }
   | { id: string; type: "digest"; wallet: `0x${string}` }
-  | { id: string; type: "price"; coin: "HYPE" | "BTC" | "ETH"; dir: "above" | "below"; px: number };
+  | { id: string; type: "price"; coin: "HYPE" | "BTC" | "ETH"; dir: "above" | "below"; px: number }
+  | { id: string; type: "status" };
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 type Entry = { sub: PushSub; rules: Rule[]; created: number; last: Record<string, number> };
 type Store = Record<string, Entry>;
@@ -40,6 +42,7 @@ async function write(s: Store) {
 }
 
 const validRule = (r: Rule): boolean =>
+  r?.type === "status" ? r.id === "status" :
   r?.type === "price" ? typeof r.id === "string" && r.id.length <= 60 && ["HYPE", "BTC", "ETH"].includes(r.coin) && (r.dir === "above" || r.dir === "below") && r.px > 0 && r.px < 1e7 :
   r?.type === "digest" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) :
   r?.type === "health" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) && r.hf >= 1.05 && r.hf <= 3 :
@@ -89,7 +92,7 @@ export async function runAlerts() {
   for (const id of ids) {
     const e = store[id];
     for (const r of e.rules) {
-      if (r.type === "health" || r.type === "digest" || r.type === "price") continue;
+      if (r.type === "health" || r.type === "digest" || r.type === "price" || r.type === "status") continue;
       if (now - (e.last[r.id] ?? 0) < COOLDOWN_MS) continue;
       const qs = quotes(r.collateral, r.borrow).filter((q) => q.open);
       const best = [...qs].sort((a, b) => a.apy - b.apy)[0];
@@ -224,4 +227,23 @@ export async function runPrice() {
   }
   if (changed) await write(store);
   return { sent };
+}
+
+/** Status monitor: probes every dependency and pushes incident open/close moments to /status subscribers. */
+export async function runStatus() {
+  const { checks, notify } = await monitor();
+  let sent = 0, removed = 0;
+  if (notify.length) {
+    vapid();
+    const store = await read();
+    for (const [id, e] of Object.entries(store)) {
+      if (!e.rules.some((r) => r.type === "status")) continue;
+      for (const n of notify) {
+        try { await webpush.sendNotification(e.sub, JSON.stringify({ ...n, url: "/status" }), { TTL: 3600, urgency: "high" }); sent++; }
+        catch (err) { const code = (err as { statusCode?: number }).statusCode; if (code === 404 || code === 410) { delete store[id]; removed++; break; } }
+      }
+    }
+    if (removed) await write(store);
+  }
+  return { down: checks.filter((c) => c.status === "down").map((c) => c.id), incidents: notify.length, sent, removed };
 }

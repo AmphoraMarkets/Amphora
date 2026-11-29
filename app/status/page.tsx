@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Mark, Wordmark } from "@/components/Mark";
+import StatusSubscribe from "@/components/app/StatusSubscribe";
+import { overall, runChecks, statusHistory, type Check, type Level } from "@/lib/status";
+
+export const revalidate = 60;
+export const maxDuration = 30;
+
+export const metadata: Metadata = {
+  title: "Amphora status",
+  description: "Live status of everything Amphora depends on: HyperEVM and Elysium RPCs, Hyperliquid, lender reads, Morpho, KyberSwap, Pendle and Amphora's own scheduled jobs.",
+  alternates: { canonical: "/status" }
+};
+
+const PILL: Record<Level, [string, string]> = { ok: ["pill-deep", "Operational"], degraded: ["pill-thin", "Degraded"], down: ["pill-none", "Down"], off: ["pill-mod", "Not live"] };
+const HEAD: Record<Level, string> = { ok: "All systems operational", degraded: "Some systems are degraded", down: "Part of Amphora is down", off: "Status unknown" };
+const when = (t: number) => new Date(t).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+const mins = (a: number, b: number) => { const m = Math.round((b - a) / 60000); return m < 90 ? `${m} min` : `${(m / 60).toFixed(1)} h`; };
+
+export default async function Status() {
+  const [checks, inc] = await Promise.all([runChecks(), statusHistory()]);
+  const all = overall(checks);
+  const groups = ["Chains", "Data", "Routing", "Jobs"] as Check["group"][];
+  const card: React.CSSProperties = { padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 };
+  return (
+    <div style={{ maxWidth: 820, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
+      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="st" /><Wordmark size={22} /></Link>
+      <div>
+        <div className="label">Live · checked every minute</div>
+        <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>{HEAD[all]}</h1>
+        <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "var(--ink-2)" }}>Amphora reads chains and partner APIs directly. If one of them is slow or down, the matching part of the app shows stale or missing numbers; your funds stay in the protocols themselves either way.</p>
+      </div>
+      <div className="card" style={card}><StatusSubscribe /></div>
+      {inc.open.length > 0 && (
+        <div className="card" style={{ ...card, background: "var(--err-bg)" }}>
+          <div className="label">Ongoing</div>
+          {inc.open.map((i) => <div key={i.id} style={{ fontSize: 14 }}><b>{i.name}</b> down since {when(i.from)} · {i.detail}</div>)}
+        </div>
+      )}
+      {groups.map((g) => (
+        <div key={g} className="card" style={card}>
+          <div className="label">{g}</div>
+          {checks.filter((c) => c.group === g).map((c) => (
+            <div key={c.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "2px 12px", alignItems: "center" }}>
+              <span style={{ fontSize: 15, fontWeight: 600 }}>{c.name}</span>
+              <span className={`pill ${PILL[c.status][0]}`}>{PILL[c.status][1]}</span>
+              <span className="num" style={{ fontSize: 13, color: "var(--muted)", gridColumn: "1 / -1" }}>{c.detail}{c.ms != null ? ` · ${c.ms} ms` : ""}</span>
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="card" style={card}>
+        <div className="label">Recent incidents</div>
+        {inc.history.length === 0 ? <span style={{ fontSize: 14, color: "var(--muted)" }}>None recorded.</span> :
+          inc.history.slice(0, 15).map((i) => <div key={`${i.id}-${i.from}`} className="num" style={{ fontSize: 13 }}><b>{i.name}</b> · {when(i.from)} · {mins(i.from, i.to!)} · {i.detail}</div>)}
+      </div>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Machine-readable: <a href="/api/status">/api/status</a> · <Link href="/app">Open the app</Link></p>
+    </div>
+  );
+}

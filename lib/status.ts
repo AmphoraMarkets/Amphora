@@ -1,0 +1,141 @@
+import { get, put } from "@vercel/blob";
+import { createPublicClient, http, type Address } from "viem";
+import { elysium, hyperEvm } from "./chains";
+import { readIndex } from "./borrowerIndex";
+import { reserveStatuses } from "./onchain";
+import { morphoVaults } from "./morphoApi";
+import { swapQuote } from "./swap";
+import { pendleMarkets } from "./pendle";
+import { RISK_ORACLE, riskOracleAbi, assetKey } from "./riskOracle";
+
+/**
+ * Public status: each dependency Amphora relies on is probed, and the scheduled jobs leave a heartbeat.
+ * The 5-minute health run calls `monitor()`, which opens an incident after two failed probes in a row and
+ * closes it on the first good one, pushing both moments to everyone who subscribed on /status.
+ */
+export type Level = "ok" | "degraded" | "down" | "off";
+export type Check = { id: string; name: string; group: "Chains" | "Data" | "Routing" | "Jobs"; status: Level; ms?: number; detail: string };
+export type Incident = { id: string; name: string; from: number; to?: number; detail: string };
+type State = { fails: Record<string, number>; open: Record<string, Incident>; history: Incident[] };
+
+const evm = createPublicClient({ chain: hyperEvm, transport: http(undefined, { timeout: 8000, retryCount: 1 }) });
+const ely = createPublicClient({ chain: elysium, transport: http(undefined, { timeout: 8000, retryCount: 1 }) });
+const STATE = "status/v1.json";
+const beatPath = (job: string) => `status/beat-${job}.json`;
+const JOBS: { id: string; name: string; everyMin: number }[] = [
+  { id: "health", name: "Liquidation alerts and radar index (every 5 min)", everyMin: 5 },
+  { id: "rates", name: "Rate alerts (every 30 min)", everyMin: 30 },
+  { id: "digest", name: "Weekly digest (Mondays)", everyMin: 7 * 24 * 60 }
+];
+
+const hasBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
+async function readJson<T>(path: string): Promise<T | null> {
+  if (!hasBlob()) return null;
+  try {
+    const r = await get(path, { access: "private", useCache: false });
+    if (!r || r.statusCode !== 200) return null;
+    return (await new Response(r.stream).json()) as T;
+  } catch { return null; }
+}
+const writeJson = (path: string, v: unknown) => put(path, JSON.stringify(v), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
+
+/** Scheduled jobs call this at the end of each run. */
+export async function beat(job: string, ok = true) {
+  if (!hasBlob()) return;
+  await writeJson(beatPath(job), { at: Date.now(), ok }).catch(() => {});
+}
+
+async function timed<T>(fn: () => Promise<T>, ms = 10_000): Promise<{ v?: T; ms: number; err?: string }> {
+  const t = Date.now();
+  try {
+    const v = await Promise.race([fn(), new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timed out")), ms))]);
+    return { v, ms: Date.now() - t };
+  } catch (e) { return { ms: Date.now() - t, err: String((e as Error).message ?? e).slice(0, 120) }; }
+}
+const ago = (s: number) => (s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 172800 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`);
+
+export async function runChecks(): Promise<Check[]> {
+  const USDC = "0xb88339CB7199b77E23DB6E890353E22632Ba630f" as Address, HYPE = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE" as Address;
+  const [head, elyHead, core, aave, morpho, kyber, pendle, idx, oracle, ...beats] = await Promise.all([
+    timed(() => evm.getBlock()),
+    timed(() => ely.getBlock()),
+    timed(() => fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "allMids" }), cache: "no-store" }).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json() as Promise<Record<string, string>>; })),
+    timed(() => reserveStatuses()),
+    timed(() => morphoVaults()),
+    timed(() => swapQuote(HYPE, USDC, 10n ** 18n)),
+    timed(() => pendleMarkets()),
+    timed(() => readIndex()),
+    timed(async () => RISK_ORACLE ? ely.readContract({ address: RISK_ORACLE as Address, abi: riskOracleAbi, functionName: "latest", args: [assetKey("HYPE")] }) : null),
+    ...JOBS.map((j) => timed(() => readJson<{ at: number; ok: boolean }>(beatPath(j.id))))
+  ]);
+  const now = Date.now() / 1000;
+  const out: Check[] = [];
+  const block = (id: string, name: string, r: typeof head) => {
+    if (r.err || !r.v) return out.push({ id, name, group: "Chains", status: "down", ms: r.ms, detail: r.err ?? "no block" });
+    const age = now - Number(r.v.timestamp);
+    out.push({ id, name, group: "Chains", status: age < 120 ? "ok" : age < 900 ? "degraded" : "down", ms: r.ms, detail: `block ${r.v.number.toLocaleString("en-US")} · ${ago(age)} old` });
+  };
+  block("hyperevm", "HyperEVM RPC", head);
+  block("elysium", "Elysium RPC", elyHead);
+  out.push(core.err ? { id: "hypercore", name: "Hyperliquid API", group: "Chains", status: "down", ms: core.ms, detail: core.err } : { id: "hypercore", name: "Hyperliquid API", group: "Chains", status: core.v?.HYPE ? "ok" : "degraded", ms: core.ms, detail: core.v?.HYPE ? `HYPE $${Number(core.v.HYPE).toFixed(2)}` : "no HYPE price" });
+  out.push(aave.err ? { id: "aave", name: "HyperLend & HypurrFi reads", group: "Data", status: "down", ms: aave.ms, detail: aave.err } : { id: "aave", name: "HyperLend & HypurrFi reads", group: "Data", status: aave.v!.size ? "ok" : "degraded", ms: aave.ms, detail: `${aave.v!.size} reserve flags read` });
+  out.push(morpho.err ? { id: "morpho", name: "Morpho vaults (on-chain)", group: "Data", status: "down", ms: morpho.ms, detail: morpho.err } : { id: "morpho", name: "Morpho vaults (on-chain)", group: "Data", status: morpho.v!.length ? "ok" : "degraded", ms: morpho.ms, detail: `${morpho.v!.length} vaults` });
+  out.push(pendle.err ? { id: "pendle", name: "Pendle API", group: "Data", status: "degraded", ms: pendle.ms, detail: pendle.err } : { id: "pendle", name: "Pendle API", group: "Data", status: pendle.v!.length ? "ok" : "degraded", ms: pendle.ms, detail: `${pendle.v!.length} markets` });
+  out.push(kyber.err ? { id: "kyber", name: "KyberSwap routing", group: "Routing", status: "down", ms: kyber.ms, detail: kyber.err } : { id: "kyber", name: "KyberSwap routing", group: "Routing", status: "ok", ms: kyber.ms, detail: `1 HYPE → $${Number(kyber.v!.routeSummary.amountOutUsd).toFixed(2)}` });
+  // Radar index: how far behind the chain head, and how much history is filled.
+  if (!idx.v) out.push({ id: "index", name: "Liquidation radar index", group: "Jobs", status: hasBlob() ? "degraded" : "off", ms: idx.ms, detail: idx.err ?? "not started" });
+  else {
+    const lag = head.v ? Number(head.v.number) - idx.v.head : 0;
+    const filled = idx.v.head > idx.v.floor ? Math.min(100, ((idx.v.head - idx.v.tail) / (idx.v.head - idx.v.floor)) * 100) : 100;
+    out.push({ id: "index", name: "Liquidation radar index", group: "Jobs", status: lag < 3000 ? "ok" : lag < 30000 ? "degraded" : "down", ms: idx.ms, detail: `${lag.toLocaleString("en-US")} blocks behind · history ${filled.toFixed(filled < 10 ? 1 : 0)}% filled` });
+  }
+  if (!RISK_ORACLE) out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: "off", detail: "not deployed yet" });
+  else if (oracle.err || !oracle.v) out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: "down", ms: oracle.ms, detail: oracle.err ?? "no value" });
+  else { const age = now - Number((oracle.v as { updatedAt: number }).updatedAt); out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: age < 3 * 3600 ? "ok" : age < 24 * 3600 ? "degraded" : "down", ms: oracle.ms, detail: `last post ${ago(age)} ago` }); }
+  JOBS.forEach((j, i) => {
+    const b = beats[i].v;
+    if (!b) return out.push({ id: `job-${j.id}`, name: j.name, group: "Jobs", status: "off", detail: "waiting for its first recorded run" });
+    const late = (Date.now() - b.at) / 60_000;
+    out.push({ id: `job-${j.id}`, name: j.name, group: "Jobs", status: !b.ok ? "degraded" : late < j.everyMin * 3 ? "ok" : late < j.everyMin * 12 ? "degraded" : "down", detail: `last run ${ago(late * 60)} ago${b.ok ? "" : " · finished with errors"}` });
+  });
+  return out;
+}
+
+export const overall = (c: Check[]): Level => c.some((x) => x.status === "down") ? "down" : c.some((x) => x.status === "degraded") ? "degraded" : "ok";
+
+export async function statusHistory(): Promise<{ open: Incident[]; history: Incident[] }> {
+  const s = await readJson<State>(STATE);
+  return { open: Object.values(s?.open ?? {}), history: s?.history ?? [] };
+}
+
+/**
+ * Runs the probes, tracks consecutive failures and opens/closes incidents. Returns the notifications to send;
+ * the caller (lib/alerts) delivers them to /status subscribers.
+ */
+export async function monitor(): Promise<{ checks: Check[]; notify: { title: string; body: string }[] }> {
+  const checks = await runChecks();
+  if (!hasBlob()) return { checks, notify: [] };
+  const s: State = (await readJson<State>(STATE)) ?? { fails: {}, open: {}, history: [] };
+  const notify: { title: string; body: string }[] = [];
+  const now = Date.now();
+  for (const c of checks) {
+    if (c.status === "off") continue;
+    if (c.status === "down") {
+      s.fails[c.id] = (s.fails[c.id] ?? 0) + 1;
+      if (s.fails[c.id] >= 2 && !s.open[c.id]) {
+        s.open[c.id] = { id: c.id, name: c.name, from: now, detail: c.detail };
+        notify.push({ title: `Amphora: ${c.name} is down`, body: c.detail });
+      }
+    } else {
+      s.fails[c.id] = 0;
+      const inc = s.open[c.id];
+      if (inc) {
+        delete s.open[c.id];
+        s.history = [{ ...inc, to: now }, ...s.history].slice(0, 40);
+        notify.push({ title: `Amphora: ${c.name} is back`, body: `Recovered after ${ago((now - inc.from) / 1000)}.` });
+      }
+    }
+  }
+  await writeJson(STATE, s).catch(() => {});
+  return { checks, notify };
+}

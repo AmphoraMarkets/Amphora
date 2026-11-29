@@ -4,6 +4,7 @@ import { loadLenderData } from "@/lib/rates";
 import { recordRates } from "@/lib/rateHistory";
 import { postRisk } from "@/lib/riskOracle";
 import { loadRisk } from "@/lib/riskdata";
+import { beat } from "@/lib/status";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -17,5 +18,6 @@ export async function GET(req: Request) {
     loadLenderData().then((rows) => recordRates(rows)).catch(() => {}),
     loadRisk(14).then((rows) => postRisk(rows)).catch((e) => ({ error: String(e).slice(0, 200) }))
   ]);
+  await beat("rates", !(alerts && "error" in alerts));
   return NextResponse.json({ ok: true, alerts, oracle });
 }
