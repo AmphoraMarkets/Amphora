@@ -162,6 +162,20 @@ LLTV check.
 - **Leftover dust** of the source collateral or loan token is returned to the caller in the same call.
 - **Not supported:** fee-on-transfer and rebasing tokens as collateral or loan token.
 
+## AmphoraPreLiquidator self-review
+
+Status: **unaudited, not deployed.** A keeper for Morpho pre-liquidations ("soft liquidation") that users opt into
+per loan. It holds no user funds and no allowance from users; it only calls Morpho's audited PreLiquidation contracts.
+
+| Check | Result |
+|---|---|
+| Unit + attack tests (`test/PreLiquidator.test.js`) | 9 passing: profit and sweep, keeper-only entry, unprofitable runs refused, swap shortfall reverts, callback only from the active PreLiquidation, failing and re-entering router, owner-only admin |
+| Mainnet-fork run (`scripts/forkKeeper.mts`, in CI) | A kHYPE/USDC loan at 75.5% LTV (soft line 72.7%, LLTV 77%) is found by the keeper, simulated and pre-liquidated: debt −16%, collateral −13%, bonus paid to the beneficiary |
+| Slither | No high or medium findings that apply (same reentrancy/low-level-call triage as the Morpho helper: trusted PreLiquidation and immutable router, lock held) |
+
+Risks: the keeper key can only start runs that must end with `minProfit` in the loan token; a wrong swap reverts
+the whole transaction. The owner can change keeper and beneficiary.
+
 ## Run it yourself
 
 ```bash

@@ -71,7 +71,7 @@ export default function MorphoSoftLiq({ pos: p, onClose }: { pos: MorphoPosition
             ))}
           </div>
           {startPx > 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>For this loan, soft liquidation could begin if {p.market.collateral.symbol} falls to about {usd(startPx)}.</div>}
-          <Notice tone="warn">It only helps if a liquidator runs Morpho pre-liquidations on HyperEVM, which is not guaranteed; if none does, the normal liquidation at {p100(lltv, 0)} still applies. Keep liquidation alerts on either way. Uses Morpho&apos;s audited PreLiquidation contracts with Morpho&apos;s default parameters; you can turn it off at any time.</Notice>
+          <Notice tone="warn">{process.env.NEXT_PUBLIC_KEEPER_LIVE ? "Amphora's own keeper checks these loans every 5 minutes and runs the soft liquidation when allowed; other liquidators may too." : <>It only helps if a liquidator runs Morpho pre-liquidations on HyperEVM; Amphora&apos;s own keeper for this is coming. If none runs, the normal liquidation at {p100(lltv, 0)} still applies.</>} Keep liquidation alerts on either way. Uses Morpho&apos;s audited PreLiquidation contracts with Morpho&apos;s default parameters; you can turn it off at any time.</Notice>
           <StepList steps={tx.steps} />
           {tx.error && <Notice tone="error">{tx.error}</Notice>}
           <button onClick={toggle} disabled={!state || tx.running} className={on ? "btn btn-ghost" : "btn btn-dark"} style={{ minHeight: 50 }}>

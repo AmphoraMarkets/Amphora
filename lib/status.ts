@@ -7,6 +7,8 @@ import { morphoVaults } from "./morphoApi";
 import { swapQuote } from "./swap";
 import { pendleMarkets } from "./pendle";
 import { RISK_ORACLE, riskOracleAbi, assetKey } from "./riskOracle";
+import { PRE_LIQUIDATOR } from "./keeper";
+import { privateKeyToAccount } from "viem/accounts";
 
 /**
  * Public status: each dependency Amphora relies on is probed, and the scheduled jobs leave a heartbeat.
@@ -92,6 +94,12 @@ export async function runChecks(): Promise<Check[]> {
   if (!RISK_ORACLE) out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: "off", detail: "not deployed yet" });
   else if (oracle.err || !oracle.v) out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: "down", ms: oracle.ms, detail: oracle.err ?? "no value" });
   else { const age = now - Number((oracle.v as { updatedAt: number }).updatedAt); out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: age < 3 * 3600 ? "ok" : age < 24 * 3600 ? "degraded" : "down", ms: oracle.ms, detail: `last post ${ago(age)} ago` }); }
+  if (!PRE_LIQUIDATOR || !process.env.KEEPER_PRIVATE_KEY) out.push({ id: "keeper", name: "Soft-liquidation keeper", group: "Jobs", status: "off", detail: "not deployed yet" });
+  else {
+    const kb = await timed(() => evm.getBalance({ address: privateKeyToAccount(process.env.KEEPER_PRIVATE_KEY as `0x${string}`).address }));
+    const hype = kb.v != null ? Number(kb.v) / 1e18 : null;
+    out.push({ id: "keeper", name: "Soft-liquidation keeper", group: "Jobs", status: hype == null ? "degraded" : hype < 0.005 ? "down" : hype < 0.02 ? "degraded" : "ok", ms: kb.ms, detail: hype == null ? kb.err ?? "balance unknown" : `gas balance ${hype.toFixed(3)} HYPE` });
+  }
   JOBS.forEach((j, i) => {
     const b = beats[i].v;
     if (!b) return out.push({ id: `job-${j.id}`, name: j.name, group: "Jobs", status: "off", detail: "waiting for its first recorded run" });

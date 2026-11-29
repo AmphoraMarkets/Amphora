@@ -143,3 +143,16 @@ contract MockUSDT {
         balanceOf[f] -= a; balanceOf[to] += a;
     }
 }
+
+/// @dev PreLiquidation stand-in: sends `seized` collateral to the caller, calls back, then pulls `repay` loan tokens.
+contract MockPreLiquidation {
+    address public collateral; address public loan; uint256 public seized; uint256 public repay;
+    constructor(address c, address l, uint256 s, uint256 r) { collateral = c; loan = l; seized = s; repay = r; }
+    function preLiquidate(address, uint256, uint256, bytes calldata data) external returns (uint256, uint256) {
+        SafeT.t(collateral, msg.sender, seized);
+        (bool ok, bytes memory ret) = msg.sender.call(abi.encodeWithSignature("onPreLiquidate(uint256,bytes)", repay, data));
+        if (!ok) assembly { revert(add(ret, 32), mload(ret)) }
+        SafeT.tf(loan, msg.sender, address(this), repay);
+        return (seized, repay);
+    }
+}
