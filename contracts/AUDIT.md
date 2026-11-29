@@ -7,11 +7,23 @@ what the contract must guarantee, who can do what, and what has already been che
 
 | File | nSLOC (approx.) | Notes |
 |---|---|---|
-| `src/AmphoraMarket.sol` | ~260 | Isolated lending market. Only contract in scope. |
+| `src/AmphoraMarket.sol` | ~270 | Isolated lending market. |
+| `src/HyperCorePriceFeed.sol` | ~70 | `HyperCorePriceFeed` (HyperCore oracle precompile) and `LstPriceFeed` (kHYPE = HYPE x redemption rate). |
 | `src/mocks/Mocks.sol` | — | Test-only token and price feed. Out of scope. |
 
 Compiler `0.8.24` (cancun), OpenZeppelin Contracts 5.x (`SafeERC20`, `ReentrancyGuard`, `Math`).
 No proxies, no upgradeability, no external calls other than the two ERC-20 tokens and the price feed.
+
+### Price feeds
+
+`HyperCorePriceFeed` reads HyperCore's oracle price (precompile `0x…0807`) and mark price (`0x…0806`) for one perp
+index. Prices carry `6 − szDecimals` decimals; the feed scales them to raw loan-token units × 1e18, assuming the
+loan token is a $1 stablecoin. If oracle and mark differ by more than `maxDeviationBps`, or either is zero, it returns
+`updatedAt = 0`, which AmphoraMarket treats as stale: borrows, collateral withdrawals with debt and liquidations pause
+until they agree. Verified against mainnet precompiles via `eth_call` (HYPE index 159, BTC index 0).
+
+`LstPriceFeed` prices kHYPE as the HYPE feed × Kinetiq's `kHYPEToHYPE` redemption rate, with a sanity range. It does
+**not** see a DEX depeg of kHYPE; the kHYPE market must use a conservative LTV (Amphora's engine applies a 0.9 haircut).
 
 ## What the market does
 
@@ -58,7 +70,7 @@ Properties checked on the action that just ran:
 
 | Check | Result |
 |---|---|
-| Unit tests (`test/AmphoraMarket.test.js`) | 13 passing |
+| Unit tests (`test/AmphoraMarket.test.js`, `test/PriceFeed.test.js`) | 19 passing |
 | Stateful fuzzing, 10 seeds × 500 random actions (`FUZZ_SEEDS=1..10 FUZZ_STEPS=500`) | All invariants hold; 30 successful liquidations exercised |
 | Slither 0.11 (all detectors, dependencies excluded) | No findings in `AmphoraMarket.sol` after fixes below. Remaining results are inside OpenZeppelin `Math` |
 
@@ -72,9 +84,10 @@ Fixed during self-review:
 ## Known risks and design choices for the reviewer
 
 - **Oracle.** The market trusts `IPriceFeed.latestPrice()` (price of one whole collateral token in
-  raw loan-token units × 1e18). A stale feed (>1 h) blocks borrows, collateral withdrawals with
-  debt, and liquidations; repay and lender withdrawals keep working. The feed implementation is
-  not in scope and must be reviewed separately before launch.
+  raw loan-token units × 1e18). A stale feed (>1 h, or the deviation guard tripping) blocks borrows,
+  collateral withdrawals with debt, and liquidations; repay and lender withdrawals keep working.
+  Pausing liquidations during an oracle/mark dislocation is a deliberate trade-off for review.
+- **Stablecoin peg.** The feeds price collateral in USD and assume the loan token is worth $1.
 - **Bad debt** is socialized across lenders only when a liquidation exhausts the collateral.
   There is no insurance fund; `reserves` are not used automatically.
 - **Liquidation incentives at small sizes.** No minimum position size; dust positions may not be
@@ -100,4 +113,4 @@ slither src/AmphoraMarket.sol --solc-remaps "@openzeppelin/=node_modules/@openze
 ## Deployment gate
 
 `scripts/deploy.js` refuses to run unless `I_HAVE_A_SECURITY_REVIEW=yes` is set. That flag is to be
-set only after an independent review of this contract **and** the production price feed.
+set only after an independent review of the market and price feed contracts.

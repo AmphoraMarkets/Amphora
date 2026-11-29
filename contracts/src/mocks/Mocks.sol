@@ -17,3 +17,19 @@ contract MockFeed {
     function setAt(uint256 p, uint256 at) external { price = p; updatedAt = at; }
     function latestPrice() external view returns (uint256, uint256) { return (price, updatedAt); }
 }
+
+/// Stand-in for a HyperCore price precompile: returns the uint64 stored for the requested index.
+contract MockPrecompile {
+    mapping(uint32 => uint64) public px;
+    function set(uint32 i, uint64 p) external { px[i] = p; }
+    fallback(bytes calldata data) external returns (bytes memory) {
+        uint32 i = abi.decode(data, (uint32));
+        return abi.encode(px[i]);
+    }
+}
+
+contract MockRate {
+    uint256 public rate = 1e18;
+    function setRate(uint256 r) external { rate = r; }
+    function kHYPEToHYPE(uint256 amount) external view returns (uint256) { return amount * rate / 1e18; }
+}
