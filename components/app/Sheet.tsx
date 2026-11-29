@@ -33,7 +33,8 @@ export function StepList({ steps, explorer = "https://hyperevmscan.io/tx/" }: { 
       {steps.map((s) => (
         <li key={s.key} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14 }}>
           <span aria-hidden style={{ width: 12, height: 12, borderRadius: 6, background: dot(s.state), boxShadow: s.state === "active" ? "0 0 0 5px rgba(242,181,68,0.25)" : "none", transition: "all .3s" }} />
-          <span style={{ flexGrow: 1, color: s.state === "skip" ? "var(--muted)" : "var(--ink)" }}>{s.label}{s.state === "skip" ? " (not needed)" : ""}</span>
+          <span style={{ flexGrow: 1, color: s.state === "skip" ? "var(--muted)" : "var(--ink)" }}>{s.label}{s.state === "skip" ? " (not needed)" : ""}
+            {s.preview && s.state !== "skip" && <span className="num" style={{ display: "block", fontSize: 12, color: "var(--ink-2)" }}>{s.preview}</span>}</span>
           {s.hash && <a href={`${explorer}${s.hash}`} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: "var(--aqua-deep)", display: "inline-flex", alignItems: "center", gap: 4, minHeight: 32 }}>Tx <Icon name="ext" size={12} /></a>}
         </li>
       ))}
