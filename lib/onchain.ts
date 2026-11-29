@@ -1,6 +1,7 @@
-import { createPublicClient, http } from "viem";
+import { createPublicClient, formatUnits, http, type Address } from "viem";
 import { hyperEvm } from "./chains";
-import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, dataProviderAbi } from "./aave";
+import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, PORTFOLIO_TOKENS, dataProviderAbi, poolAbi, userReserveAbi, type LenderPosition } from "./aave";
+import { LENDERS } from "./rates";
 
 export const evm = createPublicClient({ chain: hyperEvm, transport: http() });
 
@@ -33,4 +34,29 @@ export async function reserveStatuses(): Promise<Map<string, ReserveStatus>> {
   await Promise.all(jobs);
   memo = { at: Date.now(), map };
   return map;
+}
+
+const dust = (s: string) => (/USD/.test(s) ? 0.01 : s === "BTC" || s === "ETH" ? 1e-5 : 1e-3);
+
+/** Read a wallet's positions on every Aave-style lender in the Hyperliquid stack. */
+export async function lenderPositions(user: Address): Promise<LenderPosition[]> {
+  const out = await Promise.all(Object.entries(AAVE_MARKETS).map(async ([id, m]) => {
+    const acct = await evm.readContract({ address: m.pool, abi: poolAbi, functionName: "getUserAccountData", args: [user] });
+    const [coll, debt, avail, lt, , hf] = acct;
+    if (coll === 0n && debt === 0n) return null;
+    const reserves = await Promise.all(PORTFOLIO_TOKENS.map((t) =>
+      evm.readContract({ address: m.dataProvider, abi: userReserveAbi, functionName: "getUserReserveData", args: [t.address, user] })
+        .then((r) => ({ t, supplied: Number(formatUnits(r[0], t.decimals)), debt: Number(formatUnits(r[1] + r[2], t.decimals)), asColl: r[8] }))
+        .catch(() => null)));
+    const url = Object.values(LENDERS).find((l) => l.id === id)?.url ?? "";
+    return {
+      id, name: m.name, url,
+      collateralUsd: Number(coll) / 1e8, debtUsd: Number(debt) / 1e8, availableUsd: Number(avail) / 1e8,
+      liqThreshold: Number(lt) / 1e4,
+      healthFactor: debt === 0n ? null : Number(formatUnits(hf, 18)),
+      supplied: reserves.filter((r) => r && r.supplied > dust(r.t.symbol)).map((r) => ({ symbol: r!.t.symbol, amount: r!.supplied, collateral: r!.asColl })),
+      borrowed: reserves.filter((r) => r && r.debt > dust(r.t.symbol)).map((r) => ({ symbol: r!.t.symbol, amount: r!.debt }))
+    } satisfies LenderPosition;
+  }).map((p) => p.catch(() => null)));
+  return out.filter((x): x is LenderPosition => !!x);
 }

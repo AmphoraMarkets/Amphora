@@ -11,6 +11,8 @@ import { Logo } from "@/components/Logo";
 import { Mark } from "@/components/Mark";
 import WalletButton from "@/components/app/WalletButton";
 import LiquidationWatch from "@/components/app/LiquidationWatch";
+import LenderHealth from "@/components/app/LenderHealth";
+import type { LenderPosition } from "@/lib/aave";
 import Ticker from "@/components/app/Ticker";
 import { elysium, hyperEvm } from "@/lib/chains";
 import type { ClearinghouseState } from "@/lib/hl";
@@ -35,12 +37,19 @@ export default function Dashboard() {
     queryFn: async () => (await (await fetch(`/api/account?user=${address}`)).json()) as ClearinghouseState,
     refetchInterval: 15_000
   });
+  const loans = useQuery({
+    queryKey: ["loans", address],
+    enabled: !!address,
+    queryFn: async () => ((await (await fetch(`/api/lenders?user=${address}`)).json()) as { positions: LenderPosition[] }).positions ?? [],
+    refetchInterval: 30_000
+  });
   const hype = risk.data?.assets.find((a) => a.coin === "HYPE");
   const px = hype?.mid ?? 0;
   const hypeEly = balEly.data ? Number(formatUnits(balEly.data.value, balEly.data.decimals)) : 0;
   const hypeEvm = balEvm.data ? Number(formatUnits(balEvm.data.value, balEvm.data.decimals)) : 0;
   const perpValue = Number(acct.data?.marginSummary?.accountValue ?? 0);
-  const net = (hypeEly + hypeEvm) * px + perpValue;
+  const lendNet = (loans.data ?? []).reduce((a, p) => a + p.collateralUsd - p.debtUsd, 0);
+  const net = (hypeEly + hypeEvm) * px + perpValue + lendNet;
   const positions = acct.data?.assetPositions ?? [];
   const hypeShort = positions.find((p) => p.position.coin === "HYPE" && Number(p.position.szi) < 0);
   const best = rates.data?.quotes[0];
@@ -100,6 +109,13 @@ export default function Dashboard() {
           </Link>
         ))}
       </div>
+
+      {connected && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{loans.data?.length ?? 0} active</span></div>
+          <LenderHealth positions={loans.data} loading={loans.isLoading} />
+        </div>
+      )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Hyperliquid positions</div>{connected && <span style={{ fontSize: 13, color: "var(--muted)" }}>{positions.length} open</span>}</div>

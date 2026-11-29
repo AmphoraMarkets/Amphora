@@ -1,0 +1,85 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { LenderPosition } from "@/lib/aave";
+import { usd } from "@/lib/format";
+import { Logo } from "../Logo";
+import { Icon } from "../Icon";
+
+type Level = "Safe" | "Careful" | "At risk" | "No debt";
+const tone: Record<Level, { bg: string; fg: string; bar: string }> = {
+  Safe: { bg: "#DDF5EF", fg: "#0F6E5E", bar: "#22B39A" },
+  Careful: { bg: "#FFF1D6", fg: "#7A4E00", bar: "#F2B544" },
+  "At risk": { bg: "#FDE7E2", fg: "#9B2C16", bar: "#E0704F" },
+  "No debt": { bg: "#EEF2F1", fg: "#4A5A72", bar: "#B8C4C1" }
+};
+const levelOf = (hf: number | null): Level => (hf == null ? "No debt" : hf < 1.15 ? "At risk" : hf < 1.5 ? "Careful" : "Safe");
+const fmtAmt = (n: number) => (n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n >= 1 ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : n.toPrecision(3));
+
+/** Lending positions across every lender, with health factor and room before liquidation. */
+export default function LenderHealth({ positions, loading }: { positions?: LenderPosition[]; loading?: boolean }) {
+  const [notify, setNotify] = useState(false);
+  const alerted = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (!notify || !positions || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    for (const p of positions) {
+      if (levelOf(p.healthFactor) === "At risk" && !alerted.current.has(p.id)) {
+        alerted.current.add(p.id);
+        new Notification(`Amphora: ${p.name} loan near liquidation`, { body: `Health factor ${p.healthFactor?.toFixed(2)}. Repay or add collateral.`, icon: "/icon.svg" });
+      }
+      if (levelOf(p.healthFactor) !== "At risk") alerted.current.delete(p.id);
+    }
+  }, [positions, notify]);
+
+  if (loading) return <div className="shim" style={{ height: 120, borderRadius: 18 }} />;
+  if (!positions?.length) {
+    return <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No loans on HyperLend or HypurrFi. <a href="/app/borrow" style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>Find the cheapest route</a>.</div>;
+  }
+  const canNotify = typeof window !== "undefined" && "Notification" in window && positions.some((p) => p.healthFactor != null);
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      {canNotify && (
+        <button onClick={async () => setNotify((await Notification.requestPermission()) === "granted")} className={notify ? "btn btn-ghost" : "btn btn-dark"} style={{ alignSelf: "flex-start", minHeight: 44, padding: "0 16px", fontSize: 14 }}>
+          {notify ? "Loan alerts on" : "Alert me before liquidation"}
+        </button>
+      )}
+      {positions.map((p) => {
+        const lv = levelOf(p.healthFactor);
+        const limit = p.collateralUsd * p.liqThreshold;
+        const used = limit > 0 ? Math.min(1, p.debtUsd / limit) : 0;
+        const room = p.healthFactor ? Math.max(0, 1 - 1 / p.healthFactor) : null;
+        return (
+          <div key={p.id} className="card rise" style={{ display: "flex", flexDirection: "column", gap: 12, boxShadow: lv === "At risk" ? `inset 0 0 0 2px ${tone[lv].bar}` : undefined }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Logo name={p.name} size={36} />
+              <div style={{ flexGrow: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 600 }}>{p.name}</div>
+                <div style={{ fontSize: 12, color: "var(--muted)" }}>HyperEVM · health factor</div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div className="num" style={{ fontSize: 22, fontWeight: 600 }}>{p.healthFactor == null ? "∞" : p.healthFactor > 99 ? ">99" : p.healthFactor.toFixed(2)}</div>
+                <span className="pill" style={{ background: tone[lv].bg, color: tone[lv].fg }}>{lv}</span>
+              </div>
+            </div>
+            <div>
+              <div className="bar-track" style={{ height: 8 }} aria-label={`Debt is ${Math.round(used * 100)}% of the liquidation limit`}><div style={{ height: 8, borderRadius: 4, width: `${used * 100}%`, background: tone[lv].bar, transition: "width .6s" }} /></div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 12, color: "var(--muted)" }}>
+                <span>Debt {Math.round(used * 100)}% of liquidation limit</span>
+                {room != null && <span>Collateral can fall ~{Math.round(room * 100)}%</span>}
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+              {[["Collateral", p.collateralUsd], ["Debt", p.debtUsd], ["Can borrow", p.availableUsd]].map(([l, v]) => (
+                <div key={l as string} style={{ background: "#F4F7F6", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 14, fontWeight: 600 }}>{usd(v as number, true)}</div></div>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 12 }}>
+              {p.supplied.map((s) => <span key={"s" + s.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "#DDF5EF", color: "#0F6E5E" }}>+{fmtAmt(s.amount)} {s.symbol}</span>)}
+              {p.borrowed.map((b) => <span key={"b" + b.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "#FDE7E2", color: "#9B2C16" }}>−{fmtAmt(b.amount)} {b.symbol}</span>)}
+            </div>
+            <a href={p.url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, fontSize: 14 }}>Manage on {p.name} <Icon name="ext" size={14} /></a>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

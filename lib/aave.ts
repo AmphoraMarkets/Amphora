@@ -34,3 +34,28 @@ export const dataProviderAbi = parseAbi([
   "function getReserveConfigurationData(address asset) view returns (uint256 decimals, uint256 ltv, uint256 liquidationThreshold, uint256 liquidationBonus, uint256 reserveFactor, bool usageAsCollateralEnabled, bool borrowingEnabled, bool stableBorrowRateEnabled, bool isActive, bool isFrozen)",
   "function getPaused(address asset) view returns (bool)"
 ]);
+
+/** Assets shown in the cross-lender portfolio. */
+export const PORTFOLIO_TOKENS: Token[] = [
+  { symbol: "HYPE", address: "0x5555555555555555555555555555555555555555", decimals: 18 },
+  { symbol: "kHYPE", address: "0xfD739d4e423301CE9385c1fb8850539D657C296D", decimals: 18 },
+  { symbol: "wstHYPE", address: "0x94e8396e0869c9F2200760aF0621aFd240E1CF38", decimals: 18 },
+  { symbol: "beHYPE", address: "0xd8FC8F0b03eBA61F64D08B0bef69d80916E5DdA9", decimals: 18 },
+  { symbol: "BTC", address: "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463", decimals: 8 },
+  { symbol: "ETH", address: "0xBe6727B535545C67d5cAa73dEa54865B92CF7907", decimals: 18 },
+  { symbol: "SOL", address: "0x068f321Fa8Fb9f0D135f290Ef6a3e2813e1c8A29", decimals: 9 },
+  { symbol: "USDC", address: "0xb88339CB7199b77E23DB6E890353E22632Ba630f", decimals: 6 },
+  { symbol: "USD₮0", address: "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb", decimals: 6 },
+  { symbol: "USDH", address: "0x111111a1a0667d36bD57c0A9f569b98057111111", decimals: 6 },
+  { symbol: "USDe", address: "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34", decimals: 18 }
+];
+export const userReserveAbi = parseAbi([
+  "function getUserReserveData(address asset, address user) view returns (uint256 currentATokenBalance, uint256 currentStableDebt, uint256 currentVariableDebt, uint256 principalStableDebt, uint256 scaledVariableDebt, uint256 stableBorrowRate, uint256 liquidityRate, uint40 stableRateLastUpdated, bool usageAsCollateralEnabled)"
+]);
+
+export type LenderPosition = {
+  id: string; name: string; url: string;
+  collateralUsd: number; debtUsd: number; availableUsd: number; liqThreshold: number; healthFactor: number | null;
+  supplied: { symbol: string; amount: number; collateral: boolean }[];
+  borrowed: { symbol: string; amount: number }[];
+};
