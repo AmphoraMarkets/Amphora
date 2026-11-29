@@ -2,12 +2,14 @@
 import { useAccount, useConnect, useDisconnect } from "wagmi";
 import { useEffect, useState } from "react";
 import { track } from "./track";
+import WalletPicker from "./WalletPicker";
 
 export default function WalletButton({ light = false }: { light?: boolean }) {
   const { address, isConnected } = useAccount();
   const { connect, connectors, isPending, error } = useConnect();
   const { disconnect } = useDisconnect();
   const [mounted, setMounted] = useState(false);
+  const [picker, setPicker] = useState(false);
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (!address) return;
@@ -24,11 +26,13 @@ export default function WalletButton({ light = false }: { light?: boolean }) {
       </button>
     );
   }
-  const injectedConnector = connectors[0];
   return (
-    <button className={light ? "btn btn-light" : "btn btn-dark"} style={{ minHeight: 44, padding: "0 18px", fontSize: 15 }} disabled={isPending || !injectedConnector}
-      onClick={() => injectedConnector && connect({ connector: injectedConnector })} title={error?.message}>
-      {isPending ? "Connecting…" : "Connect"}
-    </button>
+    <>
+      <button className={light ? "btn btn-light" : "btn btn-dark"} style={{ minHeight: 44, padding: "0 18px", fontSize: 15 }} disabled={isPending}
+        onClick={() => setPicker(true)} title={error?.message}>
+        {isPending ? "Connecting…" : "Connect"}
+      </button>
+      {picker && <WalletPicker connectors={connectors} onPick={(c) => { setPicker(false); connect({ connector: c }); }} onClose={() => setPicker(false)} />}
+    </>
   );
 }
