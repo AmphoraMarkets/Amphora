@@ -55,7 +55,7 @@ export default async function Status() {
         {inc.history.length === 0 ? <span style={{ fontSize: 14, color: "var(--muted)" }}>None recorded.</span> :
           inc.history.slice(0, 15).map((i) => <div key={`${i.id}-${i.from}`} className="num" style={{ fontSize: 13 }}><b>{i.name}</b> · {when(i.from)} · {mins(i.from, i.to!)} · {i.detail}</div>)}
       </div>
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Machine-readable: <a href="/api/status">/api/status</a> · <Link href="/app">Open the app</Link></p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Machine-readable: <a href="/api/status">/api/status</a> · <Link href="/app">Open the app</Link> · <Link href="/help">Help</Link></p>
     </div>
   );
 }

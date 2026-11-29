@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../Icon";
 import type { Step } from "./useSteps";
+import { helpAnchor } from "@/lib/helpErrors";
 
 /** Centered modal rendered at the document root (outside the page-transition transform). */
 export function Sheet({ title, onClose, locked, children }: { title: string; onClose: () => void; locked?: boolean; children: React.ReactNode }) {
@@ -44,5 +45,12 @@ export function StepList({ steps, explorer = "https://hyperevmscan.io/tx/" }: { 
 
 export function Notice({ tone, children }: { tone: "error" | "ok" | "warn"; children: React.ReactNode }) {
   const c = { error: ["var(--err-bg)", "var(--err-fg)"], ok: ["var(--ok-bg)", "var(--ok-fg)"], warn: ["var(--warn-bg)", "var(--warn-fg)"] }[tone];
-  return <div style={{ background: c[0], color: c[1], borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>{children}</div>;
+  // Error text gets a link to the help-center entry that explains it.
+  const anchor = tone === "error" && typeof children === "string" ? helpAnchor(children) : null;
+  return (
+    <div style={{ background: c[0], color: c[1], borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>
+      {children}
+      {anchor && <> <a href={`/help#${anchor}`} target="_blank" rel="noopener" style={{ color: "inherit", fontWeight: 700, whiteSpace: "nowrap" }}>What this means →</a></>}
+    </div>
+  );
 }
