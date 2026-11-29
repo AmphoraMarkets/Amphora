@@ -120,3 +120,54 @@ describe("AmphoraMarket", () => {
     near(await m2.supplyBalanceOf(lender.address), USDC(10_000), 2n);
   });
 });
+
+describe("AmphoraMarket hardening", () => {
+  let owner, guardian, keeper, alice, bob, usdc, hype, feed, m;
+  beforeEach(async () => {
+    [owner, guardian, keeper, alice, bob] = await ethers.getSigners();
+    const T = await ethers.getContractFactory("MockToken");
+    usdc = await T.deploy("USD Coin", "USDC", 6); hype = await T.deploy("Wrapped HYPE", "WHYPE", 18);
+    feed = await (await ethers.getContractFactory("MockFeed")).deploy(); await feed.set(PRICE(60));
+    m = await (await ethers.getContractFactory("AmphoraMarket")).deploy(usdc.target, hype.target, feed.target, 5500, 6300, USDC(1_000_000), owner.address, guardian.address, keeper.address);
+  });
+
+  it("moves ownership only in two steps", async () => {
+    await expectRevert(m.connect(alice).proposeOwner(alice.address), "NotAuthorized");
+    await m.proposeOwner(alice.address);
+    expect(await m.owner()).to.equal(owner.address);
+    await expectRevert(m.connect(bob).acceptOwnership(), "NotAuthorized");
+    await m.connect(alice).acceptOwnership();
+    expect(await m.owner()).to.equal(alice.address);
+    await expectRevert(m.connect(owner).setSupplyCap(1), "NotAuthorized");
+  });
+
+  it("treats a price stamped in the future as stale", async () => {
+    await hype.mint(alice.address, HYPE(10)); await hype.connect(alice).approve(m.target, ethers.MaxUint256);
+    await usdc.mint(bob.address, USDC(1000)); await usdc.connect(bob).approve(m.target, ethers.MaxUint256);
+    await m.connect(bob).supply(USDC(1000));
+    await m.connect(alice).supplyCollateral(HYPE(10));
+    const now = (await ethers.provider.getBlock("latest")).timestamp;
+    await feed.setAt(PRICE(60), now + 3600);
+    await expectRevert(m.connect(alice).borrow(USDC(10)), "StalePrice");
+  });
+
+  it("rejects zero addresses at deployment", async () => {
+    const F = await ethers.getContractFactory("AmphoraMarket");
+    await expectRevert(F.deploy(ethers.ZeroAddress, hype.target, feed.target, 5500, 6300, 1, owner.address, guardian.address, keeper.address), "BadParams");
+    await expectRevert(F.deploy(usdc.target, hype.target, feed.target, 5500, 6300, 1, ethers.ZeroAddress, guardian.address, keeper.address), "BadParams");
+  });
+
+  it("keeps repay and collateral exit open while paused", async () => {
+    await hype.mint(alice.address, HYPE(100)); await hype.connect(alice).approve(m.target, ethers.MaxUint256);
+    await usdc.mint(bob.address, USDC(10_000)); await usdc.connect(bob).approve(m.target, ethers.MaxUint256);
+    await usdc.mint(alice.address, USDC(10)); await usdc.connect(alice).approve(m.target, ethers.MaxUint256);
+    await m.connect(bob).supply(USDC(10_000));
+    await m.connect(alice).supplyCollateral(HYPE(100));
+    await m.connect(alice).borrow(USDC(1_000));
+    await m.connect(guardian).setPaused(true);
+    await expectRevert(m.connect(alice).borrow(USDC(1)), "IsPaused");
+    await m.connect(alice).repay(alice.address, USDC(2_000));
+    await m.connect(alice).withdrawCollateral(HYPE(100));
+    await m.connect(bob).withdraw(USDC(5_000));
+  });
+});

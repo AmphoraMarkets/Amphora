@@ -36,8 +36,9 @@ contract AmphoraMarket is ReentrancyGuard {
     IERC20 public immutable collateralToken;
     uint256 internal immutable collateralScale; // 10 ** collateral decimals
 
-    IPriceFeed public priceFeed;
+    IPriceFeed public immutable priceFeed; // cannot be swapped after deployment
     address public owner;
+    address public pendingOwner; // two-step ownership transfer
     address public guardian; // may pause
     address public riskKeeper; // may lower LTV instantly
 
@@ -77,7 +78,9 @@ contract AmphoraMarket is ReentrancyGuard {
     event RiskUpdated(uint256 ltvBps, uint256 liqBps);
     event Paused(bool paused);
     event SupplyCapSet(uint256 cap);
-    event RolesSet(address owner, address guardian, address riskKeeper);
+    event RolesSet(address indexed owner, address guardian, address riskKeeper);
+    event OwnershipProposed(address indexed pendingOwner);
+    event ReservesWithdrawn(address indexed to, uint256 amount);
 
     error NotAuthorized();
     error IsPaused();
@@ -105,6 +108,7 @@ contract AmphoraMarket is ReentrancyGuard {
         address _keeper
     ) {
         if (_ltvBps == 0 || _ltvBps > MAX_LTV_BPS || _liqBps <= _ltvBps || _liqBps >= BPS) revert BadParams();
+        if (address(_loan) == address(0) || address(_collateral) == address(0) || address(_feed) == address(0) || _owner == address(0)) revert BadParams();
         loanToken = _loan;
         collateralToken = _collateral;
         collateralScale = 10 ** IERC20Metadata(address(_collateral)).decimals();
@@ -227,7 +231,7 @@ contract AmphoraMarket is ReentrancyGuard {
         (uint256 price,) = _price();
         // collateral seized = repaid * (1 + bonus) / price
         seized = repaid.mulDiv((BPS + LIQ_BONUS_BPS) * collateralScale * WAD, BPS * price);
-        uint256 badDebt;
+        uint256 badDebt = 0;
         if (seized >= collateral[user]) {
             seized = collateral[user];
             repaid = seized.mulDiv(price * BPS, collateralScale * WAD * (BPS + LIQ_BONUS_BPS));
@@ -299,10 +303,21 @@ contract AmphoraMarket is ReentrancyGuard {
 
     function setSupplyCap(uint256 cap) external only(owner) { supplyCap = cap; emit SupplyCapSet(cap); }
 
-    function setRoles(address _owner, address _guardian, address _keeper) external only(owner) {
-        if (_owner == address(0)) revert BadParams();
-        owner = _owner; guardian = _guardian; riskKeeper = _keeper;
-        emit RolesSet(_owner, _guardian, _keeper);
+    /// @notice Guardian and keeper change at once; ownership moves in two steps so a typo cannot lose the market.
+    function setRoles(address _guardian, address _keeper) external only(owner) {
+        guardian = _guardian; riskKeeper = _keeper;
+        emit RolesSet(owner, _guardian, _keeper);
+    }
+
+    function proposeOwner(address _pending) external only(owner) {
+        pendingOwner = _pending;
+        emit OwnershipProposed(_pending);
+    }
+
+    function acceptOwnership() external only(pendingOwner) {
+        owner = pendingOwner;
+        pendingOwner = address(0);
+        emit RolesSet(owner, guardian, riskKeeper);
     }
 
     function withdrawReserves(address to, uint256 amount) external only(owner) nonReentrant {
@@ -310,13 +325,15 @@ contract AmphoraMarket is ReentrancyGuard {
         reserves -= amount;
         if (totalBorrowAssets > totalSupplyAssets) revert InsufficientLiquidity();
         loanToken.safeTransfer(to, amount);
+        emit ReservesWithdrawn(to, amount);
     }
 
     // ---------------------------------------------------------------- internals
 
     function _price() internal view returns (uint256 price, uint256 updatedAt) {
         (price, updatedAt) = priceFeed.latestPrice();
-        if (price == 0 || block.timestamp - updatedAt > MAX_PRICE_AGE) revert StalePrice();
+        // A timestamp from the future is as untrustworthy as an old one.
+        if (price == 0 || updatedAt > block.timestamp || block.timestamp - updatedAt > MAX_PRICE_AGE) revert StalePrice();
     }
 
     function _withinLtv(address user) internal view returns (bool) {

@@ -128,6 +128,7 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
 
           <H id="contracts" n="06">Contracts</H>
           <P><b>AmphoraMarket</b> is an isolated lending market for Amphora&apos;s own pools. It is written and tested, and <b>not deployed</b>. It will only go live after an independent security review.</P>
+          <P>Security model, test results and how to report a vulnerability: <Link href="/security" style={{ color: "var(--aqua-deep)" }}>Security</Link>.</P>
           <ul style={{ margin: "0 0 14px", paddingLeft: 20, fontSize: 16, lineHeight: 1.8, color: "var(--ink-2)" }}>
             <li>LTV can be lowered by the risk keeper instantly, and raised only through a 24-hour timelock. Hard cap 70%.</li>
             <li>Withdraw, repay and liquidate keep working while paused.</li>

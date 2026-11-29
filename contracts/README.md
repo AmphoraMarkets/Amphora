@@ -19,9 +19,18 @@ before any deployment. The deploy script refuses to run without an explicit revi
 - **Interest.** Kinked model: 8% APR at 80% utilization, up to 100% APR at full utilization. 10% of
   interest goes to reserves.
 
+## Security
+
+See [`AUDIT.md`](./AUDIT.md) for roles, invariants, test results and known risks, and
+[`../SECURITY.md`](../SECURITY.md) to report a vulnerability.
+
+- **Two-step ownership.** `proposeOwner` then `acceptOwnership`. The price feed is immutable.
+
 ## Develop
 
 ```bash
 npm install --legacy-peer-deps
-npm test
+npx hardhat test
+# longer fuzz campaign
+FUZZ_SEEDS=1,2,3,4,5,6,7,8,9,10 FUZZ_STEPS=500 npx hardhat test test/Invariants.test.js
 ```
