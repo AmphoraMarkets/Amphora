@@ -36,7 +36,11 @@ async function reserveOpen(lenderId: string, asset: Address) {
     ]);
     const reason = !cfg[8] ? "inactive" : paused ? "paused" : cfg[9] ? "frozen" : undefined;
     v = { at: Date.now(), open: !reason, reason };
-  } catch { v = { at: Date.now(), open: false, reason: "not listed" }; }
+  } catch {
+    // A failed read is not proof the market is closed: show it as open (the pre-sign simulation still stops a
+    // deposit that would revert) and do not cache, so the next request reads again.
+    return { at: Date.now(), open: true };
+  }
   statusMemo.set(k, v);
   return v;
 }

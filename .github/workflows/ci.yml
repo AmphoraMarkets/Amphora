@@ -80,7 +80,7 @@ jobs:
         working-directory: contracts
       - run: npx playwright install --with-deps chromium
       - name: Start fork
-        run: (cd contracts && nohup npx hardhat node --fork "${HYPEREVM_FORK_RPC:-https://rpc.hypurrscan.io}" --port 8545 > ../hardhat.log 2>&1 &)
+        run: (cd contracts && nohup npx hardhat node --fork "${HYPEREVM_FORK_RPC:-https://rpc.hyperliquid.xyz/evm}" --port 8545 > ../hardhat.log 2>&1 &)
         env: { HYPEREVM_FORK_RPC: "${{ secrets.HYPEREVM_FORK_RPC }}" }
       - name: Build the app against the fork
         run: npx next build
