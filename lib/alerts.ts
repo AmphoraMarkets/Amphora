@@ -9,6 +9,7 @@ import { netSummary } from "./net";
 import { recordSnapshot } from "./portfolioHistory";
 import { AAVE_MARKETS } from "./aave";
 import { monitor } from "./status";
+import type { ParamEvent } from "./paramWatch";
 
 /**
  * Borrow-rate alerts delivered as Web Push. Subscriptions and their rules live in one private blob.
@@ -285,4 +286,49 @@ export async function runLiquidity() {
   }
   if (sent || removed) await write(store);
   return { subs: subs.length, sent, removed };
+}
+
+/**
+ * Pushes lender and curator parameter changes to the wallets they touch: a cut in LTV or liquidation threshold,
+ * a freeze, pause or borrowing stop on an asset the wallet supplies or borrows there, and fee or market changes in
+ * a Morpho vault the wallet holds. Goes to everyone with liquidation or withdrawal-risk alerts for that wallet.
+ */
+export async function runParamAlerts(events: ParamEvent[]) {
+  if (!events.length) return { events: 0, sent: 0 };
+  vapid();
+  const store = await read();
+  let sent = 0, removed = 0;
+  const posCache = new Map<string, Promise<{ pools: Awaited<ReturnType<typeof lenderPositions>>; vaults: Awaited<ReturnType<typeof vaultPositions>> }>>();
+  const posOf = (w: `0x${string}`) => {
+    const k = w.toLowerCase();
+    if (!posCache.has(k)) posCache.set(k, Promise.all([lenderPositions(w).catch(() => []), vaultPositions(w).catch(() => [])]).then(([pools, vaults]) => ({ pools, vaults })));
+    return posCache.get(k)!;
+  };
+  for (const [id, e] of Object.entries(store)) {
+    const wallets = [...new Set(e.rules.filter((r) => r.type === "health" || r.type === "liquidity").map((r) => (r as { wallet: `0x${string}` }).wallet.toLowerCase() as `0x${string}`))];
+    for (const w of wallets) {
+      const { pools, vaults } = await posOf(w);
+      const msgs: { title: string; body: string; url: string }[] = [];
+      for (const ev of events) {
+        if (ev.vault) {
+          const held = vaults.find((v) => v.vault.address.toLowerCase() === ev.vault);
+          if (held && (ev.field === "Markets" || ev.field === "Performance fee")) msgs.push({ title: `${ev.subject}: ${ev.field.toLowerCase()} changed`, body: `${ev.from || "none"} → ${ev.to || "none"}. You hold ${held.assets.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${held.vault.asset.symbol} there.`, url: `/vaults/${held.vault.address}` });
+          continue;
+        }
+        if (ev.kind !== "risk") continue;
+        const p = pools.find((x) => x.id === ev.protocolId);
+        if (!p) continue;
+        const touches = [...p.supplied, ...p.borrowed].some((t) => t.address.toLowerCase() === ev.asset);
+        if (!touches) continue;
+        const hf = p.healthFactor != null ? ` Your health there is now ${p.healthFactor.toFixed(2)}.` : "";
+        msgs.push({ title: `${ev.protocol} changed ${ev.subject}`, body: `${ev.field}: ${ev.from} → ${ev.to}.${hf}`, url: "/app" });
+      }
+      for (const m of msgs.slice(0, 3)) {
+        try { await webpush.sendNotification(e.sub, JSON.stringify(m), { TTL: 12 * 3600, urgency: "high" }); sent++; }
+        catch (err) { const code = (err as { statusCode?: number }).statusCode; if (code === 404 || code === 410) { delete store[id]; removed++; break; } }
+      }
+    }
+  }
+  if (removed) await write(store);
+  return { events: events.length, sent, removed };
 }

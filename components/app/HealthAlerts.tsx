@@ -100,12 +100,12 @@ export default function HealthAlerts({ wallet, hasDebt = true }: { wallet: `0x${
       {support === "ok" && (
         <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, minHeight: 40, cursor: "pointer" }}>
           <input type="checkbox" checked={liq} disabled={busy} onChange={(e) => save(e.target.checked, "liquidity")} style={{ width: 20, height: 20, accentColor: "var(--navy)" }} />
-          <span>Withdrawal risk: ping me when a pool or vault I lend to has under 10% free to withdraw</span>
+          <span>Withdrawal risk: ping me when a pool or vault I lend to has under 10% free to withdraw (and when its curator changes it)</span>
         </label>
       )}
       {support === "ok" && hasDebt && (
         <>
-          <div style={{ fontSize: 14, color: "var(--ink-2)", lineHeight: 1.5 }}>Ping me when any loan&apos;s health factor drops below:</div>
+          <div style={{ fontSize: 14, color: "var(--ink-2)", lineHeight: 1.5 }}>Ping me when any loan&apos;s health factor drops below (I also get a ping if a lender cuts LTV or freezes an asset I use):</div>
           <div style={{ display: "flex", gap: 6 }}>
             {LEVELS.map((l) => <button key={l} onClick={() => setLevel(l)} aria-pressed={level === l} style={{ flexGrow: 1, minHeight: 40, borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: level === l ? "var(--navy)" : "var(--surface-2)", color: level === l ? "var(--on-navy)" : "var(--ink)" }}>{l}</button>)}
           </div>
