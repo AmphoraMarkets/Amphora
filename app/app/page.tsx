@@ -12,6 +12,7 @@ import { Mark } from "@/components/Mark";
 import WalletButton from "@/components/app/WalletButton";
 import LiquidationWatch from "@/components/app/LiquidationWatch";
 import StartBanner from "@/components/app/StartBanner";
+import InstallApp from "@/components/app/InstallApp";
 import LenderHealth from "@/components/app/LenderHealth";
 import type { LenderPosition } from "@/lib/aave";
 import type { FelixTrove } from "@/lib/felix";
@@ -104,6 +105,7 @@ export default function Dashboard() {
       </div>
 
       <StartBanner />
+      <InstallApp />
       {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8, maxWidth: 640 }}>

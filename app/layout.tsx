@@ -4,6 +4,7 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE } from "@/lib/site";
+import RegisterSW from "@/components/RegisterSW";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -20,7 +21,9 @@ export const metadata: Metadata = {
   description: "Borrow at the best rate across every lender in the Hyperliquid stack, with limits set by real order-book depth. Built on Elysium.",
   openGraph: { title: "Amphora · Credit that knows the market", description: "Depth-aware credit and yield on Elysium.", url: SITE, siteName: "Amphora", type: "website" },
   twitter: { card: "summary_large_image", site: "@AmphoraMarkets", title: "Amphora", description: "Depth-aware credit and yield on Elysium." },
-  icons: { icon: "/icon.svg" }
+  icons: { icon: "/icon.svg", apple: [{ url: "/apple-icon.png", sizes: "180x180" }] },
+  appleWebApp: { capable: true, title: "Amphora", statusBarStyle: "default" },
+  formatDetection: { telephone: false }
 };
 
 export const viewport: Viewport = { themeColor: "#F7FAFA", width: "device-width", initialScale: 1 };
@@ -32,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Analytics />
         <SpeedInsights />
+        <RegisterSW />
       </body>
     </html>
   );
