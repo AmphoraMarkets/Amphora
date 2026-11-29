@@ -6,6 +6,8 @@ import { pct, usd } from "@/lib/format";
 import { Logo } from "../Logo";
 import { Icon } from "../Icon";
 const MorphoManage = dynamic(() => import("./MorphoManage"), { ssr: false });
+const RepayWithCollateral = dynamic(() => import("./RepayWithCollateral"), { ssr: false });
+import { morphoAdapter } from "./RepayWithCollateral";
 
 const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "var(--err-bg)", "var(--err-fg)", "#E0704F"] : hf < 1.4 ? ["Careful", "var(--warn-bg)", "var(--warn-fg)", "#F2B544"] : ["Safe", "var(--ok-bg)", "var(--ok-fg)", "#22B39A"]);
 
@@ -13,6 +15,7 @@ const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "var(--err-bg)", "var(--
 export default function MorphoLoans({ loans, onChange, rescueId }: { loans: MorphoPosition[]; onChange?: () => void; rescueId?: string | null }) {
   const [open, setOpen] = useState<{ id: string; mode: "repay" | "add" | "withdraw" | "rescue" } | null>(rescueId ? { id: rescueId, mode: "rescue" } : null);
   const sel = loans.find((l) => l.market.id === open?.id);
+  const [rwc, setRwc] = useState<MorphoPosition | null>(null);
   return (
     <>
       {loans.map((l) => {
@@ -44,6 +47,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
                 <div key={k} style={{ background: "var(--surface-2)", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{k}</div><div className="num" style={{ fontSize: 13, fontWeight: 600 }}>{v}</div></div>
               ))}
             </div>
+            {l.debt > 0 && <button onClick={() => setRwc(l)} style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="borrow" size={14} />Repay with collateral</button>}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
               <button onClick={() => setOpen({ id: l.market.id, mode: "repay" })} className="btn btn-dark" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Repay</button>
               <button onClick={() => setOpen({ id: l.market.id, mode: "add" })} className="btn btn-ghost" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Add</button>
@@ -53,6 +57,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
           </div>
         );
       })}
+      {rwc && <RepayWithCollateral adapter={morphoAdapter(rwc)} onClose={() => setRwc(null)} onDone={() => onChange?.()} />}
       {sel && open && <MorphoManage pos={sel} initial={open.mode} onClose={() => setOpen(null)} onDone={() => onChange?.()} />}
     </>
   );

@@ -5,19 +5,12 @@ import { formatUnits, parseUnits, type Address } from "viem";
 import { AAVE_MARKETS, COLLATERAL_TOKENS, dataProviderAbi, erc20Abi, poolAbi, priceOf, type LenderPosition } from "@/lib/aave";
 import { Notice, Sheet, StepList } from "./Sheet";
 import { useSteps } from "./useSteps";
+import { swapTx } from "./kyber";
 
 const MAX_ROUNDS = 4;
 const KEEP_HF = 1.3; // never let a round take health below this
 // Collateral the lender holds (WHYPE for HYPE), keyed by token address.
 const TOKENS = Object.entries(COLLATERAL_TOKENS).map(([key, t]) => ({ key, ...t }));
-
-async function swapTx(tokenIn: Address, tokenOut: Address, amountIn: bigint, sender: Address) {
-  const q = await fetch(`/api/swap/quote?tokenIn=${tokenIn}&tokenOut=${tokenOut}&amountIn=${amountIn}`).then((r) => r.json());
-  if (!q.routeSummary) throw new Error(q.error ?? "No swap route");
-  const b = await fetch("/api/swap/build", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ routeSummary: q.routeSummary, sender, slippageBps: 50 }) }).then((r) => r.json());
-  if (!b.data) throw new Error(b.error ?? "Could not build swap");
-  return b as { to: Address; data: `0x${string}`; value: string };
-}
 
 /**
  * Swap one collateral for another on HyperLend/HypurrFi without repaying the loan: withdraw a slice that keeps

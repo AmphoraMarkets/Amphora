@@ -2,6 +2,8 @@
 import dynamic from "next/dynamic";
 const ManageLoan = dynamic(() => import("./ManageLoan"), { ssr: false });
 const CollateralSwap = dynamic(() => import("./CollateralSwap"), { ssr: false });
+const RepayWithCollateral = dynamic(() => import("./RepayWithCollateral"), { ssr: false });
+import { aaveAdapter } from "./RepayWithCollateral";
 import { useEffect, useRef, useState } from "react";
 import { COLLATERAL_TOKENS, type LenderPosition } from "@/lib/aave";
 import { usd } from "@/lib/format";
@@ -25,6 +27,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
   const [notify, setNotify] = useState(false);
   const [manage, setManage] = useState<{ id: string; mode: "repay" | "add" | "withdraw" } | null>(null);
   const [swapId, setSwapId] = useState<string | null>(null);
+  const [rwcId, setRwcId] = useState<string | null>(null);
   const alerted = useRef<Set<string>>(new Set());
   const rescued = useRef(false);
   useEffect(() => {
@@ -93,7 +96,10 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
             </div>
             <Refi position={p} mids={mids} onChange={onChange} />
             {p.borrowed.length > 0 && p.supplied.some((s) => s.collateral && SWAPPABLE.has(s.address.toLowerCase())) && (
-              <button onClick={() => setSwapId(p.id)} style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap collateral, keep the loan</button>
+              <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+                <button onClick={() => setRwcId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="borrow" size={14} />Repay with collateral</button>
+                <button onClick={() => setSwapId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap collateral, keep the loan</button>
+              </div>
             )}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
               {p.borrowed.length > 0 && <button onClick={() => setManage({ id: p.id, mode: "repay" })} className="btn btn-dark" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Repay</button>}
@@ -104,6 +110,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
           </div>
         );
       })}
+      {rwcId && (() => { const pos = positions.find((x) => x.id === rwcId); return pos ? <RepayWithCollateral adapter={aaveAdapter(pos, mids ?? {})} onClose={() => setRwcId(null)} onDone={() => onChange?.()} /> : null; })()}
       {swapId && (() => { const pos = positions.find((x) => x.id === swapId); return pos ? <CollateralSwap position={pos} mids={mids} onClose={() => setSwapId(null)} onDone={() => onChange?.()} /> : null; })()}
       {manage && (() => { const pos = positions.find((x) => x.id === manage.id); return pos ? <ManageLoan position={pos} mids={mids} initial={manage.mode} onClose={() => setManage(null)} onDone={() => onChange?.()} /> : null; })()}
     </div>
