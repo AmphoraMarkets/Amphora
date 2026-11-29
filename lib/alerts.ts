@@ -1,0 +1,102 @@
+import { get, put } from "@vercel/blob";
+import webpush from "web-push";
+import { createHash } from "crypto";
+import { BORROWS, LENDERS, loadLenderData, quotesFor, type BorrowKey, type CollateralKey } from "./rates";
+import { reserveStatuses } from "./onchain";
+import { AAVE_MARKETS } from "./aave";
+
+/**
+ * Borrow-rate alerts delivered as Web Push. Subscriptions and their rules live in one private blob.
+ * A scheduled run checks live rates every 30 minutes and notifies at most once per rule per 12 hours.
+ */
+export type Rule =
+  | { id: string; type: "below"; borrow: BorrowKey; collateral: CollateralKey; apy: number }
+  | { id: string; type: "above"; lender: string; borrow: BorrowKey; collateral: CollateralKey; apy: number }
+  | { id: string; type: "cheaper"; lender: string; borrow: BorrowKey; collateral: CollateralKey; pp: number };
+export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
+type Entry = { sub: PushSub; rules: Rule[]; created: number; last: Record<string, number> };
+type Store = Record<string, Entry>;
+
+const PATH = "alerts/v1.json";
+const COOLDOWN_MS = 12 * 3600_000;
+export const subId = (endpoint: string) => createHash("sha256").update(endpoint).digest("hex").slice(0, 32);
+
+async function read(): Promise<Store> {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return {};
+  try {
+    const res = await get(PATH, { access: "private", useCache: false });
+    if (!res || res.statusCode !== 200) return {};
+    return (await new Response(res.stream).json()) as Store;
+  } catch { return {}; }
+}
+async function write(s: Store) {
+  await put(PATH, JSON.stringify(s), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
+}
+
+const validRule = (r: Rule) =>
+  r && typeof r.id === "string" && r.id.length <= 40 && r.borrow in BORROWS && r.collateral in { HYPE: 1, kHYPE: 1, BTC: 1, ETH: 1 } &&
+  (r.type === "below" ? r.apy > 0 && r.apy < 100 : r.type === "above" ? r.apy > 0 && r.apy < 100 && Object.values(LENDERS).some((l) => l.id === r.lender) : r.type === "cheaper" ? r.pp > 0 && r.pp < 50 && Object.values(LENDERS).some((l) => l.id === r.lender) : false);
+
+export async function saveAlerts(sub: PushSub, rules: Rule[]) {
+  if (!sub?.endpoint?.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error("Bad subscription");
+  const clean = rules.filter(validRule).slice(0, 10);
+  const s = await read();
+  const id = subId(sub.endpoint);
+  if (clean.length === 0) delete s[id];
+  else s[id] = { sub, rules: clean, created: s[id]?.created ?? Date.now(), last: s[id]?.last ?? {} };
+  if (Object.keys(s).length > 5000) throw new Error("Alert capacity reached");
+  await write(s);
+  return clean;
+}
+export async function rulesFor(endpoint: string) { return (await read())[subId(endpoint)]?.rules ?? []; }
+
+function vapid() {
+  const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY, priv = process.env.VAPID_PRIVATE_KEY;
+  if (!pub || !priv) throw new Error("VAPID keys missing");
+  webpush.setVapidDetails("https://github.com/AmphoraMarkets/Amphora", pub, priv);
+}
+
+const fmt = (n: number) => `${n.toFixed(2)}%`;
+const lname = (id: string) => Object.values(LENDERS).find((l) => l.id === id)?.name ?? id;
+
+/** Evaluates every rule against live rates and sends due notifications. */
+export async function runAlerts() {
+  vapid();
+  const store = await read();
+  const ids = Object.keys(store);
+  if (ids.length === 0) return { subs: 0, sent: 0, removed: 0 };
+  const [rows, st] = await Promise.all([loadLenderData(), reserveStatuses().catch(() => null)]);
+  const cache = new Map<string, { id: string; apy: number; open: boolean }[]>();
+  const quotes = (c: CollateralKey, b: BorrowKey) => {
+    const k = `${c}:${b}`;
+    if (!cache.has(k)) cache.set(k, quotesFor(rows, c, b).map((q) => ({
+      id: q.lender.id, apy: q.borrowApy,
+      open: !(q.lender.id in AAVE_MARKETS) || !st || (!!st.get(`${q.lender.id}:collateral:${c}`)?.open && !!st.get(`${q.lender.id}:borrow:${b}`)?.open)
+    })));
+    return cache.get(k)!;
+  };
+  let sent = 0, removed = 0;
+  const now = Date.now();
+  for (const id of ids) {
+    const e = store[id];
+    for (const r of e.rules) {
+      if (now - (e.last[r.id] ?? 0) < COOLDOWN_MS) continue;
+      const qs = quotes(r.collateral, r.borrow).filter((q) => q.open);
+      const best = [...qs].sort((a, b) => a.apy - b.apy)[0];
+      let msg: { title: string; body: string } | null = null;
+      if (r.type === "below" && best && best.apy < r.apy) msg = { title: `${r.borrow} borrow now ${fmt(best.apy)}`, body: `${lname(best.id)} dropped below your ${fmt(r.apy)} alert (against ${r.collateral}).` };
+      if (r.type === "above") { const q = qs.find((x) => x.id === r.lender); if (q && q.apy > r.apy) msg = { title: `${lname(r.lender)} ${r.borrow} rate is ${fmt(q.apy)}`, body: `Above your ${fmt(r.apy)} limit. Compare routes or move the loan on Amphora.` }; }
+      if (r.type === "cheaper") { const mine = qs.find((x) => x.id === r.lender); if (mine && best && best.id !== r.lender && mine.apy - best.apy >= r.pp) msg = { title: `Cheaper ${r.borrow} on ${lname(best.id)}`, body: `${fmt(best.apy)} vs ${fmt(mine.apy)} on ${lname(r.lender)}. Refinance from your Dashboard.` }; }
+      if (!msg) continue;
+      try {
+        await webpush.sendNotification(e.sub, JSON.stringify({ ...msg, url: r.type === "cheaper" ? "/app" : `/app/borrow?collateral=${r.collateral}` }), { TTL: 6 * 3600 });
+        e.last[r.id] = now; sent++;
+      } catch (err) {
+        const code = (err as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) { delete store[id]; removed++; break; }
+      }
+    }
+  }
+  if (sent || removed) await write(store);
+  return { subs: ids.length, sent, removed };
+}

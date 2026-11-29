@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "schedules": {
+    "rate-alerts": {
+      "schedule": "*/30 * * * *",
+      "path": "/api/alerts/run",
+      "requestMethod": "GET"
+    }
+  }
 }

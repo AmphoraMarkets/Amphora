@@ -10,6 +10,7 @@ import Ticker from "@/components/app/Ticker";
 import DirectBorrow from "@/components/app/DirectBorrow";
 import FelixOpen from "@/components/app/FelixOpen";
 import RateHistory from "@/components/app/RateHistory";
+import RateAlerts from "@/components/app/RateAlerts";
 
 const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
@@ -158,6 +159,7 @@ function BorrowInner() {
           <a href="https://hock.markets" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, padding: "0 14px", fontSize: 14 }}>Quote <Icon name="ext" size={14} /></a>
         </div>
         <RateHistory borrow={borrow} live={quotes.filter((q) => q.open !== false).map((q) => ({ id: q.lender.id, name: q.lender.name, apy: q.borrowApy }))} />
+        <RateAlerts borrow={borrow} collateral={collateral} lenders={quotes.filter((q) => q.open !== false).map((q) => ({ id: q.lender.id, name: q.lender.name, apy: q.borrowApy }))} />
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Rates: live lender data via DefiLlama, refreshed every few minutes. &ldquo;Borrow here&rdquo; signs supply and borrow from your wallet straight to the lender&apos;s contracts on HyperEVM. Amphora never holds your collateral.</p>
       </div>
       {route && route.id === "felix" && <FelixOpen branch={collateral === "ETH" ? "HYPE" : collateral} collateralAmount={route.qty} borrowAmount={route.amount} suggestedRate={route.apy} onClose={() => setRoute(null)} />}
