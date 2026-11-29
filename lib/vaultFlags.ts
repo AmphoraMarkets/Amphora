@@ -24,6 +24,6 @@ export function vaultFlags(v: MorphoVault, risk: RiskRow[]): Flag[] {
     if (row && a.share > 0.05 && a.lltv > row.liqThreshold + 0.05) f.push({ level: "warn", text: `${a.collateral} at ${Math.round(a.lltv * 100)}% LLTV is well above Amphora's depth-based liquidation line (${Math.round(row.liqThreshold * 100)}%) for ${coin}.` });
   }
   if (v.fee != null && v.fee > 0.15) f.push({ level: "info", text: `Performance fee ${Math.round(v.fee * 100)}% of interest.` });
-  if (!v.alloc) f.push({ level: "info", text: "Vault V2: it allocates through adapters, so per-market detail is not shown yet." });
+  if (!v.alloc) f.push({ level: "info", text: "Per-market detail could not be read for this vault right now." });
   return f;
 }

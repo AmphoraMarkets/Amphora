@@ -34,7 +34,7 @@ export default async function Vaults() {
             <Logo name={/felix/i.test(v.name) ? "Felix" : "Morpho"} size={36} />
             <div style={{ flexGrow: 1, minWidth: 0 }}>
               <div style={{ fontSize: 16, fontWeight: 600 }}>{v.name}</div>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>{v.asset.symbol} · {usd(v.tvlUsd)}{v.liquidShare != null ? ` · ${Math.round(v.liquidShare * 100)}% withdrawable` : ""}{v.alloc ? ` · ${v.alloc.filter((a) => a.collateral !== "idle" && a.usd > 1).length} markets` : " · V2"}</div>
+              <div style={{ fontSize: 12, color: "var(--muted)" }}>{v.asset.symbol} · {usd(v.tvlUsd)}{v.liquidShare != null ? ` · ${Math.round(v.liquidShare * 100)}% withdrawable` : ""}{v.alloc ? ` · ${v.alloc.filter((a) => a.collateral !== "idle" && a.usd > 1).length} markets` : ""}</div>
             </div>
             {flags.length > 0 && <span className="pill pill-thin">{flags.length} to watch</span>}
             <span className="num" style={{ fontWeight: 600, color: "var(--aqua-deep)" }}>{v.apy.toFixed(2)}%</span>

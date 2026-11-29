@@ -14,9 +14,9 @@ export type MorphoMarket = {
 export type MorphoVault = { address: Address; symbol: string; name: string; curator: string; apy: number; tvlUsd: number; asset: MorphoToken;
   /** Deposit room left under the curator's caps (MetaMorpho V1 only; V2 vaults report none). */
   roomUsd?: number;
-  /** Share of the vault's assets that could be withdrawn right now (idle + free liquidity in its markets). V1 only. */
+  /** Share of the vault's assets that could be withdrawn right now (idle + free liquidity in its markets). */
   liquidShare?: number;
-  /** Performance fee (0–1) and where the money sits, per Morpho market. V1 only. */
+  /** Performance fee (0–1) and where the money sits, per Morpho market (V2: through its market adapters). */
   fee?: number;
   alloc?: VaultAlloc[] };
 export type VaultAlloc = { marketId: Hex; collateral: string; lltv: number; oracle: Address; usd: number; share: number; supplyApy: number; utilization: number; liquidUsd: number };
