@@ -1,0 +1,149 @@
+"use client";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useRates, useRisk } from "@/components/app/hooks";
+import { PageTitle, Skeleton, Stat } from "@/components/app/ui";
+import { Icon } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
+import { pct, usd, num } from "@/lib/format";
+
+const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
+const BOR = ["USDC", "USDT0", "feUSD"] as const;
+const RISK_COIN: Record<string, { coin: string; haircut: number }> = { HYPE: { coin: "HYPE", haircut: 1 }, kHYPE: { coin: "HYPE", haircut: 0.9 }, BTC: { coin: "BTC", haircut: 1 }, ETH: { coin: "ETH", haircut: 1 } };
+const BODY = "M52 38 C36 42 26 56 26 74 C26 96 40 112 60 121 C80 112 94 96 94 74 C94 56 84 42 68 38 Z";
+
+function Select<T extends string>({ id, label, value, options, onChange }: { id: string; label: string; value: T; options: readonly T[]; onChange: (v: T) => void }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <label htmlFor={id} className="label">{label}</label>
+      <div role="radiogroup" aria-labelledby={id} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {options.map((o) => (
+          <button key={o} role="radio" aria-checked={value === o} onClick={() => onChange(o)}
+            style={{ minHeight: 44, padding: "0 14px", border: 0, borderRadius: 999, cursor: "pointer", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, background: value === o ? "var(--navy)" : "#fff", color: value === o ? "#fff" : "var(--ink)", boxShadow: value === o ? "none" : "inset 0 0 0 1px #DDE5E3" }}>
+            {(o === "HYPE" || o === "kHYPE") && <Logo name={o === "HYPE" ? "HYPE" : "Kinetiq"} size={20} />}{o}
+          </button>
+        ))}
+      </div>
+      <span id={id} hidden>{label}</span>
+    </div>
+  );
+}
+
+function BorrowInner() {
+  const sp = useSearchParams();
+  const init = (sp.get("collateral") ?? "HYPE") as (typeof COLL)[number];
+  const [collateral, setCollateral] = useState<(typeof COLL)[number]>(COLL.includes(init) ? init : "HYPE");
+  const [borrow, setBorrow] = useState<(typeof BOR)[number]>("USDC");
+  const [amount, setAmount] = useState("100");
+  const [ltv, setLtv] = useState(35);
+  const risk = useRisk();
+  const rates = useRates(collateral, borrow);
+  const [racing, setRacing] = useState(true);
+  useEffect(() => { setRacing(true); const t = setTimeout(() => setRacing(false), 1100); return () => clearTimeout(t); }, [collateral, borrow, rates.dataUpdatedAt]);
+
+  const rc = RISK_COIN[collateral];
+  const row = risk.data?.assets.find((a) => a.coin === rc.coin);
+  const price = row?.mid ?? 0;
+  const safe = (row?.safeLtv ?? 0) * rc.haircut;
+  const liq = row?.liqThreshold ? row.liqThreshold * rc.haircut : 0;
+  const qty = Number(amount.replace(/,/g, "")) || 0;
+  const collUsd = qty * price;
+  const borrowUsd = (collUsd * ltv) / 100;
+  const liqPrice = liq && qty ? borrowUsd / (qty * liq) : 0;
+  const quotes = rates.data?.quotes ?? [];
+  const status = ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "#0F6E5E", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "#8A5A00", fill: "#F2B544" } : { t: "Above safe limit", c: "#A8331B", fill: "#E0704F" };
+  const level = 70 + (ltv / 90) * 46;
+  const maxSlider = 85;
+  const safePct = Math.min(100, (safe * 100 / maxSlider) * 100);
+  const liqPct = Math.min(100, (liq * 100 / maxSlider) * 100);
+
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))", gap: 16, alignItems: "start" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <PageTitle title="Borrow" sub="Every lender in the Hyperliquid stack raced live. Your limit comes from real order-book depth." />
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <Select id="coll" label="Collateral" value={collateral} options={COLL} onChange={setCollateral} />
+          <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+            <label htmlFor="amt" style={{ position: "absolute", left: -9999 }}>Collateral amount</label>
+            <input id="amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 28, fontWeight: 600, color: "var(--ink)", minHeight: 44, outline: "none" }} />
+            <span style={{ fontWeight: 600 }}>{collateral}</span>
+          </div>
+          <div className="num" style={{ fontSize: 13, color: "var(--muted)", marginTop: -8 }}>≈ {usd(collUsd)} at {usd(price)}</div>
+          <Select id="bor" label="Borrow" value={borrow} options={BOR} onChange={setBorrow} />
+        </div>
+
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Position health</div><div style={{ fontSize: 13, fontWeight: 700, color: status.c }}>{status.t}</div></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <svg viewBox="0 0 120 146" width="96" height="117" role="img" aria-label={`Position health ${status.t}`}>
+              <defs><clipPath id="hc"><path d={BODY} /></clipPath></defs>
+              <path d="M51 22 C37 21 32 34 38 47 M69 22 C83 21 88 34 82 47" fill="none" stroke="#14213D" strokeWidth="5" strokeLinecap="round" />
+              <path d={BODY} fill="#F4F7F6" />
+              <g clipPath="url(#hc)"><rect x="20" y={level} width="80" height="80" fill={status.fill} style={{ transition: "y .4s, fill .4s" }} /></g>
+              <path d="M52 16 L68 16 L67 39 L53 39 Z" fill="#fff" stroke="#14213D" strokeWidth="3" />
+              <path d={BODY} fill="none" stroke="#14213D" strokeWidth="3.2" />
+              <rect x="41" y="8" width="38" height="9" rx="4.5" fill="#14213D" />
+              <path d="M54 120 L66 120 L64 130 L56 130 Z" fill="#14213D" />
+            </svg>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div className="num" style={{ fontSize: 34, fontWeight: 600 }}>{ltv}%<span style={{ fontSize: 14, fontWeight: 500, color: "var(--muted)", fontFamily: "var(--sans)" }}> LTV</span></div>
+              <div style={{ fontSize: 13, lineHeight: 1.45, color: "var(--ink-2)" }}>Safe limit from depth: <b className="num">{safe ? pct(safe, 0) : "not borrowable"}</b>. Liquidation near <b className="num">{liq ? pct(liq, 0) : "—"}</b>.</div>
+            </div>
+          </div>
+          <label htmlFor="ltv" style={{ fontSize: 13, color: "var(--muted)" }}>Drag to set how much you borrow</label>
+          <div aria-hidden style={{ height: 8, borderRadius: 4, marginBottom: -14, background: `linear-gradient(90deg, #22B39A 0%, #22B39A ${safePct * 0.85}%, #F2B544 ${safePct * 0.85}%, #F2B544 ${safePct}%, #E0704F ${safePct}%)` }} />
+          <input id="ltv" type="range" min={0} max={maxSlider} value={ltv} onChange={(e) => setLtv(Number(e.target.value))} style={{ width: "100%", minHeight: 44 }} />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
+            <Stat label={`You borrow (${borrow})`} value={num(borrowUsd, 0)} />
+            <Stat label={`Liquidation price (${collateral})`} value={liqPrice ? usd(liqPrice) : "—"} />
+          </div>
+          {liqPct > 0 && ltv > safe * 100 && <div style={{ background: "#FDE7E2", color: "#7A2412", borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>This is above Amphora&apos;s safe limit for {collateral}. A lender may allow it, but a liquidation could move the market more than {2}%.</div>}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, position: "sticky", top: 90 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="label">Route race · {borrow} vs {collateral}</div>
+          <button onClick={() => rates.refetch()} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontSize: 14, fontWeight: 600, minHeight: 44, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}><Icon name="refresh" size={16} />Refresh</button>
+        </div>
+        {(racing || rates.isLoading) && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} h={86} />)}
+        {!racing && !rates.isLoading && quotes.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No live lender offers {borrow} against {collateral} right now. Try another pair.</div>}
+        {!racing && quotes.map((q, i) => {
+          const fits = ltv / 100 <= q.maxLtv;
+          return (
+            <div key={q.lender.id} className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, animationDelay: `${i * 0.08}s`, ...(i === 0 ? { animation: "rise .6s both, glow 2.4s ease-in-out infinite" } : {}) }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <Logo name={q.lender.name} size={38} />
+                <div style={{ flexGrow: 1 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{q.lender.name}{i === 0 && <span className="pill pill-deep">Best</span>}</div>
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>HyperEVM · {q.lender.kind === "cdp" ? "mints feUSD" : "variable rate"}</div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div className="num" style={{ fontSize: 18, fontWeight: 600 }}>{pct(q.borrowApy / 100, 2)}</div>
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>max LTV {pct(q.maxLtv, 0)}</div>
+                </div>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}>
+                <span>Yearly cost on your size: <b className="num" style={{ color: "var(--ink)" }}>{usd((borrowUsd * q.borrowApy) / 100)}</b></span>
+                {q.liquidityUsd > 0 && <span>Available <span className="num">{usd(q.liquidityUsd, true)}</span></span>}
+              </div>
+              <a href={q.lender.url} target="_blank" rel="noopener noreferrer" className={i === 0 ? "btn btn-dark" : "btn btn-ghost"} style={{ minHeight: 46, fontSize: 15 }} aria-disabled={!fits}>
+                {fits ? `Borrow on ${q.lender.name}` : `Above ${q.lender.name} max LTV`} <Icon name="ext" size={16} />
+              </a>
+            </div>
+          );
+        })}
+        <div className="card" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14 }}>
+          <span style={{ width: 38, height: 38, borderRadius: "50%", background: "#14213D", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }} aria-hidden>Hk</span>
+          <div style={{ flexGrow: 1 }}><div style={{ fontSize: 15, fontWeight: 600 }}>Hock · fixed term on Elysium</div><div style={{ fontSize: 12, color: "var(--muted)" }}>Borrow HYPE against Elysium tokens. 1–14 days, no liquidations.</div></div>
+          <a href="https://hock.markets" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, padding: "0 14px", fontSize: 14 }}>Quote <Icon name="ext" size={14} /></a>
+        </div>
+        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Rates: live lender data via DefiLlama, refreshed every few minutes. Routed loans settle on the lender&apos;s own contracts; Amphora never holds your collateral on these routes.</p>
+      </div>
+    </div>
+  );
+}
+
+export default function Borrow() {
+  return <Suspense fallback={<Skeleton h={400} />}><BorrowInner /></Suspense>;
+}

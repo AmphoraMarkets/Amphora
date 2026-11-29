@@ -1,0 +1,14 @@
+require("@nomicfoundation/hardhat-ethers");
+
+/** @type import('hardhat/config').HardhatUserConfig */
+module.exports = {
+  solidity: { version: "0.8.24", settings: { optimizer: { enabled: true, runs: 500 }, evmVersion: "cancun" } },
+  paths: { sources: "./src", tests: "./test", cache: "./cache", artifacts: "./out" },
+  networks: {
+    elysium: {
+      url: process.env.ELYSIUM_RPC || "https://rpc.elysium.kinetiq.xyz",
+      chainId: 99901,
+      accounts: process.env.DEPLOYER_KEY ? [process.env.DEPLOYER_KEY] : []
+    }
+  }
+};

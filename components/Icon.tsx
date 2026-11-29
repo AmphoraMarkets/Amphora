@@ -1,0 +1,24 @@
+const P: Record<string, string> = {
+  home: "M4 11 L12 4 L20 11 V20 H14 V14 H10 V20 H4 Z",
+  borrow: "M12 3 V15 M7 10 L12 15 L17 10 M5 20 H19",
+  lend: "M12 21 V9 M7 14 L12 9 L17 14 M5 4 H19",
+  earn: "M4 18 L10 12 L14 15 L20 7 M15 7 H20 V12",
+  markets: "M12 3 L20 6 V12 C20 17 16 20 12 21 C8 20 4 17 4 12 V6 Z M9 12 L11 14 L15 10",
+  arrow: "M5 12 H19 M13 6 L19 12 L13 18",
+  back: "M19 12 H5 M11 6 L5 12 L11 18",
+  search: "M11 18 A7 7 0 1 1 11 4 A7 7 0 1 1 11 18 Z M16 16 L20 20",
+  lock: "M6 11 H18 V20 H6 Z M8 11 V8 A4 4 0 0 1 16 8 V11",
+  code: "M9 8 L4 12 L9 16 M15 8 L20 12 L15 16",
+  layers: "M12 4 L21 9 L12 14 L3 9 Z M3 14 L12 19 L21 14",
+  ext: "M14 4 H20 V10 M20 4 L11 13 M18 14 V20 H4 V6 H10",
+  refresh: "M20 11 A8 8 0 1 0 18 17 M20 5 V11 H14",
+  warn: "M12 3 L22 20 H2 Z M12 10 V14 M12 17 V17.5",
+  wallet: "M3 7 H19 V19 H3 Z M3 7 L15 3 V7 M15 13 H19"
+};
+export function Icon({ name, size = 20, color = "currentColor" }: { name: keyof typeof P | string; size?: number; color?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={P[name] ?? ""} />
+    </svg>
+  );
+}

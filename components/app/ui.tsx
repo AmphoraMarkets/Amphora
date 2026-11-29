@@ -1,0 +1,46 @@
+import type { Tier } from "@/lib/risk";
+
+export function PageTitle({ eyebrow, title, sub }: { eyebrow?: string; title: React.ReactNode; sub?: string }) {
+  return (
+    <div className="rise" style={{ marginBottom: 22 }}>
+      {eyebrow && <div className="label">{eyebrow}</div>}
+      <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(40px, 6vw, 60px)", lineHeight: 1.02 }}>{title}</h1>
+      {sub && <p style={{ margin: "8px 0 0", fontSize: 16, lineHeight: 1.5, color: "var(--ink-2)", maxWidth: 560 }}>{sub}</p>}
+    </div>
+  );
+}
+
+export function TierPill({ tier }: { tier: Tier }) {
+  const cls = tier === "Deep" ? "pill-deep" : tier === "Moderate" ? "pill-mod" : tier === "Thin" ? "pill-thin" : "pill-none";
+  return <span className={`pill ${cls}`}>{tier}</span>;
+}
+
+export function Stat({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "aqua" | "dark" }) {
+  return (
+    <div style={{ background: tone === "dark" ? "var(--navy)" : "#F4F7F6", color: tone === "dark" ? "#fff" : undefined, borderRadius: 14, padding: "10px 12px" }}>
+      <div style={{ fontSize: 12, color: tone === "dark" ? "#A9B4CC" : "var(--muted)" }}>{label}</div>
+      <div className="num" style={{ fontSize: 18, fontWeight: 600, color: tone === "aqua" ? "var(--aqua-deep)" : undefined }}>{value}</div>
+    </div>
+  );
+}
+
+export function Skeleton({ h = 64 }: { h?: number }) {
+  return <div className="shim" style={{ height: h, borderRadius: 18 }} />;
+}
+
+const BODY = "M52 38 C36 42 26 56 26 74 C26 96 40 112 60 121 C80 112 94 96 94 74 C94 56 84 42 68 38 Z";
+/** Small vessel whose liquid level shows how deep a market is (0..1). */
+export function MiniVessel({ level, color = "#22B39A", size = 40, id }: { level: number; color?: string; size?: number; id: string }) {
+  const y = 126 - Math.max(0, Math.min(1, level)) * 86;
+  return (
+    <svg viewBox="0 0 120 146" width={size} height={Math.round(size * 1.22)} aria-hidden>
+      <defs><clipPath id={id}><path d={BODY} /></clipPath></defs>
+      <path d="M51 22 C37 21 32 34 38 47 M69 22 C83 21 88 34 82 47" fill="none" stroke="#14213D" strokeWidth="6" strokeLinecap="round" />
+      <path d={BODY} fill="#F4F7F6" />
+      <g clipPath={`url(#${id})`}><rect x="20" y={y} width="80" height="140" fill={color} style={{ transition: "y .6s" }} /></g>
+      <path d={BODY} fill="none" stroke="#14213D" strokeWidth="5" />
+      <rect x="41" y="8" width="38" height="10" rx="5" fill="#14213D" />
+      <path d="M53 16 H67 V39 H53 Z" fill="none" stroke="#14213D" strokeWidth="5" />
+    </svg>
+  );
+}

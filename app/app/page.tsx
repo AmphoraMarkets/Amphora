@@ -1,0 +1,119 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useAccount, useBalance } from "wagmi";
+import { useQuery } from "@tanstack/react-query";
+import { formatUnits } from "viem";
+import { useRates, useRisk } from "@/components/app/hooks";
+import { MiniVessel, Skeleton } from "@/components/app/ui";
+import { Icon } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
+import { Mark } from "@/components/Mark";
+import WalletButton from "@/components/app/WalletButton";
+import { elysium, hyperEvm } from "@/lib/chains";
+import type { ClearinghouseState } from "@/lib/hl";
+import { pct, usd, num } from "@/lib/format";
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "morning." : h < 18 ? "afternoon." : "evening.";
+}
+
+export default function Dashboard() {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const { address, isConnected } = useAccount();
+  const risk = useRisk();
+  const rates = useRates("HYPE", "USDC");
+  const balEly = useBalance({ address, chainId: elysium.id, query: { enabled: !!address } });
+  const balEvm = useBalance({ address, chainId: hyperEvm.id, query: { enabled: !!address } });
+  const acct = useQuery({
+    queryKey: ["acct", address],
+    enabled: !!address,
+    queryFn: async () => (await (await fetch(`/api/account?user=${address}`)).json()) as ClearinghouseState,
+    refetchInterval: 15_000
+  });
+  const hype = risk.data?.assets.find((a) => a.coin === "HYPE");
+  const px = hype?.mid ?? 0;
+  const hypeEly = balEly.data ? Number(formatUnits(balEly.data.value, balEly.data.decimals)) : 0;
+  const hypeEvm = balEvm.data ? Number(formatUnits(balEvm.data.value, balEvm.data.decimals)) : 0;
+  const perpValue = Number(acct.data?.marginSummary?.accountValue ?? 0);
+  const net = (hypeEly + hypeEvm) * px + perpValue;
+  const positions = acct.data?.assetPositions ?? [];
+  const hypeShort = positions.find((p) => p.position.coin === "HYPE" && Number(p.position.szi) < 0);
+  const best = rates.data?.quotes[0];
+  const connected = mounted && isConnected;
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="rise">
+        <div className="label">Dashboard</div>
+        <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(40px, 6vw, 60px)", lineHeight: 1.02 }}>Good <em className="grad">{mounted ? greeting() : "day."}</em></h1>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 16 }}>
+        <div className="rise" style={{ position: "relative", overflow: "hidden", background: "var(--navy)", color: "#fff", borderRadius: 28, padding: 22, minHeight: 200 }}>
+          <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
+          {connected ? (
+            <div style={{ position: "relative", display: "flex", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>Tracked value</div><div className="num" style={{ fontSize: 34, fontWeight: 600 }}>{px ? usd(net) : "—"}</div></div>
+                <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+                  <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>HYPE · Elysium</div><div className="num" style={{ fontSize: 16, fontWeight: 600 }}>{num(hypeEly, 3)}</div></div>
+                  <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>HYPE · HyperEVM</div><div className="num" style={{ fontSize: 16, fontWeight: 600 }}>{num(hypeEvm, 3)}</div></div>
+                  <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>Hyperliquid account</div><div className="num" style={{ fontSize: 16, fontWeight: 600, color: "var(--foam)" }}>{usd(perpValue)}</div></div>
+                </div>
+              </div>
+              <div className="float" style={{ textAlign: "center" }}><Mark size={80} id="dh" level={hypeShort ? 56 : 82} /><div style={{ fontSize: 12, color: "var(--foam)", fontWeight: 600, marginTop: 4 }}>{hypeShort ? "Hedged" : "Unhedged"}</div></div>
+            </div>
+          ) : (
+            <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}>
+              <div className="serif" style={{ fontSize: 32, lineHeight: 1.05 }}>Connect to see your <em style={{ color: "var(--foam)" }}>vessel.</em></div>
+              <p style={{ margin: 0, fontSize: 14, color: "#A9B4CC", lineHeight: 1.5 }}>HYPE on Elysium and HyperEVM, plus your Hyperliquid positions, read straight from the chain.</p>
+              <WalletButton light />
+            </div>
+          )}
+        </div>
+
+        <div className="card rise" style={{ display: "flex", flexDirection: "column", gap: 12, animationDelay: ".08s" }}>
+          <div className="label">Market pulse · live</div>
+          {risk.isLoading || rates.isLoading ? <Skeleton h={120} /> : (
+            <>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, alignItems: "center" }}><span style={{ color: "var(--ink-2)", display: "flex", alignItems: "center", gap: 8 }}>{best && <Logo name={best.lender.name} size={20} />}Best USDC borrow vs HYPE</span><span className="num" style={{ fontWeight: 600 }}>{best ? pct(best.borrowApy / 100, 2) : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE funding now (APR)</span><span className="num" style={{ fontWeight: 600, color: "var(--aqua-deep)" }}>{hype ? pct(hype.fundingApr) : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE safe LTV</span><span className="num" style={{ fontWeight: 600 }}>{hype ? pct(hype.safeLtv, 0) : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE price</span><span className="num" style={{ fontWeight: 600 }}>{px ? usd(px) : "—"}</span></div>
+            </>
+          )}
+          <Link href="/app/markets" className="btn btn-ghost" style={{ minHeight: 46, fontSize: 15 }}>All markets <Icon name="arrow" size={16} /></Link>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, maxWidth: 560 }}>
+        {[["/app/borrow", "Borrow", "borrow"], ["/app/earn", "Earn", "earn"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
+          <Link key={h} href={h} className="card lift" style={{ padding: "14px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 14, fontWeight: 600 }}>
+            <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--navy)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>{l}
+          </Link>
+        ))}
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Hyperliquid positions</div>{connected && <span style={{ fontSize: 13, color: "var(--muted)" }}>{positions.length} open</span>}</div>
+        {!connected && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>Connect a wallet to see open positions.</div>}
+        {connected && acct.isLoading && <Skeleton h={70} />}
+        {connected && !acct.isLoading && positions.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No open perp positions. <Link href="/app/earn" style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>Start a delta-neutral strategy</Link>.</div>}
+        {positions.map((p) => {
+          const sz = Number(p.position.szi);
+          const coinRisk = risk.data?.assets.find((a) => a.coin === p.position.coin);
+          return (
+            <div key={p.position.coin} className="card lift" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}>
+              <MiniVessel id={`pv-${p.position.coin}`} level={(coinRisk?.safeLtv ?? 0.3) / 0.7} size={36} />
+              <div style={{ flexGrow: 1 }}><div style={{ fontSize: 16, fontWeight: 600 }}>{p.position.coin} {sz < 0 ? "short" : "long"}</div><div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{num(Math.abs(sz), 4)} @ {usd(Number(p.position.entryPx))}</div></div>
+              <div style={{ textAlign: "right" }}><div className="num" style={{ fontSize: 16, fontWeight: 600 }}>{usd(Number(p.position.positionValue))}</div><div className="num" style={{ fontSize: 12, color: Number(p.position.unrealizedPnl) >= 0 ? "var(--aqua-deep)" : "#A8331B" }}>{Number(p.position.unrealizedPnl) >= 0 ? "+" : ""}{usd(Number(p.position.unrealizedPnl))}</div></div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

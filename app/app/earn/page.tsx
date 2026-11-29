@@ -1,0 +1,129 @@
+"use client";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useRates } from "@/components/app/hooks";
+import { PageTitle, Skeleton, Stat } from "@/components/app/ui";
+import { Icon } from "@/components/Icon";
+import { Logo } from "@/components/Logo";
+import { pct, usd, num } from "@/lib/format";
+
+type Funding = { nowApr: number | null; avg7Apr: number | null; positiveShare: number | null; markPx: number | null; points: [number, number][] };
+
+function useFunding() {
+  return useQuery({ queryKey: ["funding", "HYPE"], queryFn: async () => (await (await fetch("/api/funding?coin=HYPE")).json()) as Funding, refetchInterval: 60_000 });
+}
+
+function Seg({ value, onChange }: { value: "pools" | "strats"; onChange: (v: "pools" | "strats") => void }) {
+  return (
+    <div className="glass" role="tablist" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 16, marginBottom: 16, maxWidth: 420 }}>
+      {(["strats", "pools"] as const).map((k) => (
+        <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}
+          style={{ minHeight: 44, border: 0, borderRadius: 12, cursor: "pointer", fontSize: 15, fontWeight: 600, background: value === k ? "var(--navy)" : "transparent", color: value === k ? "#fff" : "var(--ink)", transition: "background .25s, color .25s" }}>
+          {k === "pools" ? "Pools" : "Strategies"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function DeltaNeutral() {
+  const { data, isLoading } = useFunding();
+  const [size, setSize] = useState("5000");
+  const s = Number(size.replace(/,/g, "")) || 0;
+  const apr = data?.avg7Apr ?? data?.nowApr ?? 0;
+  const px = data?.markPx ?? 0;
+  const pts = data?.points ?? [];
+  const lo = Math.min(...pts.map((p) => p[1]), 0), hi = Math.max(...pts.map((p) => p[1]), 1e-7);
+  const path = pts.map((p, i) => `${i ? "L" : "M"}${(i / Math.max(1, pts.length - 1)) * 300} ${70 - ((p[1] - lo) / (hi - lo || 1)) * 60}`).join(" ");
+  return (
+    <div className="card lift" style={{ display: "flex", flexDirection: "column", gap: 14, boxShadow: "inset 0 0 0 2px var(--aqua), 0 14px 34px rgba(34,179,154,0.18)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span className="pill pill-deep"><span className="dot-live" style={{ width: 7, height: 7 }} />Live data</span>
+        <span style={{ fontSize: 12, color: "var(--muted)" }}>Non-custodial · your wallet</span>
+      </div>
+      <div className="serif" style={{ fontSize: 32, lineHeight: 1.05 }}>HYPE funding, <em className="grad">delta-neutral</em></div>
+      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-2)" }}>Hold spot HYPE and short the same size on Hyperliquid perps. Price moves cancel out; when funding is positive, longs pay you every hour.</p>
+      {isLoading ? <Skeleton h={90} /> : (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+            <Stat label="Funding now" value={data?.nowApr != null ? pct(data.nowApr) : "—"} tone="dark" />
+            <Stat label="7-day average" value={data?.avg7Apr != null ? pct(data.avg7Apr) : "—"} tone="aqua" />
+            <Stat label="Hours positive" value={data?.positiveShare != null ? pct(data.positiveShare, 0) : "—"} />
+          </div>
+          {pts.length > 1 && (
+            <svg viewBox="0 0 300 76" width="100%" height="76" preserveAspectRatio="none" role="img" aria-label="Hourly HYPE funding, last 7 days" style={{ background: "#F4FBF9", borderRadius: 12 }}>
+              <path d={path} fill="none" stroke="#22B39A" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            </svg>
+          )}
+        </>
+      )}
+      <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 4 }}>
+        <label htmlFor="size" style={{ fontSize: 12, color: "var(--muted)" }}>Position size (USD)</label>
+        <input id="size" inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value.replace(/[^0-9.,]/g, ""))} className="num" style={{ border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
+      </div>
+      <ol style={{ margin: 0, paddingLeft: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8, fontSize: 14 }}>
+        <li style={{ display: "flex", justifyContent: "space-between" }}><span>1 · Buy spot HYPE</span><b className="num">{px ? num(s / 2 / px, 2) : "—"} HYPE</b></li>
+        <li style={{ display: "flex", justifyContent: "space-between" }}><span>2 · Short HYPE perp, 1×</span><b className="num">{px ? num(s / 2 / px, 2) : "—"} HYPE</b></li>
+        <li style={{ display: "flex", justifyContent: "space-between" }}><span>3 · Collect funding hourly</span><b className="num" style={{ color: "var(--aqua-deep)" }}>≈ {usd((s / 2) * apr)}/yr</b></li>
+      </ol>
+      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Estimate uses the 7-day average on the hedged half of your size. Funding can turn negative; you can close both legs at any time.</p>
+      <a href="https://app.hyperliquid.xyz/trade/HYPE" target="_blank" rel="noopener noreferrer" className="btn btn-dark">Open on Hyperliquid <Icon name="ext" size={16} /></a>
+    </div>
+  );
+}
+
+function Soon({ title, body }: { title: React.ReactNode; body: string }) {
+  const [on, setOn] = useState(false);
+  return (
+    <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <span className="pill pill-thin" style={{ alignSelf: "flex-start" }}>Coming soon</span>
+      <div className="serif" style={{ fontSize: 28, lineHeight: 1.05 }}>{title}</div>
+      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--ink-2)" }}>{body}</p>
+      <button onClick={() => setOn(!on)} className="btn btn-ghost" style={{ minHeight: 46, fontSize: 15 }}>{on ? "We’ll show it here first" : "Notify me"}</button>
+    </div>
+  );
+}
+
+function Pools() {
+  const { data, isLoading } = useRates("HYPE", "USDC");
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div className="card" style={{ position: "relative", overflow: "hidden", background: "var(--navy)", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
+        <span className="pill" style={{ position: "relative", alignSelf: "flex-start", background: "rgba(255,255,255,0.12)", color: "#fff" }}>Guarded launch</span>
+        <div className="serif" style={{ position: "relative", fontSize: 32, lineHeight: 1.05 }}>Amphora pools on <em style={{ color: "var(--foam)" }}>Elysium</em></div>
+        <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>USDC and HYPE pools with depth-aware limits. They open after an independent security review, with small deposit caps that rise over time. Until then, here are the best live supply rates across the stack.</p>
+      </div>
+      <div className="label">Best supply rates now</div>
+      {isLoading && <Skeleton h={160} />}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 10 }}>
+        {(data?.supply ?? []).map((s) => (
+          <div key={`${s.lender.name}-${s.symbol}`} className="card lift" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}>
+            <Logo name={s.lender.name} size={36} />
+            <div style={{ flexGrow: 1 }}><div style={{ fontSize: 16, fontWeight: 600 }}>{s.symbol}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{s.lender.name} · <span className="num">{usd(s.tvlUsd, true)}</span> supplied</div></div>
+            <div className="num" style={{ fontSize: 18, fontWeight: 600, color: "var(--aqua-deep)" }}>{pct(s.apy / 100, 2)}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Earn() {
+  const [tab, setTab] = useState<"pools" | "strats">("strats");
+  return (
+    <div>
+      <PageTitle title="Earn" sub="Real yield from Hyperliquid funding, run from your own wallet. Amphora pools follow after review." />
+      <Seg value={tab} onChange={setTab} />
+      {tab === "strats" ? (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 14, alignItems: "start" }}>
+          <DeltaNeutral />
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <Soon title="Covered call HYPE" body="Sell calls against HYPE you hold and collect the premium upfront, routed through Derive." />
+            <Soon title="Principal protected" body="Supply USDC to an Amphora pool. Only the interest buys upside exposure, so the deposit stays intact." />
+          </div>
+        </div>
+      ) : <Pools />}
+    </div>
+  );
+}
