@@ -125,7 +125,7 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
 uint16 ltv = oracle.safeLtvBps(oracle.key("HYPE"), 1 hours);`}</Code>
 
           <H id="v1" n="03b">Public API v1 &amp; SDK</H>
-          <P>Stable, versioned, read-only endpoints for wallets, bots and dashboards. No key, CORS open, cached for seconds. Shapes only gain fields within v1.</P>
+          <P>Stable, versioned, read-only endpoints for wallets, bots and dashboards. No key, CORS open, cached for seconds. Shapes only gain fields within v1. Fair use: about 240 requests per minute per IP (60 for wallet endpoints); over that you get HTTP 429 with a Retry-After header.</P>
           <Code>{`GET /api/v1/risk                        all assets: safe LTV, liquidation threshold, depth
 GET /api/v1/risk/:coin                  one asset
 GET /api/v1/rates?collateral=HYPE&borrow=USDC   live quotes, cheapest open first

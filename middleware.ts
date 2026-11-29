@@ -1,0 +1,43 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Per-IP rate limits for the API (fixed one-minute windows, kept in memory per instance). It stops a single client
+ * from hammering the free public endpoints; Vercel's platform DDoS protection still sits in front of this.
+ */
+export const config = { matcher: "/api/:path*", runtime: "nodejs" };
+
+const WINDOW_MS = 60_000;
+const LIMITS: [RegExp, number][] = [
+  [/^\/api\/simulate/, 40],          // each call is a full EVM simulation upstream
+  [/^\/api\/(swap|pendle\/quote)/, 60],
+  [/^\/api\/(net|lenders|v1\/wallets)/, 60],
+  [/^\/api\/card/, 30],              // image rendering
+  [/^\/api\//, 240]
+];
+const hits = new Map<string, { n: number; reset: number }>();
+
+export function middleware(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+  // Scheduled jobs authenticate with CRON_SECRET and must never be throttled.
+  if (path.startsWith("/api/alerts/") && req.headers.get("authorization")) return NextResponse.next();
+  if (req.method === "OPTIONS") return NextResponse.next();
+  const ip = req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const [re, limit] = LIMITS.find(([r]) => r.test(path))!;
+  const key = `${re.source}|${ip}`;
+  const now = Date.now();
+  let h = hits.get(key);
+  if (!h || h.reset <= now) { h = { n: 0, reset: now + WINDOW_MS }; hits.set(key, h); }
+  h.n++;
+  if (hits.size > 50_000) for (const [k, v] of hits) if (v.reset <= now) hits.delete(k);
+  const left = Math.max(0, limit - h.n);
+  if (h.n > limit) {
+    return new NextResponse(JSON.stringify({ error: "Too many requests. Slow down a little and try again shortly." }), {
+      status: 429,
+      headers: { "content-type": "application/json", "retry-after": String(Math.ceil((h.reset - now) / 1000)), "x-ratelimit-limit": String(limit), "x-ratelimit-remaining": "0", "access-control-allow-origin": "*" }
+    });
+  }
+  const res = NextResponse.next();
+  res.headers.set("x-ratelimit-limit", String(limit));
+  res.headers.set("x-ratelimit-remaining", String(left));
+  return res;
+}
