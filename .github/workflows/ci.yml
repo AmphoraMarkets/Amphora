@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Typecheck and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --legacy-peer-deps
+      - run: npx tsc --noEmit
+      - run: npx next build
+        env: { NEXT_TELEMETRY_DISABLED: "1" }
+
+  contracts:
+    name: Contract tests
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: contracts } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: contracts/package-lock.json }
+      - run: npm ci
+      - run: npx hardhat test
+        env: { FUZZ_SEEDS: "8", FUZZ_STEPS: "300" }
+
+  fork:
+    name: Flows on a HyperEVM fork
+    runs-on: ubuntu-latest
+    needs: [app, contracts]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --legacy-peer-deps
+      - run: npm ci
+        working-directory: contracts
+      - name: Build app
+        run: npx next build
+        env: { NEXT_TELEMETRY_DISABLED: "1" }
+      - name: Start fork and app
+        run: |
+          (cd contracts && nohup npx hardhat node --fork "${HYPEREVM_FORK_RPC:-https://rpc.hypurrscan.io}" --port 8545 > ../hardhat.log 2>&1 &)
+          # Signed-quote AMMs need live state a fork cannot have; route around them in tests only.
+          SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm nohup npx next start -p 3100 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null localhost:8545 -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' && curl -sf -o /dev/null localhost:3100/api/v1/risk/HYPE && break; sleep 2; done
+        env: { HYPEREVM_FORK_RPC: "${{ secrets.HYPEREVM_FORK_RPC }}" }
+      - name: User flows
+        run: node tests/fork/flows.mjs
+      - name: Morpho helper (swap, leverage, close)
+        run: |
+          curl -s localhost:3100/api/morpho > /tmp/m.json
+          cd contracts && npx hardhat run scripts/forkMorphoSwap.js --network localhost
+      - name: Logs on failure
+        if: failure()
+        run: tail -n 80 hardhat.log next.log || true
