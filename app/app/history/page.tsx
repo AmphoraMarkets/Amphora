@@ -1,0 +1,121 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useAccount } from "wagmi";
+import { useQuery } from "@tanstack/react-query";
+import { PageTitle, Skeleton } from "@/components/app/ui";
+import WalletButton from "@/components/app/WalletButton";
+import { readActivity, type Activity } from "@/components/app/activity";
+import { Icon } from "@/components/Icon";
+import type { HlSummary, LendingHistory } from "@/lib/historyData";
+import { usd } from "@/lib/format";
+
+const signed = (n: number) => `${n >= 0 ? "+" : "−"}${usd(Math.abs(n))}`;
+const tone = (n: number) => (n > 0 ? "#0F6E5E" : n < 0 ? "#9B2C16" : "var(--ink)");
+const when = (t: number) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const EXPLORER: Record<number, string> = { 999: "https://hyperevmscan.io/tx/", 99901: "https://elysium.kinetiq.xyz/explorer/tx/" };
+
+function Card({ label, value, color, sub }: { label: string; value: string; color?: string; sub?: string }) {
+  return (
+    <div className="card" style={{ padding: "12px 14px" }}>
+      <div style={{ fontSize: 12, color: "var(--muted)" }}>{label}</div>
+      <div className="num" style={{ fontSize: 22, fontWeight: 600, color }}>{value}</div>
+      {sub && <div style={{ fontSize: 11, color: "var(--muted)" }}>{sub}</div>}
+    </div>
+  );
+}
+
+export default function HistoryPage() {
+  const { address, isConnected } = useAccount();
+  const [mounted, setMounted] = useState(false);
+  const [days, setDays] = useState(30);
+  const [activity, setActivity] = useState<Activity[]>([]);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => { if (address) setActivity(readActivity(address)); }, [address]);
+  const q = useQuery({
+    queryKey: ["history", address, days],
+    enabled: !!address,
+    queryFn: async () => (await (await fetch(`/api/history-account?user=${address}&days=${days}`)).json()) as { hl: HlSummary | { error: string }; lending: LendingHistory }
+  });
+  const hl = q.data && !("error" in q.data.hl) ? q.data.hl : null;
+  const lend = q.data?.lending;
+
+  if (!mounted) return null;
+  if (!isConnected) return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <PageTitle title="History" sub="Your PnL, funding, interest and every transaction you signed through Amphora." />
+      <div className="card" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}><div style={{ fontSize: 14, color: "var(--ink-2)" }}>Connect a wallet to see its history.</div><WalletButton /></div>
+    </div>
+  );
+
+  const total = hl ? hl.realizedPnl + hl.funding - hl.fees + (lend?.interestEarnedUsd ?? 0) - (lend?.interestPaidUsd ?? 0) : 0;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <PageTitle title="History" sub="Your PnL, funding, interest and every transaction you signed through Amphora." />
+      <div role="radiogroup" aria-label="Period" style={{ display: "flex", gap: 6 }}>
+        {[7, 30, 90].map((d) => <button key={d} role="radio" aria-checked={days === d} onClick={() => setDays(d)} style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: days === d ? "var(--navy)" : "#fff", color: days === d ? "#fff" : "var(--ink)", boxShadow: days === d ? "none" : "inset 0 0 0 1px #DDE5E3" }}>{d} days</button>)}
+      </div>
+
+      {q.isLoading ? <Skeleton h={120} /> : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
+          <Card label="Net result" value={signed(total)} color={tone(total)} sub={`last ${days} days`} />
+          <Card label="Realized trading PnL" value={hl ? signed(hl.realizedPnl) : "—"} color={tone(hl?.realizedPnl ?? 0)} />
+          <Card label="Funding" value={hl ? signed(hl.funding) : "—"} color={tone(hl?.funding ?? 0)} sub="+ means you were paid" />
+          <Card label="Trading fees" value={hl ? signed(-hl.fees) : "—"} color={tone(-(hl?.fees ?? 0))} />
+          <Card label="Lending interest" value={lend?.enabled ? signed(lend.interestEarnedUsd - lend.interestPaidUsd) : "—"} color={tone((lend?.interestEarnedUsd ?? 0) - (lend?.interestPaidUsd ?? 0))} sub={lend?.enabled ? `earned ${usd(lend.interestEarnedUsd)} · paid ${usd(lend.interestPaidUsd)}` : "on-chain history not enabled"} />
+          <Card label="Volume traded" value={hl ? usd(hl.volumeUsd, true) : "—"} sub={hl ? `${hl.fills.toLocaleString()} fills${hl.capped ? " (latest only)" : ""}` : undefined} />
+        </div>
+      )}
+
+      {hl && hl.byCoin.length > 0 && (
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="label">Hyperliquid by market</div>
+          {hl.byCoin.map((c) => (
+            <div key={c.coin} className="num" style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr 1fr", gap: 8, fontSize: 13, paddingTop: 8, borderTop: "1px solid var(--line)" }}>
+              <span style={{ fontWeight: 600, fontFamily: "var(--font-sans)" }}>{c.coin}</span>
+              <span style={{ color: tone(c.pnl) }}>{signed(c.pnl)}</span>
+              <span style={{ color: tone(c.funding) }}>{signed(c.funding)}</span>
+              <span style={{ color: "var(--muted)", textAlign: "right" }}>{usd(c.volume, true)}</span>
+            </div>
+          ))}
+          <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr 1fr", gap: 8, fontSize: 11, color: "var(--muted)" }}><span>Market</span><span>PnL</span><span>Funding</span><span style={{ textAlign: "right" }}>Volume</span></div>
+        </div>
+      )}
+
+      <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Signed through Amphora</div><span style={{ fontSize: 12, color: "var(--muted)" }}>this browser</span></div>
+        {activity.length === 0 && <div style={{ fontSize: 14, color: "var(--ink-2)" }}>Nothing yet. Borrows, repays, swaps, bridges and stakes you sign here will show up in this list.</div>}
+        {activity.slice(0, 40).map((a) => (
+          <div key={a.hash} style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 8, borderTop: "1px solid var(--line)", fontSize: 14 }}>
+            <span style={{ flexGrow: 1, minWidth: 0 }}>{a.label}<div style={{ fontSize: 12, color: "var(--muted)" }}>{when(a.time)} · {a.chainId === 99901 ? "Elysium" : "HyperEVM"}</div></span>
+            <a href={`${EXPLORER[a.chainId] ?? EXPLORER[999]}${a.hash}`} target="_blank" rel="noopener noreferrer" aria-label="View transaction" style={{ color: "var(--aqua-deep)", minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="ext" size={16} /></a>
+          </div>
+        ))}
+      </div>
+
+      {lend?.enabled && lend.events.length > 0 && (
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="label">Lending activity on-chain</div>
+          {lend.events.slice(0, 40).map((e) => (
+            <div key={e.hash + e.kind + e.symbol} className="num" style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, paddingTop: 8, borderTop: "1px solid var(--line)" }}>
+              <span style={{ fontFamily: "var(--font-sans)" }}>{e.kind} · {e.lender}<div style={{ fontSize: 11, color: "var(--muted)" }}>{when(e.time)}</div></span>
+              <span>{e.amount.toLocaleString(undefined, { maximumFractionDigits: 4 })} {e.symbol}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {hl && hl.recent.length > 0 && (
+        <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="label">Latest Hyperliquid fills</div>
+          {hl.recent.map((f, i) => (
+            <div key={i} className="num" style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 13, paddingTop: 8, borderTop: "1px solid var(--line)" }}>
+              <span style={{ fontFamily: "var(--font-sans)" }}>{f.dir} {f.coin}<div style={{ fontSize: 11, color: "var(--muted)" }}>{when(f.time)}</div></span>
+              <span style={{ textAlign: "right" }}>{f.sz} @ {usd(f.px)}{f.pnl !== 0 && <div style={{ fontSize: 11, color: tone(f.pnl) }}>{signed(f.pnl)}</div>}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.5 }}>Hyperliquid numbers come from its public API (latest 2,000 fills and 500 funding payments in the period). {lend?.enabled ? "Lending interest compares what you hold or owe now with what you supplied and borrowed." : "Full lending history needs an HyperEVM explorer API key; until then, the list above shows what you signed through Amphora."}</p>
+    </div>
+  );
+}

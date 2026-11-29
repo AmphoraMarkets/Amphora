@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { useChainId, usePublicClient, useSendTransaction, useSwitchChain, useWriteContract } from "wagmi";
+import { useAccount, useChainId, usePublicClient, useSendTransaction, useSwitchChain, useWriteContract } from "wagmi";
+import { logActivity } from "./activity";
 import type { Hash } from "viem";
 import { hyperEvm } from "@/lib/chains";
 
@@ -10,6 +11,7 @@ export type Step = { key: string; label: string; state: StepState; hash?: Hash }
 /** Runs a list of wallet transactions on HyperEVM one by one, tracking each step for the UI. */
 export function useSteps(chain: number = hyperEvm.id) {
   const chainId = useChainId();
+  const { address } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
   const { sendTransactionAsync } = useSendTransaction();
@@ -33,6 +35,7 @@ export function useSteps(chain: number = hyperEvm.id) {
           current = key; set(key, { state: "active" });
           const hash = await sendTransactionAsync({ to: t.to, data: t.data, value: t.value ?? 0n, chainId: chain });
           set(key, { hash });
+          logActivity(address, { hash, chainId: chain, label: plan.find((p) => p.key === key)?.label ?? key, time: Date.now() });
           const rc = await client.waitForTransactionReceipt({ hash });
           if (rc.status !== "success") throw new Error("Transaction reverted");
           set(key, { state: "done" });
@@ -42,6 +45,7 @@ export function useSteps(chain: number = hyperEvm.id) {
           current = key; set(key, { state: "active" });
           const hash = await writeContractAsync({ ...req, chainId: chain } as unknown as Parameters<typeof writeContractAsync>[0]);
           set(key, { hash });
+          logActivity(address, { hash, chainId: chain, label: plan.find((p) => p.key === key)?.label ?? key, time: Date.now() });
           const rc = await client.waitForTransactionReceipt({ hash });
           if (rc.status !== "success") throw new Error("Transaction reverted");
           set(key, { state: "done" });
