@@ -4,6 +4,7 @@ const FelixOpen = dynamic(() => import("@/components/app/FelixOpen"), { ssr: fal
 const DirectBorrow = dynamic(() => import("@/components/app/DirectBorrow"), { ssr: false });
 const MorphoBorrow = dynamic(() => import("@/components/app/MorphoBorrow"), { ssr: false });
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useRates, useRisk } from "@/components/app/hooks";
 import { PageTitle, Skeleton, Stat } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
@@ -62,7 +63,29 @@ function BorrowInner() {
   const collUsd = qty * price;
   const borrowUsd = (collUsd * ltv) / 100;
   const liqPrice = liq && qty ? borrowUsd / (qty * liq) : 0;
-  const quotes = rates.data?.quotes ?? [];
+  // Rate impact: how this borrow's size moves each lender's variable rate (debounced, size rounded to 2 digits).
+  const [sizeKey, setSizeKey] = useState(0);
+  useEffect(() => {
+    const t = setTimeout(() => { const n = borrowUsd >= 1000 ? Number(borrowUsd.toPrecision(2)) : 0; setSizeKey(n); }, 450);
+    return () => clearTimeout(t);
+  }, [borrowUsd]);
+  const impact = useQuery({
+    queryKey: ["impact", collateral, borrow, sizeKey],
+    enabled: sizeKey > 0 && borrow !== "feUSD",
+    staleTime: 60_000,
+    queryFn: async () => ((await (await fetch(`/api/rates/impact?collateral=${collateral}&borrow=${borrow}&amount=${sizeKey}`)).json()) as { impact?: Record<string, { now: number; after: number }> }).impact ?? {}
+  });
+  const after = (q: { lender: { id: string }; borrowApy: number }) => {
+    const r = impact.data?.[q.lender.id];
+    return r ? Math.max(0, q.borrowApy + (r.after - r.now)) : q.borrowApy;
+  };
+  const quotes = useMemo(() => {
+    const list = rates.data?.quotes ?? [];
+    if (!impact.data || !Object.keys(impact.data).length) return list;
+    // Rank by the rate you would actually pay after your own borrow moves it.
+    return [...list].sort((x, y) => Number(y.open !== false) - Number(x.open !== false) || after(x) - after(y));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rates.data, impact.data]);
   const morphoMarket = quotes.find((q) => q.lender.id === "morpho")?.market;
   const status = ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "var(--ok-fg)", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "var(--warn-fg)", fill: "#F2B544" } : { t: "Above safe limit", c: "var(--err-fg)", fill: "#E0704F" };
   const level = 70 + (ltv / 90) * 46;
@@ -137,12 +160,13 @@ function BorrowInner() {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div className="num" style={{ fontSize: 18, fontWeight: 600 }}><Ticker value={q.borrowApy / 100} format={(n) => pct(n, 2)} /></div>
+                  {open && after(q) - q.borrowApy >= 0.05 && <div className="num" title="Your borrow raises this lender's utilization, which raises its variable rate." style={{ fontSize: 12, fontWeight: 600, color: after(q) - q.borrowApy >= 1 ? "var(--err-fg)" : "var(--warn-fg)" }}>→ {pct(after(q) / 100, 2)} after yours</div>}
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>{q.lender.kind === "isolated" ? "liq. LTV" : "max LTV"} {pct(q.maxLtv, 0)}</div>
                 </div>
               </div>
               {open && (
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}>
-                  <span>Yearly cost on your size: <b className="num" style={{ color: "var(--ink)" }}>{usd((borrowUsd * q.borrowApy) / 100)}</b></span>
+                  <span>Yearly cost on your size: <b className="num" style={{ color: "var(--ink)" }}>{usd((borrowUsd * after(q)) / 100)}</b></span>
                   {q.liquidityUsd > 0 && <span>Available <span className="num">{usd(q.liquidityUsd, true)}</span></span>}
                 </div>
               )}
