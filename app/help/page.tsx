@@ -103,7 +103,7 @@ export default function Help() {
         <p style={{ margin: "0 0 14px", fontSize: 15, lineHeight: 1.7, color: "var(--ink-2)" }}>Errors in the app link here. A failed step never leaves funds half-way inside Amphora: either the wallet did not send it, or the chain undid it.</p>
         <Faq items={ERRORS} />
 
-        <p style={{ margin: "40px 0 0", fontSize: 14, color: "var(--muted)" }}><Link href="/docs">Docs</Link> · <Link href="/status">Status</Link> · <Link href="/security">Security</Link> · <a href="https://github.com/AmphoraMarkets/Amphora/issues">Report a problem</a></p>
+        <p style={{ margin: "40px 0 0", fontSize: 14, color: "var(--muted)" }}><Link href="/docs">Docs</Link> · <Link href="/changelog">What&apos;s new</Link> · <Link href="/status">Status</Link> · <Link href="/security">Security</Link> · <a href="https://github.com/AmphoraMarkets/Amphora/issues">Report a problem</a></p>
       </article>
     </div>
   );

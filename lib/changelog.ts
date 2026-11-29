@@ -1,0 +1,74 @@
+/** Public changelog. Newest first; `id` must increase so the in-app "new" dot knows what a visitor has seen. */
+export type Release = { id: number; date: string; title: string; tag: "New" | "Improved" | "Security"; items: string[] };
+
+export const CHANGELOG: Release[] = [
+  {
+    id: 14, date: "2026-11-30", title: "One signature, a help center and a status page", tag: "New",
+    items: [
+      "Batched transactions: on wallets that support EIP-5792, approve + supply, swaps, repays and the Morpho one-transaction tools are simulated together and signed in one prompt.",
+      "Help center with guides, a glossary and fixes for failed transactions. Errors in the app now link to the entry that explains them.",
+      "Public status page that checks every chain, lender, router and scheduled job each minute, with push alerts for incidents."
+    ]
+  },
+  {
+    id: 13, date: "2026-11-29", title: "Security review of the Morpho helper", tag: "Security",
+    items: [
+      "AmphoraMorphoSwap: reentrancy lock set before any external call, safe approvals for USDT-style tokens, zero-address checks.",
+      "17 attack-scenario tests and a randomized campaign of 1,200 operations; results and Slither triage published in AUDIT.md."
+    ]
+  },
+  {
+    id: 12, date: "2026-11-29", title: "Full vaults and cleaner Earn", tag: "Improved",
+    items: ["Morpho vault caps are read on-chain: full vaults are marked, the room left is shown, and deposits above it are blocked before you sign."]
+  },
+  {
+    id: 11, date: "2026-11-29", title: "Liquidation radar and combined risk", tag: "New",
+    items: [
+      "Public liquidation radar across HyperLend, HypurrFi, Felix and Morpho, built from Amphora's own on-chain index.",
+      "Loans and Hyperliquid perps side by side: which one liquidates first on a fall or a rise.",
+      "Low-gas warning with a one-signature HYPE top-up from Hyperliquid spot."
+    ]
+  },
+  {
+    id: 10, date: "2026-11-29", title: "Public API, SDK and numbers", tag: "New",
+    items: ["Versioned public API (v1) with CORS and a zero-dependency TypeScript SDK.", "Public /numbers page: wallets, transactions, volume and the cheapest USDC rate day by day.", "Per-IP rate limits on every API route."]
+  },
+  {
+    id: 9, date: "2026-11-29", title: "Alerts that cover everything", tag: "New",
+    items: ["Liquidation alerts every 5 minutes with one-tap rescue.", "Price alerts for HYPE, BTC and ETH.", "A Monday summary of net interest, lowest health and the cheapest loan."]
+  },
+  {
+    id: 8, date: "2026-11-29", title: "Morpho and Euler in the route race", tag: "New",
+    items: ["Morpho isolated markets: borrow, repay, add and withdraw from the wallet; vault deposits in Earn.", "One-transaction collateral swap, leverage and close on Morpho (rolling out once the helper is live).", "Euler vaults read on-chain."]
+  },
+  {
+    id: 7, date: "2026-11-29", title: "Manage loans without leaving Amphora", tag: "New",
+    items: ["Repay with collateral in health-safe rounds.", "Swap the collateral under a loan.", "Every HyperEVM step is simulated first, with a preview of balance changes."]
+  },
+  {
+    id: 6, date: "2026-11-29", title: "Earn grows up", tag: "New",
+    items: ["Pendle fixed yield, kHYPE staking, leverage loop and the delta-neutral hedge.", "Strategy calculator comparing hold, stake, lend, fixed and looped over your horizon."]
+  },
+  {
+    id: 5, date: "2026-11-29", title: "Felix, Elysium and history", tag: "New",
+    items: ["Felix troves: open with HYPE, kHYPE or BTC and manage them in-app.", "Elysium tab with the native HYPE bridge and a withdrawal tracker.", "History of PnL, funding, interest and transactions."]
+  },
+  {
+    id: 4, date: "2026-11-29", title: "Refinance and the dashboard", tag: "New",
+    items: ["Spot a cheaper lender for an open loan and move it in one guided flow.", "Cross-lender dashboard with live health, net interest and CSV export."]
+  },
+  {
+    id: 3, date: "2026-11-29", title: "Installable app, dark mode and share cards", tag: "Improved",
+    items: ["Install Amphora on your phone (PWA).", "Dark mode.", "Share cards for PnL and safe LTV."]
+  },
+  {
+    id: 2, date: "2026-11-29", title: "Risk oracle and price feeds", tag: "New",
+    items: ["AmphoraRiskOracle on Elysium publishes safe LTVs on-chain.", "HyperCore and kHYPE price feeds with a deviation guard."]
+  },
+  {
+    id: 1, date: "2026-11-29", title: "Amphora v0.1", tag: "New",
+    items: ["Depth-aware risk engine, borrow aggregator across the Hyperliquid stack, Earn and the dashboard."]
+  }
+];
+
+export const LATEST_RELEASE = CHANGELOG[0].id;
