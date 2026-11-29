@@ -19,6 +19,8 @@ export default function HealthAlerts({ wallet, hasDebt = true }: { wallet: `0x${
   const mine = rules.find((r) => r.id === id) as Extract<Rule, { type: "health" }> | undefined;
   const digestId = `digest-${wallet.toLowerCase()}`;
   const digest = rules.some((r) => r.id === digestId);
+  const liqId = `liquidity-${wallet.toLowerCase()}`;
+  const liq = rules.some((r) => r.id === liqId);
 
   useEffect(() => {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -59,7 +61,7 @@ export default function HealthAlerts({ wallet, hasDebt = true }: { wallet: `0x${
     } finally { setBusy(false); }
   }
 
-  async function save(on: boolean, which: "health" | "digest" = "health") {
+  async function save(on: boolean, which: "health" | "digest" | "liquidity" = "health") {
     setBusy(true); setMsg(null);
     try {
       let s = sub;
@@ -68,14 +70,14 @@ export default function HealthAlerts({ wallet, hasDebt = true }: { wallet: `0x${
         s = await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(KEY) });
         setSub(s);
       }
-      const rid = which === "health" ? id : digestId;
-      const rule = (which === "health" ? { id, type: "health", wallet, hf: level } : { id: digestId, type: "digest", wallet }) as Rule;
+      const rid = which === "health" ? id : which === "digest" ? digestId : liqId;
+      const rule = (which === "health" ? { id, type: "health", wallet, hf: level } : which === "digest" ? { id: digestId, type: "digest", wallet } : { id: liqId, type: "liquidity", wallet }) as Rule;
       const keep = [...rules.filter((r) => r.id !== rid), ...(on ? [rule] : [])];
       const r = await fetch("/api/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: s.toJSON(), rules: keep }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Could not save");
       setRules(j.rules);
-      setMsg({ tone: "ok", text: which === "digest" ? (on ? "On. A summary arrives every Monday morning." : "Weekly summary off.") : on ? `On. This phone gets a ping when any loan drops below ${level} health. Tap it to open the fix.` : "Liquidation alerts off." });
+      setMsg({ tone: "ok", text: which === "liquidity" ? (on ? "On. You get a ping if less than 10% of a pool or vault you lend to can be withdrawn." : "Withdrawal-risk alerts off.") : which === "digest" ? (on ? "On. A summary arrives every Monday morning." : "Weekly summary off.") : on ? `On. This phone gets a ping when any loan drops below ${level} health. Tap it to open the fix.` : "Liquidation alerts off." });
     } catch (e) {
       setMsg({ tone: "error", text: String((e as Error).message ?? e) });
     } finally { setBusy(false); }
@@ -93,6 +95,12 @@ export default function HealthAlerts({ wallet, hasDebt = true }: { wallet: `0x${
         <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, minHeight: 40, cursor: "pointer" }}>
           <input type="checkbox" checked={digest} disabled={busy} onChange={(e) => save(e.target.checked, "digest")} style={{ width: 20, height: 20, accentColor: "var(--navy)" }} />
           <span>Weekly summary on Mondays: net interest, lowest health, cheapest loan</span>
+        </label>
+      )}
+      {support === "ok" && (
+        <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, minHeight: 40, cursor: "pointer" }}>
+          <input type="checkbox" checked={liq} disabled={busy} onChange={(e) => save(e.target.checked, "liquidity")} style={{ width: 20, height: 20, accentColor: "var(--navy)" }} />
+          <span>Withdrawal risk: ping me when a pool or vault I lend to has under 10% free to withdraw</span>
         </label>
       )}
       {support === "ok" && hasDebt && (

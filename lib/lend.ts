@@ -1,3 +1,4 @@
+import { parseAbi } from "viem";
 import type { Address } from "viem";
 import { AAVE_MARKETS, dataProviderAbi } from "./aave";
 import { LENDERS, loadLenderData } from "./rates";
@@ -20,7 +21,21 @@ export type LendOffer = {
   kind: "pool" | "vault"; vault?: Address; logo?: string;
   /** USD that can still be deposited (vaults with caps). */
   roomUsd?: number;
+  /** Share of supplied funds that could be withdrawn right now (pools: 1 − utilization; V1 vaults: free liquidity). */
+  liquidShare?: number;
 };
+
+/** Below this share of withdrawable funds, a pool or vault is flagged as busy. */
+export const BUSY_BELOW = 0.1;
+
+const reserveDataAbi = parseAbi(["function getReserveData(address asset) view returns (uint256 unbacked, uint256 accruedToTreasuryScaled, uint256 totalAToken, uint256 totalStableDebt, uint256 totalVariableDebt, uint256 liquidityRate, uint256 variableBorrowRate, uint256 stableBorrowRate, uint256 averageStableBorrowRate, uint256 liquidityIndex, uint256 variableBorrowIndex, uint40 lastUpdateTimestamp)"]);
+async function poolLiquidShare(lenderId: string, asset: Address): Promise<number | undefined> {
+  try {
+    const r = await evm.readContract({ address: AAVE_MARKETS[lenderId].dataProvider, abi: reserveDataAbi, functionName: "getReserveData", args: [asset] });
+    const supply = Number(r[2]), debt = Number(r[3]) + Number(r[4]);
+    return supply > 0 ? Math.max(0, 1 - debt / supply) : undefined;
+  } catch { return undefined; }
+}
 
 const statusMemo = new Map<string, { at: number; open: boolean; reason?: string }>();
 async function reserveOpen(lenderId: string, asset: Address) {
@@ -54,15 +69,15 @@ export async function lendOffers(asset: LendAsset): Promise<LendOffer[]> {
     if (!(lender.id in AAVE_MARKETS)) continue;
     const r = rows.filter((x) => x.project === project && x.symbol === a.llama).sort((x, y) => y.tvlUsd - x.tvlUsd)[0];
     if (!r || r.apyBase == null) continue;
-    const st = await reserveOpen(lender.id, a.address);
-    out.push({ lenderId: lender.id, name: lender.name, apy: r.apyBase, tvlUsd: r.tvlUsd, open: st.open, reason: st.reason, kind: "pool" });
+    const [st, liquidShare] = await Promise.all([reserveOpen(lender.id, a.address), poolLiquidShare(lender.id, a.address)]);
+    out.push({ lenderId: lender.id, name: lender.name, apy: r.apyBase, tvlUsd: r.tvlUsd, open: st.open, reason: st.reason, kind: "pool", liquidShare });
   }
   // Curated Morpho vaults that take this exact token (Felix, Gauntlet, MEV Capital…).
   const vaults = await morphoVaults().catch(() => []);
   for (const v of vaults) {
     if (v.asset.address.toLowerCase() !== a.address.toLowerCase() || v.tvlUsd < 100_000 || v.apy <= 0) continue;
     const full = v.roomUsd != null && v.roomUsd < 10;
-    out.push({ lenderId: `vault:${v.address}`, name: v.name, apy: v.apy, tvlUsd: v.tvlUsd, open: !full, reason: full ? "vault is full (curator caps reached)" : undefined, kind: "vault", vault: v.address, logo: /felix/i.test(v.name) ? "Felix" : "Morpho", roomUsd: v.roomUsd });
+    out.push({ lenderId: `vault:${v.address}`, name: v.name, apy: v.apy, tvlUsd: v.tvlUsd, open: !full, reason: full ? "vault is full (curator caps reached)" : undefined, kind: "vault", vault: v.address, logo: /felix/i.test(v.name) ? "Felix" : "Morpho", roomUsd: v.roomUsd, liquidShare: v.liquidShare });
   }
   return out.sort((x, y) => Number(y.open) - Number(x.open) || y.apy - x.apy);
 }

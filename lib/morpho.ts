@@ -13,7 +13,13 @@ export type MorphoMarket = {
 };
 export type MorphoVault = { address: Address; symbol: string; name: string; curator: string; apy: number; tvlUsd: number; asset: MorphoToken;
   /** Deposit room left under the curator's caps (MetaMorpho V1 only; V2 vaults report none). */
-  roomUsd?: number };
+  roomUsd?: number;
+  /** Share of the vault's assets that could be withdrawn right now (idle + free liquidity in its markets). V1 only. */
+  liquidShare?: number;
+  /** Performance fee (0–1) and where the money sits, per Morpho market. V1 only. */
+  fee?: number;
+  alloc?: VaultAlloc[] };
+export type VaultAlloc = { marketId: Hex; collateral: string; lltv: number; oracle: Address; usd: number; share: number; supplyApy: number; utilization: number; liquidUsd: number };
 export type MorphoPosition = {
   market: MorphoMarket;
   collateral: number; debt: number; borrowShares: string;

@@ -3,7 +3,8 @@ import * as webpush from "web-push";
 import { createHash } from "crypto";
 import { BORROWS, LENDERS, loadLenderData, quotesFor, type BorrowKey, type CollateralKey } from "./rates";
 import { felixTroves, lenderPositions, reserveStatuses } from "./onchain";
-import { morphoPositions } from "./morphoApi";
+import { morphoPositions, vaultPositions } from "./morphoApi";
+import { BUSY_BELOW, LEND_ASSETS, lendOffers, type LendAsset, type LendOffer } from "./lend";
 import { netSummary } from "./net";
 import { recordSnapshot } from "./portfolioHistory";
 import { AAVE_MARKETS } from "./aave";
@@ -20,7 +21,8 @@ export type Rule =
   | { id: string; type: "health"; wallet: `0x${string}`; hf: number }
   | { id: string; type: "digest"; wallet: `0x${string}` }
   | { id: string; type: "price"; coin: "HYPE" | "BTC" | "ETH"; dir: "above" | "below"; px: number }
-  | { id: string; type: "status" };
+  | { id: string; type: "status" }
+  | { id: string; type: "liquidity"; wallet: `0x${string}` };
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 type Entry = { sub: PushSub; rules: Rule[]; created: number; last: Record<string, number> };
 type Store = Record<string, Entry>;
@@ -43,6 +45,7 @@ async function write(s: Store) {
 
 const validRule = (r: Rule): boolean =>
   r?.type === "status" ? r.id === "status" :
+  r?.type === "liquidity" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) :
   r?.type === "price" ? typeof r.id === "string" && r.id.length <= 60 && ["HYPE", "BTC", "ETH"].includes(r.coin) && (r.dir === "above" || r.dir === "below") && r.px > 0 && r.px < 1e7 :
   r?.type === "digest" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) :
   r?.type === "health" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) && r.hf >= 1.05 && r.hf <= 3 :
@@ -92,7 +95,7 @@ export async function runAlerts() {
   for (const id of ids) {
     const e = store[id];
     for (const r of e.rules) {
-      if (r.type === "health" || r.type === "digest" || r.type === "price" || r.type === "status") continue;
+      if (r.type === "health" || r.type === "digest" || r.type === "price" || r.type === "status" || r.type === "liquidity") continue;
       if (now - (e.last[r.id] ?? 0) < COOLDOWN_MS) continue;
       const qs = quotes(r.collateral, r.borrow).filter((q) => q.open);
       const best = [...qs].sort((a, b) => a.apy - b.apy)[0];
@@ -246,4 +249,40 @@ export async function runStatus() {
     if (removed) await write(store);
   }
   return { down: checks.filter((c) => c.status === "down").map((c) => c.id), incidents: notify.length, sent, removed };
+}
+
+/**
+ * Withdrawal-risk alerts for savers: when a pool or vault holding the wallet's deposit has less than 10% of its
+ * funds free to withdraw (high utilization), push once per 12 hours per place.
+ */
+export async function runLiquidity() {
+  vapid();
+  const store = await read();
+  const subs = Object.entries(store).filter(([, e]) => e.rules.some((r) => r.type === "liquidity"));
+  if (!subs.length) return { subs: 0, sent: 0 };
+  const offers = new Map<LendAsset, LendOffer[]>();
+  const offersOf = async (a: LendAsset) => { if (!offers.has(a)) offers.set(a, await lendOffers(a).catch(() => [])); return offers.get(a)!; };
+  const assetOf = (addr: string) => (Object.keys(LEND_ASSETS) as LendAsset[]).find((k) => LEND_ASSETS[k].address.toLowerCase() === addr.toLowerCase());
+  let sent = 0, removed = 0;
+  const now = Date.now();
+  for (const [id, e] of subs) {
+    for (const r of e.rules) {
+      if (r.type !== "liquidity") continue;
+      const [pools, vaults] = await Promise.all([lenderPositions(r.wallet).catch(() => []), vaultPositions(r.wallet).catch(() => [])]);
+      const held: { key: string; asset: LendAsset; usd: number; where: string }[] = [];
+      for (const p of pools) for (const s of p.supplied) { const a = assetOf(s.address); if (a) held.push({ key: p.id, asset: a, usd: 0, where: p.name }); }
+      for (const v of vaults) { const a = assetOf(v.vault.asset.address); if (a) held.push({ key: `vault:${v.vault.address}`, asset: a, usd: v.usd, where: v.vault.name }); }
+      for (const h of held) {
+        const o = (await offersOf(h.asset)).find((x) => x.lenderId === h.key);
+        if (o?.liquidShare == null || o.liquidShare >= BUSY_BELOW) continue;
+        const k = `${r.id}:${h.key}:${h.asset}`;
+        if (now - (e.last[k] ?? 0) < COOLDOWN_MS) continue;
+        const msg = { title: `${h.where}: withdrawals are tight`, body: `Only ${(o.liquidShare * 100).toFixed(1)}% of the ${h.asset} there can be withdrawn right now. Rates usually rise until borrowers repay; withdraw what you can or wait.`, url: "/app/earn?tab=pools&asset=" + h.asset };
+        try { await webpush.sendNotification(e.sub, JSON.stringify(msg), { TTL: 6 * 3600 }); e.last[k] = now; sent++; }
+        catch (err) { const code = (err as { statusCode?: number }).statusCode; if (code === 404 || code === 410) { delete store[id]; removed++; break; } }
+      }
+    }
+  }
+  if (sent || removed) await write(store);
+  return { subs: subs.length, sent, removed };
 }

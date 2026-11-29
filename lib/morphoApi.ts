@@ -1,6 +1,6 @@
 import type { Address, Hex } from "viem";
 import { parseAbi } from "viem";
-import { MORPHO, morphoAbi, oracleAbi, sharesToAssets, toParams, vaultAbi, type MorphoMarket, type MorphoPosition, type MorphoToken, type MorphoVault, type VaultPosition } from "./morpho";
+import { MORPHO, morphoAbi, oracleAbi, sharesToAssets, toParams, vaultAbi, type MorphoMarket, type MorphoPosition, type MorphoToken, type MorphoVault, type VaultAlloc, type VaultPosition } from "./morpho";
 import { evm } from "./onchain";
 import { llamaVaultApy, loadLenderData } from "./rates";
 import snapshot from "./morphoSnapshot.json";
@@ -114,10 +114,16 @@ export async function morphoMarkets(): Promise<MorphoMarket[]> {
   return v;
 }
 
-/** Allocation-weighted supply APY for each MetaMorpho V1 vault, minus its performance fee. */
-async function v1VaultApys(vaults: MetaVault[]): Promise<Map<string, number>> {
+type RawAlloc = Omit<VaultAlloc, "usd" | "share" | "liquidUsd"> & { assets: number; liquid: number };
+type V1Info = { apy: number; fee: number; liquidShare: number; alloc: RawAlloc[] };
+
+/**
+ * For each MetaMorpho V1 vault: allocation-weighted supply APY minus the performance fee, how much of it could be
+ * withdrawn now (per market: the smaller of the vault's supply and the market's free liquidity), and the allocation.
+ */
+async function v1VaultInfo(vaults: MetaVault[]): Promise<Map<string, V1Info>> {
   const mk = new Map((await morphoMarkets()).map((m) => [m.id, m]));
-  const out = new Map<string, number>();
+  const out = new Map<string, V1Info>();
   const pairs = vaults.flatMap((v) => (queuesMemo.get(v.address.toLowerCase()) ?? []).map((id) => ({ v, id })));
   if (!pairs.length) return out;
   const [pos, st, fees] = await Promise.all([
@@ -125,21 +131,25 @@ async function v1VaultApys(vaults: MetaVault[]): Promise<Map<string, number>> {
     evm.multicall({ allowFailure: true, contracts: pairs.map((x) => ({ address: MORPHO, abi: morphoAbi, functionName: "market" as const, args: [x.id] as const })) }),
     evm.multicall({ allowFailure: true, contracts: vaults.map((v) => ({ address: v.address, abi: queueAbi, functionName: "fee" as const })) })
   ]);
-  const acc = new Map<string, { w: number; y: number }>();
+  const acc = new Map<string, { w: number; y: number; liq: number; alloc: V1Info["alloc"] }>();
   pairs.forEach((x, i) => {
     if (pos[i].status !== "success" || st[i].status !== "success") return;
     const shares = (pos[i].result as readonly bigint[])[0], s = st[i].result as readonly bigint[];
     const assets = Number(shares) * (Number(s[0]) + 1) / (Number(s[1]) + 1e6);
     const m = mk.get(x.id);
-    if (!m || assets <= 0) return;
-    const k = x.v.address.toLowerCase(), cur = acc.get(k) ?? { w: 0, y: 0 };
-    acc.set(k, { w: cur.w + assets, y: cur.y + assets * m.supplyApy });
+    if (assets <= 0) return;
+    const free = Math.max(0, Number(s[0]) - Number(s[2]));
+    const liquid = Math.min(assets, free);
+    const k = x.v.address.toLowerCase(), cur = acc.get(k) ?? { w: 0, y: 0, liq: 0, alloc: [] };
+    cur.w += assets; cur.y += assets * (m?.supplyApy ?? 0); cur.liq += liquid;
+    cur.alloc.push({ marketId: x.id, collateral: m?.collateral.symbol ?? "idle", lltv: m?.lltv ?? 0, oracle: (m?.params.oracle ?? "0x0000000000000000000000000000000000000000") as Address, supplyApy: m?.supplyApy ?? 0, utilization: Number(s[0]) > 0 ? Number(s[2]) / Number(s[0]) : 0, assets, liquid });
+    acc.set(k, cur);
   });
   vaults.forEach((v, i) => {
     const a = acc.get(v.address.toLowerCase());
     if (!a || a.w <= 0) return;
     const fee = fees[i].status === "success" ? Number(fees[i].result as bigint) / 1e18 : 0;
-    out.set(v.address.toLowerCase(), (a.y / a.w) * (1 - fee));
+    out.set(v.address.toLowerCase(), { apy: (a.y / a.w) * (1 - fee), fee, liquidShare: a.liq / a.w, alloc: a.alloc.sort((p, q) => q.assets - p.assets) });
   });
   return out;
 }
@@ -150,7 +160,7 @@ export async function morphoVaults(): Promise<MorphoVault[]> {
   if (vMemo && Date.now() - vMemo.at < TTL) return vMemo.v;
   const [{ vaults }, px, rows] = await Promise.all([meta(), mids(), loadLenderData().catch(() => [])]);
   const totals = await evm.multicall({ allowFailure: true, contracts: vaults.map((x) => ({ address: x.address, abi: parseAbi(["function totalAssets() view returns (uint256)"]), functionName: "totalAssets" as const })) });
-  const onchainApy = await v1VaultApys(vaults).catch(() => new Map<string, number>());
+  const info = await v1VaultInfo(vaults).catch(() => new Map<string, V1Info>());
   // maxDeposit is the room left under the caps of a V1 vault's supply queue; V2 vaults always return 0 here, so
   // only vaults with a withdraw queue (V1) are read.
   const isV1 = vaults.map((x) => queuesMemo.has(x.address.toLowerCase()));
@@ -161,10 +171,14 @@ export async function morphoVaults(): Promise<MorphoVault[]> {
     const asset = withPx(x.asset, px);
     // V1 vaults: allocation-weighted supply APY net of the vault fee, on-chain. V2 vaults: DefiLlama's figure.
     const llama = rows.find((r) => r.project === "morpho-blue" && r.symbol === x.symbol.toUpperCase())?.apyBase ?? llamaVaultApy(x.symbol);
-    const apy = onchainApy.get(x.address.toLowerCase()) ?? llama ?? x.apy ?? null;
+    const inf = info.get(x.address.toLowerCase());
+    const apy = inf?.apy ?? llama ?? x.apy ?? null;
     if (apy == null) return;
     const roomUsd = isV1[i] && room[i].status === "success" ? (Number(room[i].result as bigint) / 10 ** asset.decimals) * asset.priceUsd : undefined;
-    v.push({ address: x.address, symbol: x.symbol, name: x.name, curator: x.curator, apy, tvlUsd: (Number(totals[i].result as bigint) / 10 ** asset.decimals) * asset.priceUsd, asset, roomUsd });
+    const scale = asset.priceUsd / 10 ** asset.decimals;
+    const tot = inf ? inf.alloc.reduce((a, b) => a + b.assets, 0) : 0;
+    const alloc: VaultAlloc[] | undefined = inf?.alloc.map(({ assets, liquid, ...r }) => ({ ...r, usd: assets * scale, share: tot > 0 ? assets / tot : 0, liquidUsd: liquid * scale }));
+    v.push({ address: x.address, symbol: x.symbol, name: x.name, curator: x.curator, apy, tvlUsd: (Number(totals[i].result as bigint) / 10 ** asset.decimals) * asset.priceUsd, asset, roomUsd, liquidShare: inf?.liquidShare, fee: inf?.fee, alloc });
   });
   vMemo = { at: Date.now(), v: v.sort((a, b) => b.tvlUsd - a.tvlUsd) };
   return vMemo.v;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { runAlerts } from "@/lib/alerts";
+import { runAlerts, runLiquidity } from "@/lib/alerts";
 import { loadLenderData } from "@/lib/rates";
 import { recordRates } from "@/lib/rateHistory";
 import { postRisk } from "@/lib/riskOracle";
@@ -9,15 +9,16 @@ import { beat } from "@/lib/status";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-/** Runs every 30 minutes from Vercel Schedules: rate alerts, rate history, and the on-chain risk oracle on Elysium. */
+/** Runs every 30 minutes from Vercel Schedules: rate alerts, withdrawal-risk alerts, rate history, and the on-chain risk oracle on Elysium. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
-  const [alerts, , oracle] = await Promise.all([
+  const [alerts, , oracle, liquidity] = await Promise.all([
     runAlerts().catch((e) => ({ error: String(e) })),
     loadLenderData().then((rows) => recordRates(rows)).catch(() => {}),
-    loadRisk(14).then((rows) => postRisk(rows)).catch((e) => ({ error: String(e).slice(0, 200) }))
+    loadRisk(14).then((rows) => postRisk(rows)).catch((e) => ({ error: String(e).slice(0, 200) })),
+    runLiquidity().catch((e) => ({ error: String(e).slice(0, 200) }))
   ]);
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity });
 }
