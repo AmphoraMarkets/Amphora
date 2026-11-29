@@ -30,8 +30,8 @@ export default function NetInterest({ wallet }: { wallet: `0x${string}` }) {
         <div className="label">Net interest</div>
         <button onClick={exportCsv} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="download" size={14} />CSV</button>
       </div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span className="num" style={{ fontSize: 30, fontWeight: 600, color }}>{signed(d.netMonthUsd)}</span>
+      <div style={{ display: "flex", alignItems: "baseline", gap: "2px 8px", flexWrap: "wrap" }}>
+        <span className="num" style={{ fontSize: Math.abs(d.netMonthUsd) >= 10_000 ? 26 : 30, fontWeight: 600, color, whiteSpace: "nowrap" }}>{signed(Math.round(d.netMonthUsd))}</span>
         <span style={{ fontSize: 14, color: "var(--muted)" }}>per month at today&apos;s rates</span>
       </div>
       <div className="num" style={{ display: "flex", gap: 14, fontSize: 13, color: "var(--ink-2)" }}>

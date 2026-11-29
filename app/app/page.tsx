@@ -20,6 +20,7 @@ import FelixTroves from "@/components/app/FelixTroves";
 import MorphoLoans from "@/components/app/MorphoLoans";
 import HealthAlerts from "@/components/app/HealthAlerts";
 import NetInterest from "@/components/app/NetInterest";
+import StressTest from "@/components/app/StressTest";
 import type { MorphoPosition } from "@/lib/morpho";
 import Ticker from "@/components/app/Ticker";
 import { elysium, hyperEvm } from "@/lib/chains";
@@ -115,8 +116,8 @@ export default function Dashboard() {
       <InstallApp />
       {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8, maxWidth: 640 }}>
-        {[["/app/borrow", "Borrow", "borrow"], ["/app/swap", "Swap", "swap"], ["/app/earn", "Earn", "earn"], ["/app/history", "History", "refresh"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6, maxWidth: 720 }}>
+        {[["/app/borrow", "Borrow", "borrow"], ["/app/swap", "Swap", "swap"], ["/app/earn", "Earn", "earn"], ["/app/history", "History", "refresh"], ["/app/watch", "Watch", "search"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
           <Link key={h} href={h} className="card lift" style={{ padding: "12px 4px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 12, fontWeight: 600 }}>
             <span style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>{l}
           </Link>
@@ -130,6 +131,7 @@ export default function Dashboard() {
           {!!loans.data?.morpho?.length && <MorphoLoans loans={loans.data.morpho} rescueId={rescue?.startsWith("morpho:") ? rescue.slice(7) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
           <LenderHealth positions={loans.data?.positions} rescueId={rescue?.startsWith("aave:") ? rescue.slice(5) : null} hideEmpty={!!loans.data?.felix?.length || !!loans.data?.morpho?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
           {address && <NetInterest wallet={address} />}
+          {address && loans.data && <StressTest positions={loans.data.positions} felix={loans.data.felix} morpho={loans.data.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
           {address && ((loans.data?.positions ?? []).some((p) => p.debtUsd > 1) || !!loans.data?.felix?.length || !!loans.data?.morpho?.some((m) => m.debt > 0)) && <HealthAlerts wallet={address} />}
         </div>
       )}
