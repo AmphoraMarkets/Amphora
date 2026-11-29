@@ -114,6 +114,15 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
           <Code>{`<div data-amphora-coin="HYPE" data-theme="light"></div>
 <script async src="${SITE}/widget.js"></script>`}</Code>
 
+          <P><b>On-chain on Elysium.</b> The same limits are published to the AmphoraRiskOracle contract on Elysium every 30 minutes, so other contracts can read them directly. {process.env.NEXT_PUBLIC_RISK_ORACLE ? <>Address: <span className="num">{process.env.NEXT_PUBLIC_RISK_ORACLE}</span>.</> : "Deployment is in progress; the address appears here once it is live."} Lowering a limit takes effect at once; a raise is capped at +5 points per hour, so a compromised updater cannot jump limits.</P>
+          <Code>{`interface IAmphoraRiskOracle {
+  // Safe LTV in basis points if updated within maxAge seconds, else 0.
+  function safeLtvBps(bytes32 asset, uint256 maxAge) external view returns (uint16);
+  function key(string calldata symbol) external pure returns (bytes32); // key("HYPE")
+}
+
+uint16 ltv = oracle.safeLtvBps(oracle.key("HYPE"), 1 hours);`}</Code>
+
           <H id="borrow" n="04">Borrow routing</H>
           <P>Choose collateral (HYPE, kHYPE, BTC, ETH) and the asset to borrow (USDC, USDT0, feUSD). Amphora ranks live offers by borrow APY and shows each lender&apos;s own maximum LTV next to Amphora&apos;s safe limit. Routed loans settle on the lender&apos;s contracts; Amphora never takes custody of collateral on these routes.</P>
           <P><b>Borrow here</b> runs the whole route from your wallet on HyperEVM: wrap HYPE if needed, approve, supply to the lender&apos;s pool, then borrow. Before the last step Amphora reads the lender&apos;s own borrowing limit for your account. Lender markets that are frozen or paused on-chain are marked <i>Closed</i> and never shown as the best route.</P>

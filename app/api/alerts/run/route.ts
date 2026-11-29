@@ -2,17 +2,20 @@ import { NextResponse } from "next/server";
 import { runAlerts } from "@/lib/alerts";
 import { loadLenderData } from "@/lib/rates";
 import { recordRates } from "@/lib/rateHistory";
+import { postRisk } from "@/lib/riskOracle";
+import { loadRisk } from "@/lib/riskdata";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-/** Runs every 30 minutes from Vercel Schedules: send due rate alerts and keep rate history recording. */
+/** Runs every 30 minutes from Vercel Schedules: rate alerts, rate history, and the on-chain risk oracle on Elysium. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
-  const [alerts] = await Promise.all([
+  const [alerts, , oracle] = await Promise.all([
     runAlerts().catch((e) => ({ error: String(e) })),
-    loadLenderData().then((rows) => recordRates(rows)).catch(() => {})
+    loadLenderData().then((rows) => recordRates(rows)).catch(() => {}),
+    loadRisk(14).then((rows) => postRisk(rows)).catch((e) => ({ error: String(e).slice(0, 200) }))
   ]);
-  return NextResponse.json({ ok: true, alerts });
+  return NextResponse.json({ ok: true, alerts, oracle });
 }
