@@ -1,5 +1,6 @@
 "use client";
 import HedgeExecutor from "@/components/app/HedgeExecutor";
+import StakeKhype from "@/components/app/StakeKhype";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRates } from "@/components/app/hooks";
@@ -121,6 +122,7 @@ export default function Earn() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 14, alignItems: "start" }}>
           <DeltaNeutral />
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <StakeKhype />
             <Soon title="Covered call HYPE" body="Sell calls against HYPE you hold and collect the premium upfront, routed through Derive." />
             <Soon title="Principal protected" body="Supply USDC to an Amphora pool. Only the interest buys upside exposure, so the deposit stays intact." />
           </div>

@@ -38,6 +38,9 @@ async function getFresh<T>(url: string): Promise<T> {
 
 type Joined = Pool & { lb: LendBorrow | undefined };
 let memo: { at: number; rows: Joined[] } | null = null;
+let kinetiq: { apy: number; tvlUsd: number } | null = null;
+/** Kinetiq kHYPE staking APY (percent) and TVL, refreshed with the lender data. */
+export async function kinetiqStats() { await loadLenderData(); return kinetiq; }
 let inflight: Promise<Joined[]> | null = null;
 const TTL = 5 * 60_000;
 
@@ -51,6 +54,8 @@ export async function loadLenderData(): Promise<Joined[]> {
         getFresh<LendBorrow[]>("https://yields.llama.fi/lendBorrow")
       ]);
       const lbById = new Map(lb.map((x) => [x.pool, x]));
+      const k = pools.data.find((p) => p.project === "kinetiq-khype" && p.symbol === "KHYPE");
+      if (k) kinetiq = { apy: k.apyBase ?? 0, tvlUsd: k.tvlUsd };
       const rows = pools.data
         .filter((p) => p.chain === "Hyperliquid L1" && p.project in LENDERS)
         .map((p) => ({ ...p, lb: lbById.get(p.pool) }))
