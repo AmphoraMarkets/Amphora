@@ -22,7 +22,7 @@ export default function ElysiumBridge() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const from = toElysium ? hyperEvm : elysium;
-  const tx = useSteps(from.id);
+  const tx = useSteps(from.id, "bridge");
   const balEvm = useBalance({ address, chainId: hyperEvm.id, query: { enabled: !!address, refetchInterval: 15_000 } });
   const balEly = useBalance({ address, chainId: elysium.id, query: { enabled: !!address, refetchInterval: 15_000 } });
   const fromBal = Number(formatUnits((toElysium ? balEvm.data?.value : balEly.data?.value) ?? 0n, 18));

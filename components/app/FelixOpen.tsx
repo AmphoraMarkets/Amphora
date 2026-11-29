@@ -15,7 +15,7 @@ export default function FelixOpen({ branch, collateralAmount, borrowAmount, sugg
   const b = FELIX.branches[branch];
   const { address, isConnected } = useAccount();
   const client = usePublicClient({ chainId: hyperEvm.id });
-  const tx = useSteps();
+  const tx = useSteps(undefined, "felix");
   const [rate, setRate] = useState(Math.max(FELIX_MIN_RATE * 100, Math.ceil(suggestedRate * 10) / 10));
   const [fee, setFee] = useState<number | null>(null);
   const debt = Math.floor(borrowAmount * 100) / 100;

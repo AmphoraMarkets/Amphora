@@ -7,6 +7,7 @@ import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, erc20Abi, poolAbi, weth
 import { hyperEvm } from "@/lib/chains";
 import { usd } from "@/lib/format";
 import WalletButton from "./WalletButton";
+import { track } from "./track";
 import { Icon } from "../Icon";
 
 type StepState = "idle" | "active" | "done" | "skip" | "error";
@@ -85,6 +86,7 @@ export default function DirectBorrow({ lenderId, collateral, borrow, collateralA
       const availUsd = Number(acct[2]) / 1e8;
       if (availUsd < borrowAmount) throw new Error(`${m.name} allows ${usd(availUsd)} more borrowing on this account. Lower the LTV and borrow from the lender app, or try again.`);
       await send("borrow", { address: m.pool, abi: poolAbi, functionName: "borrow", args: [bor.address, borWei, 2n, 0, address] });
+      track({ type: "tx", address, feature: "borrow", usd: borrowAmount });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       setError(/rejected|denied/i.test(msg) ? "You rejected the request in your wallet." : msg.split("\n")[0].slice(0, 220));

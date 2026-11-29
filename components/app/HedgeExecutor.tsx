@@ -8,6 +8,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { usd } from "@/lib/format";
 import { Notice } from "./Sheet";
 import WalletButton from "./WalletButton";
+import { track } from "./track";
 
 const transport = new HttpTransport();
 const info = new InfoClient({ transport });
@@ -115,6 +116,7 @@ export default function HedgeExecutor({ sizeUsd }: { sizeUsd: number }) {
         { a: m.perpAsset, b: false, p: formatPrice(s.mid * (1 - SLIPPAGE), m.perpSz, "perp"), s: sz, r: false, t: { limit: { tif: "Ioc" } } }
       ] });
       report(r.response.data.statuses as Status[], ["Spot buy", "Perp short"]);
+      track({ type: "tx", address, feature: "hedge", usd: leg * 2 });
       await state.refetch();
     } catch (e) { fail(e); } finally { setBusy(null); }
   }

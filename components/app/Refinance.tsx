@@ -53,7 +53,7 @@ export function RefiBanner({ offer, onOpen }: { offer: NonNullable<ReturnType<ty
 export function RefiSheet({ position: p, offer, onClose, onDone }: { position: LenderPosition; offer: NonNullable<ReturnType<typeof useRefiOffer>>; onClose: () => void; onDone: () => void }) {
   const { address } = useAccount();
   const client = usePublicClient({ chainId: hyperEvm.id });
-  const tx = useSteps();
+  const tx = useSteps(undefined, "refinance");
   const from = AAVE_MARKETS[p.id], to = AAVE_MARKETS[offer.to.lender.id];
   const debtTok = BORROW_TOKENS[offer.bKey];
   const [bal, setBal] = useState<number | null>(null);

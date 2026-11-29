@@ -21,7 +21,7 @@ function SupplySheet({ asset, offer, onClose }: { asset: LendAsset; offer: LendO
   const m = AAVE_MARKETS[offer.lenderId];
   const { address, isConnected } = useAccount();
   const client = usePublicClient({ chainId: hyperEvm.id });
-  const tx = useSteps();
+  const tx = useSteps(undefined, "lend");
   const [amount, setAmount] = useState("");
   const native = useBalance({ address, chainId: hyperEvm.id, query: { enabled: !!address && a.native } });
   const erc = useQuery({ queryKey: ["bal", a.address, address, tx.done], enabled: !!address && !!client, queryFn: () => client!.readContract({ address: a.address, abi: erc20Abi, functionName: "balanceOf", args: [address!] }) });

@@ -39,7 +39,7 @@ export default function LeverageLoop() {
   const [amount, setAmount] = useState("100");
   const [lev, setLev] = useState(1.8);
   const [unwind, setUnwind] = useState(false);
-  const tx = useSteps();
+  const tx = useSteps(undefined, "leverage");
   const risk = useRisk();
   const rates = useQuery({ queryKey: ["rates", coll, "USDC"], queryFn: async () => (await (await fetch(`/api/rates?collateral=${coll}&borrow=USDC`)).json()) as { quotes: Quote[] } });
   const stake = useQuery({ queryKey: ["kinetiq"], queryFn: async () => (await (await fetch("/api/kinetiq")).json()) as { apy: number | null } });
@@ -105,7 +105,7 @@ export default function LeverageLoop() {
         await send(`p${i}`, { address: m.pool, abi: poolAbi, functionName: "supply", args: [tok.address, got, address, 0] });
         left -= b;
       }
-    });
+    }, () => debtUsd);
   }
 
   async function close() {

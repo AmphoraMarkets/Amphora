@@ -1,6 +1,7 @@
 "use client";
 import { useAccount, useConnect, useDisconnect } from "wagmi";
 import { useEffect, useState } from "react";
+import { track } from "./track";
 
 export default function WalletButton({ light = false }: { light?: boolean }) {
   const { address, isConnected } = useAccount();
@@ -8,6 +9,11 @@ export default function WalletButton({ light = false }: { light?: boolean }) {
   const { disconnect } = useDisconnect();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!address) return;
+    try { const k = `amphora-seen-${address.toLowerCase()}`; if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch {}
+    track({ type: "connect", address });
+  }, [address]);
   if (!mounted) return <span style={{ width: 120, height: 44 }} />;
   if (isConnected && address) {
     return (

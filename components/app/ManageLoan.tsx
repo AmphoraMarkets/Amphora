@@ -17,7 +17,7 @@ export default function ManageLoan({ position: p, mids, initial = "repay", onClo
   const m = AAVE_MARKETS[p.id];
   const { address } = useAccount();
   const client = usePublicClient({ chainId: hyperEvm.id });
-  const tx = useSteps();
+  const tx = useSteps(undefined, "repay");
   const [mode, setMode] = useState<Mode>(initial === "repay" && !p.borrowed.length ? "add" : initial);
   const assets: Asset[] = useMemo(() => {
     if (mode === "repay") return p.borrowed.map((b) => ({ ...b, held: b.amount }));

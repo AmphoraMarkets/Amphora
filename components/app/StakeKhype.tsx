@@ -21,7 +21,7 @@ export default function StakeKhype() {
   useEffect(() => setMounted(true), []);
   const [unstake, setUnstake] = useState(false);
   const [amount, setAmount] = useState("");
-  const tx = useSteps();
+  const tx = useSteps(undefined, "stake");
   const stats = useQuery({ queryKey: ["kinetiq"], queryFn: async () => (await (await fetch("/api/kinetiq")).json()) as { apy: number | null; tvlUsd: number | null }, staleTime: 300_000 });
   const rate = useQuery({ queryKey: ["khype-rate"], enabled: !!client, queryFn: async () => Number(formatEther(await client!.readContract({ address: KINETIQ.stakingAccountant, abi: accountantAbi, functionName: "kHYPEToHYPE", args: [parseEther("1")] }))), staleTime: 300_000 });
   const hype = useBalance({ address, chainId: hyperEvm.id, query: { enabled: !!address } });

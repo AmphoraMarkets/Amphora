@@ -32,7 +32,7 @@ export default function WithdrawalTracker({ refreshKey }: { refreshKey?: number 
     refetchInterval: 60_000,
     queryFn: async () => (await (await fetch(`/api/elysium/withdrawals?user=${address}`)).json()) as { items: Withdrawal[]; confirmedAt: number }
   });
-  const tx = useSteps(hyperEvm.id);
+  const tx = useSteps(hyperEvm.id, "claim");
   const [claiming, setClaiming] = useState<string | null>(null);
 
   async function claim(w: Withdrawal) {

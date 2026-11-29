@@ -46,7 +46,7 @@ export default function SwapPanel({ from: f0, to: t0 }: { from?: string | null; 
   const [slip, setSlip] = useState(50);
   const [debounced, setDebounced] = useState("");
   useEffect(() => { const t = setTimeout(() => setDebounced(amount), 400); return () => clearTimeout(t); }, [amount]);
-  const tx = useSteps();
+  const tx = useSteps(undefined, "swap");
   const bal = useTokenBalance(from, address, tx.done);
   const qty = Number(debounced) || 0;
   const amountIn = qty > 0 ? parseUnits(qty.toFixed(Math.min(from.decimals, 8)), from.decimals) : 0n;
@@ -81,7 +81,7 @@ export default function SwapPanel({ from: f0, to: t0 }: { from?: string | null; 
         if (al >= amountIn) skip("approve"); else await send("approve", { address: from.address, abi: erc20Abi, functionName: "approve", args: [b.to, amountIn] });
       }
       await sendRaw("swap", { to: b.to, data: b.data, value: BigInt(b.value ?? "0") });
-    });
+    }, () => inUsd);
   }
 
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: n >= 1000 ? 2 : 6 });
