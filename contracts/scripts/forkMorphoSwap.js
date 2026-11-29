@@ -1,0 +1,70 @@
+// Fork test for AmphoraMorphoSwap: run against `npx hardhat node --fork <hyperevm rpc>` with the Next app on :3100.
+// npx hardhat run scripts/forkMorphoSwap.js --network localhost
+const { ethers, network } = require("hardhat");
+const fs = require("fs");
+
+const MORPHO = "0x68e37dE8d93d3496ae143F2E900490f6280C57cD";
+const ROUTER = "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5";
+const API = process.env.API || "http://localhost:3100";
+
+const mAbi = [
+  "function setAuthorization(address,bool)",
+  "function position(bytes32,address) view returns (uint256,uint128,uint128)",
+  "function supplyCollateral((address,address,address,address,uint256),uint256,address,bytes)",
+  "function borrow((address,address,address,address,uint256),uint256,uint256,address,address) returns (uint256,uint256)"
+];
+const eAbi = ["function approve(address,uint256) returns (bool)", "function balanceOf(address) view returns (uint256)", "function deposit() payable"];
+
+async function main() {
+  const d = JSON.parse(fs.readFileSync("/tmp/m.json"));
+  const pick = (c, l) => d.markets.find((m) => m.collateral.symbol === c && m.loan.symbol === "USDC" && m.lltv === l);
+  const src = pick("WHYPE", 0.77), dst = pick("kHYPE", 0.77);
+  const P = (m) => [m.params.loanToken, m.params.collateralToken, m.params.oracle, m.params.irm, BigInt(m.params.lltv)];
+
+  const userAddr = "0x7a3b9ce4d2f1a0b5c6e8d9f0a1b2c3d4e5f6071a";
+  await network.provider.request({ method: "hardhat_impersonateAccount", params: [userAddr] });
+  await network.provider.request({ method: "hardhat_setBalance", params: [userAddr, "0x3635C9ADC5DEA00000"] });
+  await network.provider.request({ method: "evm_increaseTime", params: [120] });
+  const user = await ethers.getSigner(userAddr);
+  const morpho = new ethers.Contract(MORPHO, mAbi, user);
+  const wh = new ethers.Contract(src.params.collateralToken, eAbi, user);
+  const kh = new ethers.Contract(dst.params.collateralToken, eAbi, user);
+
+  // Open a WHYPE/USDC position at ~50% LTV.
+  const coll = ethers.parseUnits("100", 18);
+  await (await wh.deposit({ value: coll })).wait();
+  await (await wh.approve(MORPHO, coll)).wait();
+  await (await morpho.supplyCollateral(P(src), coll, userAddr, "0x")).wait();
+  const borrow = ethers.parseUnits(String(Math.floor(src.collateral.priceUsd * 100 * 0.5)), 6);
+  await (await morpho.borrow(P(src), borrow, 0, userAddr, userAddr)).wait();
+
+  const Helper = await ethers.getContractFactory("AmphoraMorphoSwap", user);
+  const helper = await Helper.deploy(MORPHO, ROUTER);
+  await helper.waitForDeployment();
+  const h = await helper.getAddress();
+
+  // Route: all old collateral → new collateral, helper as sender and recipient.
+  const q = await fetch(`${API}/api/swap/quote?tokenIn=${src.params.collateralToken}&tokenOut=${dst.params.collateralToken}&amountIn=${coll}`).then((r) => r.json());
+  const b = await fetch(`${API}/api/swap/build`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ routeSummary: q.routeSummary, sender: h, slippageBps: 50 }) }).then((r) => r.json());
+  if (!b.data) throw new Error("build failed " + JSON.stringify(b));
+  const minOut = (BigInt(b.amountOut) * 995n) / 1000n;
+
+  // Unauthorized call must fail; authorized one must move the whole position.
+  let failed = false;
+  try { await (await helper.swapCollateral(P(src), P(dst), b.data, minOut)).wait(); } catch { failed = true; }
+  console.log("without authorization reverts:", failed);
+  await (await morpho.setAuthorization(h, true)).wait();
+  const rc = await (await helper.swapCollateral(P(src), P(dst), b.data, minOut)).wait();
+  await (await morpho.setAuthorization(h, false)).wait();
+
+  const s = await morpho.position(src.id, userAddr), t = await morpho.position(dst.id, userAddr);
+  console.log("gas", rc.gasUsed.toString());
+  console.log("old market  borrowShares", s[1].toString(), "collateral", ethers.formatUnits(s[2], 18));
+  console.log("new market  borrowShares", t[1].toString(), "collateral", ethers.formatUnits(t[2], 18), "kHYPE");
+  for (const [n, c] of [["USDC", new ethers.Contract(src.params.loanToken, eAbi, user)], ["WHYPE", wh], ["kHYPE", kh]]) {
+    console.log("helper", n, (await c.balanceOf(h)).toString());
+  }
+  console.log("user USDC", ethers.formatUnits(await new ethers.Contract(src.params.loanToken, eAbi, user).balanceOf(userAddr), 6), "(borrowed", ethers.formatUnits(borrow, 6) + ")");
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

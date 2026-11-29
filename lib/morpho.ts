@@ -28,6 +28,8 @@ export const morphoAbi = parseAbi([
   `function borrow(${MP} marketParams, uint256 assets, uint256 shares, address onBehalf, address receiver) returns (uint256, uint256)`,
   `function repay(${MP} marketParams, uint256 assets, uint256 shares, address onBehalf, bytes data) returns (uint256, uint256)`,
   "function position(bytes32 id, address user) view returns (uint256 supplyShares, uint128 borrowShares, uint128 collateral)",
+  "function isAuthorized(address authorizer, address authorized) view returns (bool)",
+  "function setAuthorization(address authorized, bool newIsAuthorized)",
   "function market(bytes32 id) view returns (uint128 totalSupplyAssets, uint128 totalSupplyShares, uint128 totalBorrowAssets, uint128 totalBorrowShares, uint128 lastUpdate, uint128 fee)"
 ]);
 export const oracleAbi = parseAbi(["function price() view returns (uint256)"]);
@@ -46,3 +48,9 @@ export const vaultAbi = parseAbi([
 export function sharesToAssets(shares: bigint, totalAssets: bigint, totalShares: bigint) {
   return (shares * (totalAssets + 1n) + (totalShares + 1_000_000n) - 1n) / (totalShares + 1_000_000n);
 }
+
+/** AmphoraMorphoSwap helper (one-transaction collateral swap via Morpho flash loan). Unset until deployed. */
+export const MORPHO_SWAP = (process.env.NEXT_PUBLIC_MORPHO_SWAP || "") as Address | "";
+export const morphoSwapAbi = parseAbi([
+  `function swapCollateral(${MP} src, ${MP} dst, bytes swapData, uint256 minCollateralOut)`
+]);
