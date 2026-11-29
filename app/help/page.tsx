@@ -30,6 +30,7 @@ const GLOSSARY: [string, string, React.ReactNode][] = [
   ["apy", "APY", "Yearly rate including compounding. Borrow APY is what the loan costs; supply APY is what deposits earn. Both change every block with utilization."],
   ["net-interest", "Net interest", "What you earn on deposits minus what your loans cost, per month at current rates. Shown on the dashboard with a history of net worth."],
   ["vault", "Vault, curator and caps", "A Morpho vault spreads deposits over several lending markets chosen by a curator. Caps limit how much each market can take; when all are reached, the vault is full."],
+  ["soft-liquidation", "Soft liquidation", "Optional on Morpho loans. Once your LTV passes a level a little below the liquidation line, liquidators may repay a small slice of the debt for a small bonus, instead of a full liquidation with the full penalty later. It depends on liquidators supporting it, so keep alerts on."],
   ["isolated", "Isolated market", "A Morpho Blue market with one collateral and one loan token. Risk stays inside that pair."],
   ["flash", "Flash loan", "A loan that is borrowed and repaid in the same transaction. Amphora's one-transaction tools use Morpho's free flash loan; if repayment fails, the whole transaction is undone."],
   ["slippage", "Slippage limit", "The worst price you accept on a swap. Amphora uses 0.5% by default; if the price moves more before your transaction lands, it reverts instead of filling badly."],

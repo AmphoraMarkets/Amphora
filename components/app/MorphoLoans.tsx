@@ -10,6 +10,8 @@ const RepayWithCollateral = dynamic(() => import("./RepayWithCollateral"), { ssr
 import { morphoAdapter } from "./RepayWithCollateral";
 import { MORPHO_SWAP } from "@/lib/morpho";
 const MorphoCollateralSwap = dynamic(() => import("./MorphoCollateralSwap"), { ssr: false });
+const MorphoSoftLiq = dynamic(() => import("./MorphoSoftLiq"), { ssr: false });
+const SoftLiqButton = dynamic(() => import("./MorphoSoftLiq").then((m) => m.SoftLiqButton), { ssr: false });
 const MorphoClose = dynamic(() => import("./MorphoLeverage").then((m) => m.MorphoClose), { ssr: false });
 
 const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "var(--err-bg)", "var(--err-fg)", "#E0704F"] : hf < 1.4 ? ["Careful", "var(--warn-bg)", "var(--warn-fg)", "#F2B544"] : ["Safe", "var(--ok-bg)", "var(--ok-fg)", "#22B39A"]);
@@ -21,6 +23,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
   const [rwc, setRwc] = useState<MorphoPosition | null>(null);
   const [mcs, setMcs] = useState<MorphoPosition | null>(null);
   const [cls, setCls] = useState<MorphoPosition | null>(null);
+  const [soft, setSoft] = useState<MorphoPosition | null>(null);
   return (
     <>
       {loans.map((l) => {
@@ -56,6 +59,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
               <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
                 <button onClick={() => setRwc(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="borrow" size={14} />Repay with collateral</button>
                 {MORPHO_SWAP && <button onClick={() => setMcs(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap collateral in one go</button>}
+                <SoftLiqButton pos={l} onOpen={() => setSoft(l)} />
                 {MORPHO_SWAP && <button onClick={() => setCls(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="lock" size={14} />Close in one go</button>}
               </div>
             )}
@@ -68,6 +72,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
           </div>
         );
       })}
+      {soft && <MorphoSoftLiq pos={soft} onClose={() => { setSoft(null); onChange?.(); }} />}
       {cls && <MorphoClose pos={cls} onClose={() => setCls(null)} onDone={() => onChange?.()} />}
       {mcs && <MorphoCollateralSwap pos={mcs} onClose={() => setMcs(null)} onDone={() => onChange?.()} />}
       {rwc && <RepayWithCollateral adapter={morphoAdapter(rwc)} onClose={() => setRwc(null)} onDone={() => onChange?.()} />}
