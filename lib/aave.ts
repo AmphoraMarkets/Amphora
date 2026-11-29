@@ -67,5 +67,5 @@ export const WHYPE = "0x5555555555555555555555555555555555555555" as Address;
 export function priceOf(symbol: string, mids: Record<string, number>): number {
   if (/USD/.test(symbol)) return 1;
   if (/HYPE/.test(symbol)) return mids.HYPE ?? 0;
-  return mids[symbol] ?? 0;
+  return mids[symbol] ?? mids[symbol.replace(/^U(?=BTC|ETH)/, "")] ?? 0;
 }

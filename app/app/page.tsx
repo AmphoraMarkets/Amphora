@@ -25,6 +25,7 @@ const StressTest = dynamic(() => import("@/components/app/StressTest"), { ssr: f
 const GasTopUp = dynamic(() => import("@/components/app/GasTopUp"), { ssr: false });
 const CombinedRisk = dynamic(() => import("@/components/app/CombinedRisk"), { ssr: false });
 const ToHyperliquid = dynamic(() => import("@/components/app/ToHyperliquid"), { ssr: false });
+const DemoDashboard = dynamic(() => import("@/components/app/DemoDashboard"), { ssr: false, loading: () => <div className="shim" style={{ height: 420, borderRadius: 22 }} /> });
 import type { MorphoPosition } from "@/lib/morpho";
 import Ticker from "@/components/app/Ticker";
 import { elysium, hyperEvm } from "@/lib/chains";
@@ -40,7 +41,8 @@ export default function Dashboard() {
   // Deep link from a health alert: /app?rescue=morpho:<marketId> | aave:<lenderId> | felix:<troveId>
   const [rescue, setRescue] = useState<string | null>(null);
   const [toHl, setToHl] = useState(false);
-  useEffect(() => { setRescue(new URLSearchParams(window.location.search).get("rescue")); }, []);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => { const q = new URLSearchParams(window.location.search); setRescue(q.get("rescue")); if (q.get("demo") === "1") setDemo(true); }, []);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { address, isConnected } = useAccount();
@@ -71,6 +73,14 @@ export default function Dashboard() {
   const hypeShort = positions.find((p) => p.position.coin === "HYPE" && Number(p.position.szi) < 0);
   const best = rates.data?.quotes[0];
   const connected = mounted && isConnected;
+  const exitDemo = () => { setDemo(false); window.history.replaceState(null, "", "/app"); };
+
+  if (demo && !connected) return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="rise"><div className="label">Dashboard · demo</div><h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(40px, 6vw, 60px)", lineHeight: 1.02 }}>A look <em className="grad">inside.</em></h1></div>
+      <DemoDashboard onExit={exitDemo} />
+    </div>
+  );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -98,7 +108,10 @@ export default function Dashboard() {
             <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}>
               <div className="serif" style={{ fontSize: 32, lineHeight: 1.05 }}>Connect to see your <em style={{ color: "var(--foam)" }}>vessel.</em></div>
               <p style={{ margin: 0, fontSize: 14, color: "#A9B4CC", lineHeight: 1.5 }}>HYPE on Elysium and HyperEVM, plus your Hyperliquid positions, read straight from the chain.</p>
-              <WalletButton light />
+              <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <WalletButton light />
+                <button onClick={() => { setDemo(true); window.history.replaceState(null, "", "/app?demo=1"); }} style={{ minHeight: 44, padding: "0 16px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: "rgba(255,255,255,0.12)", color: "#fff" }}>Try the demo</button>
+              </div>
             </div>
           )}
         </div>
