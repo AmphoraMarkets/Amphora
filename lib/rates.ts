@@ -23,6 +23,11 @@ export type Quote = {
   maxLtv: number;
   liquidityUsd: number;
   borrowSymbol: string;
+  /** false when the lender has frozen or paused this market on-chain. */
+  open?: boolean;
+  status?: string;
+  /** true when Amphora can execute this borrow directly from the user's wallet. */
+  direct?: boolean;
 };
 
 async function getFresh<T>(url: string): Promise<T> {

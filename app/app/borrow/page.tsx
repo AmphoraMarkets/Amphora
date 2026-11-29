@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { pct, usd, num } from "@/lib/format";
 import Ticker from "@/components/app/Ticker";
+import DirectBorrow from "@/components/app/DirectBorrow";
 
 const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
@@ -40,6 +41,7 @@ function BorrowInner() {
   const risk = useRisk();
   const rates = useRates(collateral, borrow);
   const [racing, setRacing] = useState(true);
+  const [route, setRoute] = useState<{ id: string; qty: number; amount: number } | null>(null);
   useEffect(() => { setRacing(true); const t = setTimeout(() => setRacing(false), 1100); return () => clearTimeout(t); }, [collateral, borrow, rates.dataUpdatedAt]);
 
   const rc = RISK_COIN[collateral];
@@ -111,26 +113,40 @@ function BorrowInner() {
         {!racing && !rates.isLoading && quotes.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No live lender offers {borrow} against {collateral} right now. Try another pair.</div>}
         {!racing && quotes.map((q, i) => {
           const fits = ltv / 100 <= q.maxLtv;
+          const open = q.open !== false;
+          const best = i === 0 && open;
+          const canDirect = !!q.direct && fits && qty > 0 && borrowUsd >= 1;
           return (
-            <div key={q.lender.id} className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, animationDelay: `${i * 0.08}s`, ...(i === 0 ? { animation: "rise .6s both, glow 2.4s ease-in-out infinite" } : {}) }}>
+            <div key={q.lender.id} className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, animationDelay: `${i * 0.08}s`, opacity: open ? 1 : 0.62, ...(best ? { animation: "rise .6s both, glow 2.4s ease-in-out infinite" } : {}) }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <Logo name={q.lender.name} size={38} />
                 <div style={{ flexGrow: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{q.lender.name}{i === 0 && <span className="pill pill-deep">Best</span>}</div>
-                  <div style={{ fontSize: 12, color: "var(--muted)" }}>HyperEVM · {q.lender.kind === "cdp" ? "mints feUSD" : "variable rate"}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{q.lender.name}{best && <span className="pill pill-deep">Best</span>}{!open && <span className="pill pill-none">Closed</span>}</div>
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>{open ? `HyperEVM · ${q.lender.kind === "cdp" ? "mints feUSD" : "variable rate"}` : `Not accepting new loans: ${q.status}`}</div>
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div className="num" style={{ fontSize: 18, fontWeight: 600 }}><Ticker value={q.borrowApy / 100} format={(n) => pct(n, 2)} /></div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>max LTV {pct(q.maxLtv, 0)}</div>
                 </div>
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}>
-                <span>Yearly cost on your size: <b className="num" style={{ color: "var(--ink)" }}>{usd((borrowUsd * q.borrowApy) / 100)}</b></span>
-                {q.liquidityUsd > 0 && <span>Available <span className="num">{usd(q.liquidityUsd, true)}</span></span>}
-              </div>
-              <a href={q.lender.url} target="_blank" rel="noopener noreferrer" className={i === 0 ? "btn btn-dark" : "btn btn-ghost"} style={{ minHeight: 46, fontSize: 15 }} aria-disabled={!fits}>
-                {fits ? `Borrow on ${q.lender.name}` : `Above ${q.lender.name} max LTV`} <Icon name="ext" size={16} />
-              </a>
+              {open && (
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}>
+                  <span>Yearly cost on your size: <b className="num" style={{ color: "var(--ink)" }}>{usd((borrowUsd * q.borrowApy) / 100)}</b></span>
+                  {q.liquidityUsd > 0 && <span>Available <span className="num">{usd(q.liquidityUsd, true)}</span></span>}
+                </div>
+              )}
+              {open && (q.direct ? (
+                <div style={{ display: "flex", gap: 8 }}>
+                  <button onClick={() => setRoute({ id: q.lender.id, qty, amount: borrowUsd })} disabled={!canDirect} className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ flexGrow: 1, minHeight: 46, fontSize: 15, opacity: canDirect ? 1 : 0.55 }}>
+                    {!fits ? `Above ${q.lender.name} max LTV` : borrowUsd < 1 ? "Set an amount" : "Borrow here"}
+                  </button>
+                  <a href={q.lender.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${q.lender.name}`} className="btn btn-ghost" style={{ minHeight: 46, width: 46, padding: 0 }}><Icon name="ext" size={16} /></a>
+                </div>
+              ) : (
+                <a href={q.lender.url} target="_blank" rel="noopener noreferrer" className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ minHeight: 46, fontSize: 15 }} aria-disabled={!fits}>
+                  {fits ? `Borrow on ${q.lender.name}` : `Above ${q.lender.name} max LTV`} <Icon name="ext" size={16} />
+                </a>
+              ))}
             </div>
           );
         })}
@@ -139,8 +155,9 @@ function BorrowInner() {
           <div style={{ flexGrow: 1 }}><div style={{ fontSize: 15, fontWeight: 600 }}>Hock · fixed term on Elysium</div><div style={{ fontSize: 12, color: "var(--muted)" }}>Borrow HYPE against Elysium tokens. 1–14 days, no liquidations.</div></div>
           <a href="https://hock.markets" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, padding: "0 14px", fontSize: 14 }}>Quote <Icon name="ext" size={14} /></a>
         </div>
-        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Rates: live lender data via DefiLlama, refreshed every few minutes. Routed loans settle on the lender&apos;s own contracts; Amphora never holds your collateral on these routes.</p>
+        <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Rates: live lender data via DefiLlama, refreshed every few minutes. &ldquo;Borrow here&rdquo; signs supply and borrow from your wallet straight to the lender&apos;s contracts on HyperEVM. Amphora never holds your collateral.</p>
       </div>
+      {route && <DirectBorrow lenderId={route.id} collateral={collateral} borrow={borrow} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
     </div>
   );
 }
