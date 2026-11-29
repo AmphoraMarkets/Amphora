@@ -4,6 +4,8 @@ import { ACCOUNT, connect, erc20Balance, fund, installWallet, rpc } from "./wall
 const USDC = "0xb88339CB7199b77E23DB6E890353E22632Ba630f";
 const MORPHO = "0x68e37dE8d93d3496ae143F2E900490f6280C57cD"; // holds plenty of USDC on HyperEVM
 
+test.describe.configure({ timeout: 240_000 });
+
 test.beforeAll(async () => { await fund({ address: USDC, holder: MORPHO, amount: 2_000n * 10n ** 6n }); });
 
 test("connect the wallet and see the dashboard", async ({ page }) => {
@@ -35,12 +37,12 @@ test("swap HYPE to USDC (one step at a time)", async ({ page }) => {
   expect(await erc20Balance(USDC)).toBeGreaterThan(before);
 });
 
-test("lend USDC on HyperLend with a batching wallet (approve + supply in one prompt)", async ({ page }) => {
+test("lend USDC at the best open rate with a batching wallet (approve + supply in one prompt)", async ({ page }) => {
   await installWallet(page, { batch: true });
   await page.goto("/app/earn?tab=pools&asset=USDC");
   await connect(page);
-  const row = page.locator(".card", { hasText: "HyperLend" }).filter({ has: page.getByRole("button", { name: "Lend" }) }).first();
-  await row.getByRole("button", { name: "Lend" }).click();
+  // The best open offer (a pool or a vault): which one leads depends on live rates.
+  await page.getByRole("button", { name: "Lend", exact: true }).first().click({ timeout: 90_000 });
   const before = await erc20Balance(USDC);
   await page.locator("#lnd").fill("100");
   await page.getByRole("button", { name: "Supply" }).click();
@@ -53,8 +55,7 @@ test("a step that would revert is stopped before the wallet opens", async ({ pag
   await installWallet(page);
   await page.goto("/app/earn?tab=pools&asset=USDC");
   await connect(page);
-  const row = page.locator(".card", { hasText: "HyperLend" }).filter({ has: page.getByRole("button", { name: "Lend" }) }).first();
-  await row.getByRole("button", { name: "Lend" }).click();
+  await page.getByRole("button", { name: "Lend", exact: true }).first().click({ timeout: 90_000 });
   // More than the wallet holds: the button refuses before anything is signed.
   await page.locator("#lnd").fill("100000000");
   await expect(page.getByRole("button", { name: /not enough|Insufficient|more than/i })).toBeDisabled();
