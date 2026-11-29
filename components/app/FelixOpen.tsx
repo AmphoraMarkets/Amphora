@@ -2,17 +2,17 @@
 import { useEffect, useState } from "react";
 import { useAccount, usePublicClient } from "wagmi";
 import { formatUnits, parseUnits } from "viem";
-import { FELIX, FELIX_MIN_DEBT, FELIX_MIN_RATE, borrowerOpsAbi, hintHelpersAbi, troveId, troveManagerAbi } from "@/lib/felix";
-import { WHYPE, erc20Abi, wethAbi } from "@/lib/aave";
+import { FELIX, FELIX_MIN_DEBT, FELIX_MIN_RATE, borrowerOpsAbi, hintHelpersAbi, troveId, troveManagerAbi, type FelixBranch } from "@/lib/felix";
+import { collSteps, prepareColl } from "./felixColl";
 import { hyperEvm } from "@/lib/chains";
 import { pct } from "@/lib/format";
 import { Notice, Sheet, StepList } from "./Sheet";
 import { useSteps } from "./useSteps";
 import WalletButton from "./WalletButton";
 
-/** Opens a Felix trove (HYPE collateral → feUSD) straight from the wallet. */
-export default function FelixOpen({ collateralAmount, borrowAmount, suggestedRate, onClose }: { collateralAmount: number; borrowAmount: number; suggestedRate: number; onClose: () => void }) {
-  const b = FELIX.branches.HYPE;
+/** Opens a Felix trove (HYPE, kHYPE or BTC collateral → feUSD) straight from the wallet. */
+export default function FelixOpen({ branch, collateralAmount, borrowAmount, suggestedRate, onClose }: { branch: FelixBranch; collateralAmount: number; borrowAmount: number; suggestedRate: number; onClose: () => void }) {
+  const b = FELIX.branches[branch];
   const { address, isConnected } = useAccount();
   const client = usePublicClient({ chainId: hyperEvm.id });
   const tx = useSteps();
@@ -21,7 +21,6 @@ export default function FelixOpen({ collateralAmount, borrowAmount, suggestedRat
   const debt = Math.floor(borrowAmount * 100) / 100;
   const debtWei = parseUnits(debt.toFixed(2), 18);
   const rateWei = parseUnits((rate / 100).toFixed(6), 18);
-  const collWei = parseUnits(collateralAmount.toFixed(8), 18);
 
   useEffect(() => {
     if (!client || debt < FELIX_MIN_DEBT) return;
@@ -37,26 +36,18 @@ export default function FelixOpen({ collateralAmount, borrowAmount, suggestedRat
   async function go() {
     if (!address) return;
     await tx.run([
-      { key: "wrap", label: "Wrap HYPE to WHYPE" },
-      { key: "approve", label: "Approve WHYPE for Felix" },
+      ...collSteps(branch),
       { key: "open", label: `Open trove · borrow ${debt.toLocaleString()} feUSD at ${rate.toFixed(1)}%` }
-    ], async ({ send, skip, client }) => {
-      const have = await client.readContract({ address: WHYPE, abi: erc20Abi, functionName: "balanceOf", args: [address] });
-      if (have >= collWei) skip("wrap");
-      else {
-        const native = await client.getBalance({ address });
-        if (native < collWei - have) throw new Error(`Not enough HYPE on HyperEVM. Need ${formatUnits(collWei - have, 18)} more.`);
-        await send("wrap", { address: WHYPE, abi: wethAbi, functionName: "deposit", value: collWei - have });
-      }
-      const al = await client.readContract({ address: WHYPE, abi: erc20Abi, functionName: "allowance", args: [address, b.bo] });
-      if (al >= collWei) skip("approve"); else await send("approve", { address: WHYPE, abi: erc20Abi, functionName: "approve", args: [b.bo, collWei] });
+    ], async (ctx) => {
+      const coll = await prepareColl(branch, collateralAmount, address, ctx);
+      const { client, send } = ctx;
       // First unused owner index: trove ids are keccak(owner, index).
       let idx = 0n;
       while (idx < 50n && (await client.readContract({ address: b.tm, abi: troveManagerAbi, functionName: "getTroveStatus", args: [troveId(address, idx)] })) !== 0) idx++;
       const predicted = await client.readContract({ address: FELIX.hintHelpers, abi: hintHelpersAbi, functionName: "predictOpenTroveUpfrontFee", args: [b.collIndex, debtWei, rateWei] });
       const maxFee = (predicted * 110n) / 100n + 1n;
       // Felix requires the add/remove managers to be set; the owner manages their own trove.
-      await send("open", { address: b.bo, abi: borrowerOpsAbi, functionName: "openTrove", args: [address, idx, collWei, debtWei, 0n, 0n, rateWei, maxFee, address, address, address] });
+      await send("open", { address: b.bo, abi: borrowerOpsAbi, functionName: "openTrove", args: [address, idx, coll, debtWei, 0n, 0n, rateWei, maxFee, address, address, address] });
     });
   }
 
@@ -65,7 +56,7 @@ export default function FelixOpen({ collateralAmount, borrowAmount, suggestedRat
       {!tx.steps.length && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You lock</div><div className="num" style={{ fontWeight: 600 }}>{collateralAmount} HYPE</div></div>
+            <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You lock</div><div className="num" style={{ fontWeight: 600 }}>{collateralAmount} {branch}</div></div>
             <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You receive</div><div className="num" style={{ fontWeight: 600 }}>{debt.toLocaleString()} feUSD</div></div>
           </div>
           <div>
@@ -84,7 +75,7 @@ export default function FelixOpen({ collateralAmount, borrowAmount, suggestedRat
       {tx.error && <Notice tone="error">{tx.error}</Notice>}
       {tx.done && <Notice tone="ok">Trove opened. feUSD is in your wallet on HyperEVM. Track it on the Dashboard.</Notice>}
       {!isConnected ? <div style={{ display: "flex", justifyContent: "center" }}><WalletButton /></div> : tx.done ? <button onClick={onClose} className="btn btn-dark" style={{ minHeight: 50 }}>Close</button> : (
-        <button onClick={go} disabled={!!blocked || tx.running} className="btn btn-dark" style={{ minHeight: 50, opacity: blocked || tx.running ? 0.55 : 1 }}>{tx.running ? "Confirm in your wallet…" : blocked ?? (tx.error ? "Try again" : "Start · 3 steps")}</button>
+        <button onClick={go} disabled={!!blocked || tx.running} className="btn btn-dark" style={{ minHeight: 50, opacity: blocked || tx.running ? 0.55 : 1 }}>{tx.running ? "Confirm in your wallet…" : blocked ?? (tx.error ? "Try again" : `Start · ${collSteps(branch).length + 1} steps`)}</button>
       )}
       <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.5 }}>Your trove is an NFT owned by your wallet on Felix&apos;s contracts. Amphora never holds it.</p>
     </Sheet>

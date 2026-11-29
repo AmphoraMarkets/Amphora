@@ -1,4 +1,6 @@
 "use client";
+import { useState } from "react";
+import FelixManage from "./FelixManage";
 import type { FelixTrove } from "@/lib/felix";
 import { pct, usd } from "@/lib/format";
 import { Logo } from "../Logo";
@@ -7,7 +9,9 @@ import { Icon } from "../Icon";
 const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "#FDE7E2", "#9B2C16", "#E0704F"] : hf < 1.4 ? ["Careful", "#FFF1D6", "#7A4E00", "#F2B544"] : ["Safe", "#DDF5EF", "#0F6E5E", "#22B39A"]);
 
 /** Felix troves: fixed-rate feUSD loans with their own liquidation price. */
-export default function FelixTroves({ troves }: { troves: FelixTrove[] }) {
+export default function FelixTroves({ troves, onChange }: { troves: FelixTrove[]; onChange?: () => void }) {
+  const [open, setOpen] = useState<{ id: string; mode: "repay" | "borrow" | "add" | "withdraw" | "rate" | "close" } | null>(null);
+  const sel = troves.find((t) => t.id === open?.id);
   return (
     <>
       {troves.map((t) => {
@@ -37,10 +41,16 @@ export default function FelixTroves({ troves }: { troves: FelixTrove[] }) {
                 <div key={l} style={{ background: "#F4F7F6", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 13, fontWeight: 600 }}>{v}</div></div>
               ))}
             </div>
-            <a href="https://www.usefelix.xyz" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, fontSize: 14 }}>Repay or adjust on Felix <Icon name="ext" size={14} /></a>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
+              <button onClick={() => setOpen({ id: t.id, mode: "repay" })} className="btn btn-dark" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Repay</button>
+              <button onClick={() => setOpen({ id: t.id, mode: "add" })} className="btn btn-ghost" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Add</button>
+              <button onClick={() => setOpen({ id: t.id, mode: "rate" })} className="btn btn-ghost" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>More</button>
+              <a href="https://www.usefelix.xyz" target="_blank" rel="noopener noreferrer" aria-label="Open Felix" className="btn btn-ghost" style={{ minHeight: 44, width: 44, padding: 0 }}><Icon name="ext" size={14} /></a>
+            </div>
           </div>
         );
       })}
+      {sel && open && <FelixManage trove={sel} initial={open.mode} onClose={() => setOpen(null)} onDone={() => onChange?.()} />}
     </>
   );
 }

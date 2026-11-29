@@ -28,8 +28,22 @@ export const borrowerOpsAbi = parseAbi([
   "function MCR() view returns (uint256)",
   "function openTrove(address _owner, uint256 _ownerIndex, uint256 _collAmount, uint256 _boldAmount, uint256 _upperHint, uint256 _lowerHint, uint256 _annualInterestRate, uint256 _maxUpfrontFee, address _addManager, address _removeManager, address _receiver) returns (uint256)"
 ]);
+export const borrowerOpsManageAbi = parseAbi([
+  "function addColl(uint256 _troveId, uint256 _collAmount)",
+  "function withdrawColl(uint256 _troveId, uint256 _collWithdrawal)",
+  "function adjustTrove(uint256 _troveId, uint256 _collChange, bool _isCollIncrease, uint256 _boldChange, bool _isDebtIncrease, uint256 _maxUpfrontFee)",
+  "function adjustTroveInterestRate(uint256 _troveId, uint256 _newAnnualInterestRate, uint256 _upperHint, uint256 _lowerHint, uint256 _maxUpfrontFee)",
+  "function closeTrove(uint256 _troveId)"
+]);
+/** Felix's BTC branch holds feUBTC, an 18-decimal wrapper of UBTC: deposit takes UBTC units, withdraw takes feUBTC units. */
+export const FEUBTC = { address: "0xefbd9cfe88235f0e648aefb52c8e8dc152a9ad6f" as Address, ubtc: "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463" as Address, scale: 10n ** 10n };
+export const wrapperAbi = parseAbi(["function deposit(uint256 amount)", "function withdraw(uint256 amount)"]);
 export const priceFeedAbi = parseAbi(["function lastGoodPrice() view returns (uint256)"]);
-export const hintHelpersAbi = parseAbi(["function predictOpenTroveUpfrontFee(uint256 _collIndex, uint256 _borrowedAmount, uint256 _interestRate) view returns (uint256)"]);
+export const hintHelpersAbi = parseAbi([
+  "function predictOpenTroveUpfrontFee(uint256 _collIndex, uint256 _borrowedAmount, uint256 _interestRate) view returns (uint256)",
+  "function predictAdjustTroveUpfrontFee(uint256 _collIndex, uint256 _troveId, uint256 _debtIncrease) view returns (uint256)",
+  "function predictAdjustInterestRateUpfrontFee(uint256 _collIndex, uint256 _troveId, uint256 _newInterestRate) view returns (uint256)"
+]);
 
 export const troveId = (owner: Address, index: bigint) => BigInt(keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [owner, index])));
 
