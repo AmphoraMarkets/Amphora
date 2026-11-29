@@ -18,6 +18,8 @@ export type LendOffer = {
   lenderId: string; name: string; apy: number; tvlUsd: number; open: boolean; reason?: string;
   /** "pool" = HyperLend/HypurrFi supply; "vault" = a curated Morpho vault (ERC-4626). */
   kind: "pool" | "vault"; vault?: Address; logo?: string;
+  /** USD that can still be deposited (vaults with caps). */
+  roomUsd?: number;
 };
 
 const statusMemo = new Map<string, { at: number; open: boolean; reason?: string }>();
@@ -55,7 +57,8 @@ export async function lendOffers(asset: LendAsset): Promise<LendOffer[]> {
   const vaults = await morphoVaults().catch(() => []);
   for (const v of vaults) {
     if (v.asset.address.toLowerCase() !== a.address.toLowerCase() || v.tvlUsd < 100_000 || v.apy <= 0) continue;
-    out.push({ lenderId: `vault:${v.address}`, name: v.name, apy: v.apy, tvlUsd: v.tvlUsd, open: true, kind: "vault", vault: v.address, logo: /felix/i.test(v.name) ? "Felix" : "Morpho" });
+    const full = v.roomUsd != null && v.roomUsd < 10;
+    out.push({ lenderId: `vault:${v.address}`, name: v.name, apy: v.apy, tvlUsd: v.tvlUsd, open: !full, reason: full ? "vault is full (curator caps reached)" : undefined, kind: "vault", vault: v.address, logo: /felix/i.test(v.name) ? "Felix" : "Morpho", roomUsd: v.roomUsd });
   }
   return out.sort((x, y) => Number(y.open) - Number(x.open) || y.apy - x.apy);
 }

@@ -30,7 +30,9 @@ function SupplySheet({ asset, offer, onClose }: { asset: LendAsset; offer: LendO
   const erc = useQuery({ queryKey: ["bal", a.address, address, tx.done], enabled: !!address && !!client, queryFn: () => client!.readContract({ address: a.address, abi: erc20Abi, functionName: "balanceOf", args: [address!] }) });
   const have = Number(formatUnits(erc.data ?? 0n, a.decimals)) + (a.native ? Number(formatUnits(native.data?.value ?? 0n, 18)) : 0);
   const qty = Number(amount) || 0;
-  const blocked = qty <= 0 ? "Enter an amount" : qty > have - (a.native ? 0.02 : 0) ? `Not enough ${asset} on HyperEVM` : null;
+  // Vault caps: compare in USD when the asset is a dollar; for HYPE, the room check is left to the pre-sign simulation.
+  const overRoom = offer.roomUsd != null && asset.startsWith("USD") && qty > offer.roomUsd;
+  const blocked = qty <= 0 ? "Enter an amount" : qty > have - (a.native ? 0.02 : 0) ? `Not enough ${asset} on HyperEVM` : overRoom ? `Only ${usd(offer.roomUsd!, true)} of room left` : null;
 
   async function go() {
     if (!address) return;
@@ -101,8 +103,8 @@ export default function LendPanel() {
         <div key={o.lenderId} className="card rise" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12, opacity: o.open ? 1 : 0.6, ...(i === 0 && o.open ? { boxShadow: "inset 0 0 0 2px var(--aqua), 0 10px 24px rgba(34,179,154,0.12)" } : {}) }}>
           <Logo name={o.logo ?? o.name} size={36} />
           <div style={{ flexGrow: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{o.name}{i === 0 && o.open && <span className="pill pill-deep">Best</span>}{!o.open && <span className="pill pill-none">Closed</span>}</div>
-            <div style={{ fontSize: 12, color: "var(--muted)" }}>{o.open ? <>{o.kind === "vault" ? "Morpho vault · " : ""}{usd(o.tvlUsd, true)} supplied</> : `Not accepting deposits: ${o.reason}`}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{o.name}{i === 0 && o.open && <span className="pill pill-deep">Best</span>}{!o.open && <span className="pill pill-none">{o.kind === "vault" ? "Full" : "Closed"}</span>}</div>
+            <div style={{ fontSize: 12, color: "var(--muted)" }}>{o.open ? <>{o.kind === "vault" ? "Morpho vault · " : ""}{usd(o.tvlUsd, true)} supplied{o.roomUsd != null && o.roomUsd < 1_000_000 ? ` · room ${usd(o.roomUsd, true)}` : ""}</> : `Not accepting deposits: ${o.reason}`}</div>
           </div>
           <div className="num" style={{ fontSize: 18, fontWeight: 600, color: "var(--aqua-deep)" }}>{pct(o.apy / 100, 2)}</div>
           {o.open && <button onClick={() => setPick(o)} className={i === 0 ? "btn btn-dark" : "btn btn-ghost"} style={{ minHeight: 44, padding: "0 16px", fontSize: 14 }}>Lend</button>}

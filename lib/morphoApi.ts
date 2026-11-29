@@ -151,6 +151,10 @@ export async function morphoVaults(): Promise<MorphoVault[]> {
   const [{ vaults }, px, rows] = await Promise.all([meta(), mids(), loadLenderData().catch(() => [])]);
   const totals = await evm.multicall({ allowFailure: true, contracts: vaults.map((x) => ({ address: x.address, abi: parseAbi(["function totalAssets() view returns (uint256)"]), functionName: "totalAssets" as const })) });
   const onchainApy = await v1VaultApys(vaults).catch(() => new Map<string, number>());
+  // maxDeposit is the room left under the caps of a V1 vault's supply queue; V2 vaults always return 0 here, so
+  // only vaults with a withdraw queue (V1) are read.
+  const isV1 = vaults.map((x) => queuesMemo.has(x.address.toLowerCase()));
+  const room = await evm.multicall({ allowFailure: true, contracts: vaults.map((x) => ({ address: x.address, abi: parseAbi(["function maxDeposit(address) view returns (uint256)"]), functionName: "maxDeposit" as const, args: ["0x000000000000000000000000000000000000dEaD"] as const })) });
   const v: MorphoVault[] = [];
   vaults.forEach((x, i) => {
     if (totals[i].status !== "success") return;
@@ -159,7 +163,8 @@ export async function morphoVaults(): Promise<MorphoVault[]> {
     const llama = rows.find((r) => r.project === "morpho-blue" && r.symbol === x.symbol.toUpperCase())?.apyBase ?? llamaVaultApy(x.symbol);
     const apy = onchainApy.get(x.address.toLowerCase()) ?? llama ?? x.apy ?? null;
     if (apy == null) return;
-    v.push({ address: x.address, symbol: x.symbol, name: x.name, curator: x.curator, apy, tvlUsd: (Number(totals[i].result as bigint) / 10 ** asset.decimals) * asset.priceUsd, asset });
+    const roomUsd = isV1[i] && room[i].status === "success" ? (Number(room[i].result as bigint) / 10 ** asset.decimals) * asset.priceUsd : undefined;
+    v.push({ address: x.address, symbol: x.symbol, name: x.name, curator: x.curator, apy, tvlUsd: (Number(totals[i].result as bigint) / 10 ** asset.decimals) * asset.priceUsd, asset, roomUsd });
   });
   vMemo = { at: Date.now(), v: v.sort((a, b) => b.tvlUsd - a.tvlUsd) };
   return vMemo.v;

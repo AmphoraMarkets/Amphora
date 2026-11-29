@@ -11,7 +11,9 @@ export type MorphoMarket = {
   /** lltv as an 18-decimal string so the object survives JSON. */
   params: { loanToken: Address; collateralToken: Address; oracle: Address; irm: Address; lltv: string };
 };
-export type MorphoVault = { address: Address; symbol: string; name: string; curator: string; apy: number; tvlUsd: number; asset: MorphoToken };
+export type MorphoVault = { address: Address; symbol: string; name: string; curator: string; apy: number; tvlUsd: number; asset: MorphoToken;
+  /** Deposit room left under the curator's caps (MetaMorpho V1 only; V2 vaults report none). */
+  roomUsd?: number };
 export type MorphoPosition = {
   market: MorphoMarket;
   collateral: number; debt: number; borrowShares: string;
