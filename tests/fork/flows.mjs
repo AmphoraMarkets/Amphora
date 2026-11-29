@@ -91,15 +91,22 @@ await flow("Morpho: supply collateral, borrow, repay by shares, withdraw", async
 });
 
 await flow("Morpho vault: deposit and redeem", async () => {
-  const vaults = (await fetch(`${API}/api/morpho`).then((r) => r.json())).vaults ?? [];
-  const v = vaults.find((x) => x.asset.symbol === "USDC" && /Felix USDC$/.test(x.name)) ?? vaults.find((x) => x.asset.symbol === "USDC");
-  assert(v, "no USDC vault");
-  const amt = (await bal(USDC)) / 2n;
-  assert(amt > 0n, "no USDC to deposit");
-  await go({ address: USDC, abi: erc, functionName: "approve", args: [v.address, amt] });
-  await go({ address: v.address, abi: vaultAbi, functionName: "deposit", args: [amt, me] });
-  const sh = await pub.readContract({ address: v.address, abi: vaultAbi, functionName: "balanceOf", args: [me] });
-  await go({ address: v.address, abi: vaultAbi, functionName: "redeem", args: [sh, me, me] });
+  const vaults = ((await fetch(`${API}/api/morpho`).then((r) => r.json())).vaults ?? []).filter((x) => x.asset.symbol === "USDC");
+  assert(vaults.length, "no USDC vault");
+  const amt = parseUnits("100", 6);
+  // A vault can be at its supply caps at fork time; any USDC vault taking the deposit proves the flow.
+  const errors = [];
+  for (const v of vaults.slice(0, 4)) {
+    try {
+      await go({ address: USDC, abi: erc, functionName: "approve", args: [v.address, amt] });
+      await go({ address: v.address, abi: vaultAbi, functionName: "deposit", args: [amt, me] });
+      const sh = await pub.readContract({ address: v.address, abi: vaultAbi, functionName: "balanceOf", args: [me] });
+      await go({ address: v.address, abi: vaultAbi, functionName: "redeem", args: [sh, me, me] });
+      console.log(`  via ${v.name}`);
+      return;
+    } catch (e) { errors.push(`${v.name}: ${String(e.shortMessage ?? e.message).split("\n")[0]}`); }
+  }
+  throw new Error(errors.join(" | "));
 });
 
 await flow("App read APIs answer", async () => {
