@@ -3,6 +3,15 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 18, date: "2026-11-30", title: "Oracles, bad debt and the cost of getting out", tag: "New",
+    items: [
+      "Oracle monitor: every lender oracle on HyperEVM next to Hyperliquid's price, with how long ago it last updated, and alerts when one drifts.",
+      "Bad debt tracker: loans whose collateral no longer covers the debt, by lender and market, with a daily trend.",
+      "Cost to close now: what selling your collateral for the debt would lose to price impact today, on the dashboard.",
+      "Morpho market X-ray: rate curve, vaults lending in, biggest borrowers and how close they are, for every market."
+    ]
+  },
+  {
     id: 17, date: "2026-11-30", title: "See the rules before they bite", tag: "New",
     items: [
       "Rate impact: Borrow shows how your own loan moves each lender's rate, and ranks routes by the rate you would actually pay.",

@@ -60,7 +60,7 @@ export default async function Vault({ params }: { params: Promise<{ address: str
             <tbody>
               {v.alloc.filter((a) => a.usd >= 1).map((a) => (
                 <tr key={a.marketId} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td style={{ padding: "8px", fontWeight: 600 }}>{a.collateral === "idle" ? "Idle (not lent)" : a.collateral}</td>
+                  <td style={{ padding: "8px", fontWeight: 600 }}>{a.collateral === "idle" ? "Idle (not lent)" : <Link href={`/morpho/${a.marketId}`}>{a.collateral}</Link>}</td>
                   <td className="num" style={{ padding: "8px" }}><span style={{ display: "inline-block", width: 48, height: 6, borderRadius: 3, background: "var(--surface-2)", marginRight: 6, verticalAlign: "middle" }}><span style={{ display: "block", width: `${Math.max(2, a.share * 100)}%`, height: "100%", borderRadius: 3, background: "var(--aqua)" }} /></span>{pc(a.share, 0)}</td>
                   <td className="num" style={{ padding: "8px" }}>{usd(a.usd)}</td>
                   <td className="num" style={{ padding: "8px" }}>{a.collateral === "idle" ? "—" : pc(a.lltv, 1)}</td>
