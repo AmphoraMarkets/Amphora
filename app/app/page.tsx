@@ -25,6 +25,7 @@ const StressTest = dynamic(() => import("@/components/app/StressTest"), { ssr: f
 const GasTopUp = dynamic(() => import("@/components/app/GasTopUp"), { ssr: false });
 const CombinedRisk = dynamic(() => import("@/components/app/CombinedRisk"), { ssr: false });
 const ToHyperliquid = dynamic(() => import("@/components/app/ToHyperliquid"), { ssr: false });
+const ExitCost = dynamic(() => import("@/components/app/ExitCost"), { ssr: false });
 const DemoDashboard = dynamic(() => import("@/components/app/DemoDashboard"), { ssr: false, loading: () => <div className="shim" style={{ height: 420, borderRadius: 22 }} /> });
 import type { MorphoPosition } from "@/lib/morpho";
 import Ticker from "@/components/app/Ticker";
@@ -159,6 +160,7 @@ export default function Dashboard() {
           {toHl && <ToHyperliquid onClose={() => setToHl(false)} />}
           {address && <GasTopUp />}
           {address && <NetInterest wallet={address} />}
+          {address && loans.data && <ExitCost positions={loans.data.positions} felix={loans.data.felix} morpho={loans.data.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
           {address && loans.data && <StressTest positions={loans.data.positions} felix={loans.data.felix} morpho={loans.data.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
           {address && <HealthAlerts wallet={address} hasDebt={(loans.data?.positions ?? []).some((p) => p.debtUsd > 1) || !!loans.data?.felix?.length || !!loans.data?.morpho?.some((m) => m.debt > 0)} />}
         </div>
