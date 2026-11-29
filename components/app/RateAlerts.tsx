@@ -57,13 +57,15 @@ export default function RateAlerts({ borrow, collateral, lenders }: { borrow: st
         s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(KEY) });
         setSub(s);
       }
-      const keep = clear ? [] : [...rules.filter((r) => !r.id.endsWith(`${collateral}-${borrow}`)), ...pending()];
+      // Rate alerts only: health, price and weekly alerts on the same phone are kept.
+      const isRate = (r: Rule) => r.type === "below" || r.type === "above" || r.type === "cheaper";
+      const keep = clear ? rules.filter((r) => !isRate(r)) : [...rules.filter((r) => !r.id.endsWith(`${collateral}-${borrow}`)), ...pending()];
       const r = await fetch("/api/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: s.toJSON(), rules: keep }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Could not save alerts");
       setRules(j.rules);
-      if (clear) { await s.unsubscribe().catch(() => {}); setSub(null); }
-      setMsg({ tone: "ok", text: clear ? "Alerts turned off." : `Saved ${j.rules.length} alert${j.rules.length === 1 ? "" : "s"}. Checked every 30 minutes, at most one ping per alert every 12 hours.` });
+      if (clear && keep.length === 0) { await s.unsubscribe().catch(() => {}); setSub(null); }
+      setMsg({ tone: "ok", text: clear ? "Rate alerts turned off." : `Saved ${j.rules.length} alert${j.rules.length === 1 ? "" : "s"}. Checked every 30 minutes, at most one ping per alert every 12 hours.` });
     } catch (e) {
       setMsg({ tone: "error", text: String((e as Error).message ?? e) });
     } finally { setBusy(false); }
