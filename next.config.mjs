@@ -30,6 +30,7 @@ const nextConfig = {
       { source: "/api/v1/rates/history", destination: "/api/rates/history" },
       { source: "/api/v1/rates/impact", destination: "/api/rates/impact" },
       { source: "/api/v1/changes", destination: "/api/changes" },
+      { source: "/api/v1/oracles", destination: "/api/oracles" },
       { source: "/api/v1/yields", destination: "/api/lend" },
       { source: "/api/v1/fixed-yield", destination: "/api/pendle" },
       { source: "/api/v1/morpho", destination: "/api/morpho" },
