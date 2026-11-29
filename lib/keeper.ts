@@ -114,7 +114,9 @@ export async function runKeeper(opts: { client?: PublicClient; send?: boolean; p
       if (!sim) throw lastErr ?? new Error("simulation failed");
       if (!opts.send) { results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: "simulated", profit: String(sim.result) }); continue; }
       const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
-      const hash = await wallet.writeContract(sim.request);
+      // Aggregator routes touch many pools; the estimate is often tight, so send with headroom.
+      const est = await client.estimateContractGas({ account, address: liquidator, abi: preLiquidatorAbi, functionName: "run", args: b!.args });
+      const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
       const rc = await client.waitForTransactionReceipt({ hash });
       results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: rc.status, hash, profit: String(sim.result) });
     } catch (e) {
