@@ -2,14 +2,13 @@ import type { Address, Hex } from "viem";
 import { parseAbi } from "viem";
 import { MORPHO, morphoAbi, oracleAbi, sharesToAssets, toParams, vaultAbi, type MorphoMarket, type MorphoPosition, type MorphoToken, type MorphoVault, type VaultPosition } from "./morpho";
 import { evm } from "./onchain";
-import { loadLenderData } from "./rates";
+import { llamaVaultApy, loadLenderData } from "./rates";
 import snapshot from "./morphoSnapshot.json";
 
 /**
- * Morpho on HyperEVM. Market and vault lists come from Morpho's GraphQL API when it answers (it is scheduled to
- * retire in Jan 2027), else from a bundled snapshot. Rates, liquidity and positions are always read on-chain.
+ * Morpho on HyperEVM, read entirely on-chain: market lists from the bundled snapshot and vault allocations, rates,
+ * liquidity, vault APYs and positions from the contracts. No dependency on Morpho's retiring GraphQL API.
  */
-const API = "https://blue-api.morpho.org/graphql";
 const TTL = 5 * 60_000;
 const YEAR = 365 * 24 * 3600;
 const irmAbi = parseAbi([
@@ -19,14 +18,6 @@ const irmAbi = parseAbi([
 type T = { symbol: string; address: Address; decimals: number };
 type MetaMarket = { id: Hex; lltv: string; irm: Address; oracle: Address; loan: T; collateral: T };
 type MetaVault = { address: Address; symbol: string; name: string; curator: string; asset: T; apy?: number };
-
-async function gql<R>(query: string): Promise<R | null> {
-  try {
-    const res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query }), cache: "no-store", signal: AbortSignal.timeout(8000) });
-    const j = (await res.json()) as { data?: R };
-    return j.data ?? null;
-  } catch { return null; }
-}
 
 let midsMemo: { at: number; v: Record<string, number> } | null = null;
 async function mids() {
@@ -49,35 +40,45 @@ function usdPrice(symbol: string, m: Record<string, number>) {
 const withPx = (t: T, m: Record<string, number>): MorphoToken => ({ ...t, priceUsd: usdPrice(t.symbol, m) });
 
 let metaMemo: { at: number; markets: MetaMarket[]; vaults: MetaVault[] } | null = null;
+const queueAbi = parseAbi(["function withdrawQueueLength() view returns (uint256)", "function withdrawQueue(uint256) view returns (bytes32)", "function fee() view returns (uint96)"]);
+const paramsAbi = parseAbi(["function idToMarketParams(bytes32 id) view returns (address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)"]);
+const tokAbi = parseAbi(["function symbol() view returns (string)", "function decimals() view returns (uint8)"]);
+
+/** Markets each MetaMorpho vault allocates to, read from its withdraw queue on-chain. */
+async function vaultQueues(vaults: MetaVault[]): Promise<Map<string, Hex[]>> {
+  const lens = await evm.multicall({ allowFailure: true, contracts: vaults.map((v) => ({ address: v.address, abi: queueAbi, functionName: "withdrawQueueLength" as const })) });
+  const calls: { v: string; i: number }[] = [];
+  vaults.forEach((v, k) => { if (lens[k].status === "success") for (let i = 0; i < Math.min(30, Number(lens[k].result)); i++) calls.push({ v: v.address, i }); });
+  const ids = await evm.multicall({ allowFailure: true, contracts: calls.map((c) => ({ address: c.v as Address, abi: queueAbi, functionName: "withdrawQueue" as const, args: [BigInt(c.i)] as const })) });
+  const out = new Map<string, Hex[]>();
+  calls.forEach((c, k) => { if (ids[k].status === "success") out.set(c.v.toLowerCase(), [...(out.get(c.v.toLowerCase()) ?? []), ids[k].result as Hex]); });
+  return out;
+}
+
+/**
+ * Market and vault lists without Morpho's GraphQL API (retiring Jan 2027): vaults come from the bundled list,
+ * markets from that list plus every market those vaults allocate to, with params and token metadata read on-chain.
+ */
 async function meta() {
   if (metaMemo && Date.now() - metaMemo.at < 30 * 60_000) return metaMemo;
   const markets = new Map<string, MetaMarket>((snapshot.markets as MetaMarket[]).map((m) => [m.id, m]));
-  const vaults = new Map<string, MetaVault>((snapshot.vaults as MetaVault[]).map((v) => [v.address.toLowerCase(), v]));
-  const d = await gql<{
-    markets: { items: { marketId: Hex; lltv: string; irmAddress: Address; oracle: { address: Address } | null; loanAsset: T; collateralAsset: T | null; state: { supplyAssetsUsd: number | null } }[] };
-    vaults: { items: { address: Address; symbol: string; name: string; listed: boolean; asset: T; state: { netApy: number | null; totalAssetsUsd: number | null; curator: string | null } }[] };
-    vaultV2s: { items: { address: Address; symbol: string; name: string; listed: boolean; asset: T; netApy: number | null; totalAssetsUsd: number | null }[] } | null;
-  }>(`{ markets(first: 60, where: { chainId_in: [999], listed: true }, orderBy: SupplyAssetsUsd, orderDirection: Desc) { items { marketId lltv irmAddress oracle { address } loanAsset { symbol address decimals } collateralAsset { symbol address decimals } state { supplyAssetsUsd } } }
-      vaults(first: 30, where: { chainId_in: [999] }, orderBy: TotalAssetsUsd, orderDirection: Desc) { items { address symbol name listed asset { symbol address decimals } state { netApy totalAssetsUsd curator } } }
-      vaultV2s(first: 60, where: { chainId_in: [999] }) { items { address symbol name listed asset { symbol address decimals } netApy totalAssetsUsd } } }`);
-  if (d) {
-    for (const m of d.markets.items) {
-      if (!m.collateralAsset || !m.oracle || BigInt(m.lltv) === 0n || (m.state.supplyAssetsUsd ?? 0) < 20_000) continue;
-      markets.set(m.marketId, { id: m.marketId, lltv: m.lltv, irm: m.irmAddress, oracle: m.oracle.address, loan: m.loanAsset, collateral: m.collateralAsset });
-    }
-    for (const v of d.vaults.items) {
-      if (!v.listed || (v.state.totalAssetsUsd ?? 0) < 100_000) continue;
-      vaults.set(v.address.toLowerCase(), { address: v.address, symbol: v.symbol, name: v.name, curator: v.state.curator ?? "", asset: v.asset, apy: v.state.netApy != null && v.state.netApy < 1 ? v.state.netApy * 100 : undefined });
-    }
-    // Morpho Vault V2s (Felix V2 and friends) are ERC-4626 too, so deposit/redeem work the same way.
-    for (const v of d.vaultV2s?.items ?? []) {
-      if (!v.listed || (v.totalAssetsUsd ?? 0) < 100_000) continue;
-      vaults.set(v.address.toLowerCase(), { address: v.address, symbol: v.symbol, name: v.name, curator: v.name.split(" ")[0], asset: v.asset, apy: v.netApy != null && v.netApy < 1 ? v.netApy * 100 : undefined });
-    }
-  }
-  metaMemo = { at: Date.now(), markets: [...markets.values()], vaults: [...vaults.values()] };
+  const vaults = (snapshot.vaults as MetaVault[]).slice();
+  try {
+    const queues = await vaultQueues(vaults);
+    const unknown = [...new Set([...queues.values()].flat())].filter((id) => !markets.has(id));
+    const params = await evm.multicall({ allowFailure: true, contracts: unknown.map((id) => ({ address: MORPHO, abi: paramsAbi, functionName: "idToMarketParams" as const, args: [id] as const })) });
+    const fresh = unknown.map((id, i) => ({ id, p: params[i].status === "success" ? (params[i].result as readonly [Address, Address, Address, Address, bigint]) : null }))
+      .filter((x) => x.p && x.p[1] !== "0x0000000000000000000000000000000000000000" && x.p[4] > 0n);
+    const toks = [...new Set(fresh.flatMap((x) => [x.p![0], x.p![1]]))];
+    const meta = await evm.multicall({ allowFailure: true, contracts: toks.flatMap((t) => [{ address: t, abi: tokAbi, functionName: "symbol" as const }, { address: t, abi: tokAbi, functionName: "decimals" as const }]) });
+    const tok = new Map(toks.map((t, i) => [t, { address: t, symbol: meta[2 * i].status === "success" ? String(meta[2 * i].result) : "?", decimals: meta[2 * i + 1].status === "success" ? Number(meta[2 * i + 1].result) : 18 }]));
+    for (const x of fresh) markets.set(x.id, { id: x.id, lltv: x.p![4].toString(), irm: x.p![3], oracle: x.p![2], loan: tok.get(x.p![0])!, collateral: tok.get(x.p![1])! });
+    queuesMemo = queues;
+  } catch { /* the bundled list still works */ }
+  metaMemo = { at: Date.now(), markets: [...markets.values()], vaults };
   return metaMemo;
 }
+let queuesMemo: Map<string, Hex[]> = new Map();
 
 let mMemo: { at: number; v: MorphoMarket[] } | null = null;
 /** Morpho Blue markets on HyperEVM with live on-chain liquidity and borrow APY. */
@@ -113,19 +114,50 @@ export async function morphoMarkets(): Promise<MorphoMarket[]> {
   return v;
 }
 
+/** Allocation-weighted supply APY for each MetaMorpho V1 vault, minus its performance fee. */
+async function v1VaultApys(vaults: MetaVault[]): Promise<Map<string, number>> {
+  const mk = new Map((await morphoMarkets()).map((m) => [m.id, m]));
+  const out = new Map<string, number>();
+  const pairs = vaults.flatMap((v) => (queuesMemo.get(v.address.toLowerCase()) ?? []).map((id) => ({ v, id })));
+  if (!pairs.length) return out;
+  const [pos, st, fees] = await Promise.all([
+    evm.multicall({ allowFailure: true, contracts: pairs.map((x) => ({ address: MORPHO, abi: morphoAbi, functionName: "position" as const, args: [x.id, x.v.address] as const })) }),
+    evm.multicall({ allowFailure: true, contracts: pairs.map((x) => ({ address: MORPHO, abi: morphoAbi, functionName: "market" as const, args: [x.id] as const })) }),
+    evm.multicall({ allowFailure: true, contracts: vaults.map((v) => ({ address: v.address, abi: queueAbi, functionName: "fee" as const })) })
+  ]);
+  const acc = new Map<string, { w: number; y: number }>();
+  pairs.forEach((x, i) => {
+    if (pos[i].status !== "success" || st[i].status !== "success") return;
+    const shares = (pos[i].result as readonly bigint[])[0], s = st[i].result as readonly bigint[];
+    const assets = Number(shares) * (Number(s[0]) + 1) / (Number(s[1]) + 1e6);
+    const m = mk.get(x.id);
+    if (!m || assets <= 0) return;
+    const k = x.v.address.toLowerCase(), cur = acc.get(k) ?? { w: 0, y: 0 };
+    acc.set(k, { w: cur.w + assets, y: cur.y + assets * m.supplyApy });
+  });
+  vaults.forEach((v, i) => {
+    const a = acc.get(v.address.toLowerCase());
+    if (!a || a.w <= 0) return;
+    const fee = fees[i].status === "success" ? Number(fees[i].result as bigint) / 1e18 : 0;
+    out.set(v.address.toLowerCase(), (a.y / a.w) * (1 - fee));
+  });
+  return out;
+}
+
 let vMemo: { at: number; v: MorphoVault[] } | null = null;
 /** Curated MetaMorpho vaults on HyperEVM (Felix, Gauntlet, MEV Capital) with TVL read on-chain. */
 export async function morphoVaults(): Promise<MorphoVault[]> {
   if (vMemo && Date.now() - vMemo.at < TTL) return vMemo.v;
   const [{ vaults }, px, rows] = await Promise.all([meta(), mids(), loadLenderData().catch(() => [])]);
   const totals = await evm.multicall({ allowFailure: true, contracts: vaults.map((x) => ({ address: x.address, abi: parseAbi(["function totalAssets() view returns (uint256)"]), functionName: "totalAssets" as const })) });
+  const onchainApy = await v1VaultApys(vaults).catch(() => new Map<string, number>());
   const v: MorphoVault[] = [];
   vaults.forEach((x, i) => {
     if (totals[i].status !== "success") return;
     const asset = withPx(x.asset, px);
-    // DefiLlama lists Morpho vaults under their share symbol (FEUSDC, GTUSDCC…), a fallback when Morpho's API is down.
-    const llama = rows.find((r) => r.project === "morpho-blue" && r.symbol === x.symbol.toUpperCase())?.apyBase;
-    const apy = x.apy ?? llama ?? null;
+    // V1 vaults: allocation-weighted supply APY net of the vault fee, on-chain. V2 vaults: DefiLlama's figure.
+    const llama = rows.find((r) => r.project === "morpho-blue" && r.symbol === x.symbol.toUpperCase())?.apyBase ?? llamaVaultApy(x.symbol);
+    const apy = onchainApy.get(x.address.toLowerCase()) ?? llama ?? x.apy ?? null;
     if (apy == null) return;
     v.push({ address: x.address, symbol: x.symbol, name: x.name, curator: x.curator, apy, tvlUsd: (Number(totals[i].result as bigint) / 10 ** asset.decimals) * asset.priceUsd, asset });
   });

@@ -50,6 +50,9 @@ async function getFresh<T>(url: string): Promise<T> {
 type Joined = Pool & { lb: LendBorrow | undefined };
 let memo: { at: number; rows: Joined[] } | null = null;
 let kinetiq: { apy: number; tvlUsd: number } | null = null;
+let morphoVaultApy = new Map<string, number>();
+/** DefiLlama supply APY for a Morpho vault share symbol (upper case), after loadLenderData has run. */
+export function llamaVaultApy(symbol: string) { return morphoVaultApy.get(symbol.toUpperCase()); }
 /** Kinetiq kHYPE staking APY (percent) and TVL, refreshed with the lender data. */
 export async function kinetiqStats() { await loadLenderData(); return kinetiq; }
 let inflight: Promise<Joined[]> | null = null;
@@ -67,6 +70,8 @@ export async function loadLenderData(): Promise<Joined[]> {
       const lbById = new Map(lb.map((x) => [x.pool, x]));
       const k = pools.data.find((p) => p.project === "kinetiq-khype" && p.symbol === "KHYPE");
       if (k) kinetiq = { apy: k.apyBase ?? 0, tvlUsd: k.tvlUsd };
+      // Morpho vault share tokens (FEUSDCV2…) have no lend/borrow row; keep their supply APY by symbol.
+      morphoVaultApy = new Map(pools.data.filter((p) => p.chain === "Hyperliquid L1" && p.project === "morpho-blue" && p.apyBase != null && p.tvlUsd > 50_000).map((p) => [p.symbol, p.apyBase as number]));
       const rows = pools.data
         .filter((p) => p.chain === "Hyperliquid L1" && p.project in LENDERS)
         .map((p) => ({ ...p, lb: lbById.get(p.pool) }))
