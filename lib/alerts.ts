@@ -2,7 +2,8 @@ import { get, put } from "@vercel/blob";
 import * as webpush from "web-push";
 import { createHash } from "crypto";
 import { BORROWS, LENDERS, loadLenderData, quotesFor, type BorrowKey, type CollateralKey } from "./rates";
-import { reserveStatuses } from "./onchain";
+import { felixTroves, lenderPositions, reserveStatuses } from "./onchain";
+import { morphoPositions } from "./morphoApi";
 import { AAVE_MARKETS } from "./aave";
 
 /**
@@ -12,7 +13,8 @@ import { AAVE_MARKETS } from "./aave";
 export type Rule =
   | { id: string; type: "below"; borrow: BorrowKey; collateral: CollateralKey; apy: number }
   | { id: string; type: "above"; lender: string; borrow: BorrowKey; collateral: CollateralKey; apy: number }
-  | { id: string; type: "cheaper"; lender: string; borrow: BorrowKey; collateral: CollateralKey; pp: number };
+  | { id: string; type: "cheaper"; lender: string; borrow: BorrowKey; collateral: CollateralKey; pp: number }
+  | { id: string; type: "health"; wallet: `0x${string}`; hf: number };
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 type Entry = { sub: PushSub; rules: Rule[]; created: number; last: Record<string, number> };
 type Store = Record<string, Entry>;
@@ -33,7 +35,8 @@ async function write(s: Store) {
   await put(PATH, JSON.stringify(s), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
 }
 
-const validRule = (r: Rule) =>
+const validRule = (r: Rule): boolean =>
+  r?.type === "health" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) && r.hf >= 1.05 && r.hf <= 3 :
   r && typeof r.id === "string" && r.id.length <= 40 && r.borrow in BORROWS && r.collateral in { HYPE: 1, kHYPE: 1, BTC: 1, ETH: 1 } &&
   (r.type === "below" ? r.apy > 0 && r.apy < 100 : r.type === "above" ? r.apy > 0 && r.apy < 100 && Object.values(LENDERS).some((l) => l.id === r.lender) : r.type === "cheaper" ? r.pp > 0 && r.pp < 50 && Object.values(LENDERS).some((l) => l.id === r.lender) : false);
 
@@ -80,6 +83,7 @@ export async function runAlerts() {
   for (const id of ids) {
     const e = store[id];
     for (const r of e.rules) {
+      if (r.type === "health") continue;
       if (now - (e.last[r.id] ?? 0) < COOLDOWN_MS) continue;
       const qs = quotes(r.collateral, r.borrow).filter((q) => q.open);
       const best = [...qs].sort((a, b) => a.apy - b.apy)[0];
@@ -99,4 +103,53 @@ export async function runAlerts() {
   }
   if (sent || removed) await write(store);
   return { subs: ids.length, sent, removed };
+}
+
+type Loan = { label: string; hf: number; rescue: string };
+/** Every open loan of a wallet with its health factor: HyperLend/HypurrFi, Felix troves and Morpho markets. */
+async function loansOf(wallet: `0x${string}`): Promise<Loan[]> {
+  const [aave, felix, morpho] = await Promise.all([
+    lenderPositions(wallet).catch(() => []),
+    felixTroves(wallet).catch(() => []),
+    morphoPositions(wallet).catch(() => [])
+  ]);
+  return [
+    ...aave.filter((p) => p.healthFactor != null && p.debtUsd > 1).map((p) => ({ label: `${p.name} loan`, hf: p.healthFactor as number, rescue: `aave:${p.id}` })),
+    ...felix.filter((t) => t.debt > 0).map((t) => ({ label: `Felix ${t.branch} trove`, hf: t.healthFactor, rescue: `felix:${t.id}` })),
+    ...morpho.filter((m) => m.healthFactor != null && m.debt > 0).map((m) => ({ label: `Morpho ${m.market.collateral.symbol}/${m.market.loan.symbol}`, hf: m.healthFactor as number, rescue: `morpho:${m.market.id}` }))
+  ];
+}
+
+/**
+ * Liquidation alerts: runs every 5 minutes. Pings when a watched wallet's loan drops under the chosen health factor,
+ * again after 1 hour if it is still below 1.1, otherwise at most every 4 hours.
+ */
+export async function runHealth() {
+  vapid();
+  const store = await read();
+  const memo = new Map<string, Promise<Loan[]>>();
+  let checked = 0, sent = 0, removed = 0;
+  const now = Date.now();
+  for (const [id, e] of Object.entries(store)) {
+    for (const r of e.rules) {
+      if (r.type !== "health") continue;
+      if (!memo.has(r.wallet) && memo.size >= 300) continue;
+      if (!memo.has(r.wallet)) memo.set(r.wallet, loansOf(r.wallet));
+      const worst = (await memo.get(r.wallet)!).sort((a, b) => a.hf - b.hf)[0];
+      checked++;
+      if (!worst || worst.hf >= r.hf) continue;
+      const wait = worst.hf < 1.1 ? 3600_000 : 4 * 3600_000;
+      if (now - (e.last[r.id] ?? 0) < wait) continue;
+      const msg = { title: `${worst.label}: health ${worst.hf.toFixed(2)}`, body: worst.hf < 1.1 ? "Close to liquidation. Tap to repay or add collateral now." : `Below your ${r.hf} alert. Tap to repay or add collateral.`, url: `/app?rescue=${encodeURIComponent(worst.rescue)}` };
+      try {
+        await webpush.sendNotification(e.sub, JSON.stringify(msg), { TTL: 3600, urgency: "high" });
+        e.last[r.id] = now; sent++;
+      } catch (err) {
+        const code = (err as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) { delete store[id]; removed++; break; }
+      }
+    }
+  }
+  if (sent || removed) await write(store);
+  return { checked, wallets: memo.size, sent, removed };
 }

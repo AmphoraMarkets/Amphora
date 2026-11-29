@@ -121,7 +121,8 @@ function BorrowInner() {
           const fits = ltv / 100 <= q.maxLtv;
           const open = q.open !== false;
           const best = i === 0 && open;
-          const canDirect = !!q.direct && fits && qty > 0 && borrowUsd >= 1;
+          const liquid = !(q.liquidityUsd > 0) || borrowUsd <= q.liquidityUsd;
+          const canDirect = !!q.direct && fits && liquid && qty > 0 && borrowUsd >= 1;
           return (
             <div key={q.lender.id} className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, animationDelay: `${i * 0.08}s`, opacity: open ? 1 : 0.62, ...(best ? { animation: "rise .6s both, glow 2.4s ease-in-out infinite" } : {}) }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -132,7 +133,7 @@ function BorrowInner() {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div className="num" style={{ fontSize: 18, fontWeight: 600 }}><Ticker value={q.borrowApy / 100} format={(n) => pct(n, 2)} /></div>
-                  <div style={{ fontSize: 12, color: "var(--muted)" }}>max LTV {pct(q.maxLtv, 0)}</div>
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>{q.lender.kind === "isolated" ? "liq. LTV" : "max LTV"} {pct(q.maxLtv, 0)}</div>
                 </div>
               </div>
               {open && (
@@ -144,7 +145,7 @@ function BorrowInner() {
               {open && (q.direct ? (
                 <div style={{ display: "flex", gap: 8 }}>
                   <button onClick={() => setRoute({ id: q.lender.id, qty, amount: borrowUsd, apy: q.borrowApy })} disabled={!canDirect} className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ flexGrow: 1, minHeight: 46, fontSize: 15, opacity: canDirect ? 1 : 0.55 }}>
-                    {!fits ? `Above ${q.lender.name} max LTV` : borrowUsd < 1 ? "Set an amount" : "Borrow here"}
+                    {!fits ? `Above ${q.lender.name} max LTV` : !liquid ? "Not enough liquidity" : borrowUsd < 1 ? "Set an amount" : "Borrow here"}
                   </button>
                   <a href={q.lender.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${q.lender.name}`} className="btn btn-ghost" style={{ minHeight: 46, width: 46, padding: 0 }}><Icon name="ext" size={16} /></a>
                 </div>
