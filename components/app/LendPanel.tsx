@@ -83,6 +83,7 @@ function SupplySheet({ asset, offer, onClose }: { asset: LendAsset; offer: LendO
 export default function LendPanel() {
   const { address } = useAccount();
   const [asset, setAsset] = useState<LendAsset>("USDC");
+  useEffect(() => { const a = new URLSearchParams(window.location.search).get("asset"); if (a && a in LEND_ASSETS) setAsset(a as LendAsset); }, []);
   const [pick, setPick] = useState<LendOffer | null>(null);
   const q = useQuery({ queryKey: ["lend", asset], queryFn: async () => (await (await fetch(`/api/lend?asset=${asset}`)).json()) as { offers: LendOffer[] }, staleTime: 120_000 });
   const [out, setOut] = useState<VaultPosition | null>(null);

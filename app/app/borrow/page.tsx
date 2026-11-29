@@ -40,7 +40,8 @@ function BorrowInner() {
   const sp = useSearchParams();
   const init = (sp.get("collateral") ?? "HYPE") as (typeof COLL)[number];
   const [collateral, setCollateral] = useState<(typeof COLL)[number]>(COLL.includes(init) ? init : "HYPE");
-  const [borrow, setBorrow] = useState<(typeof BOR)[number]>("USDC");
+  const initB = (sp.get("borrow") ?? "USDC") as (typeof BOR)[number];
+  const [borrow, setBorrow] = useState<(typeof BOR)[number]>(BOR.includes(initB) ? initB : "USDC");
   const [amount, setAmount] = useState("100");
   const [ltv, setLtv] = useState(35);
   const risk = useRisk();

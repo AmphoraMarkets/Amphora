@@ -4,10 +4,11 @@ const FixedYield = dynamic(() => import("@/components/app/FixedYield"), { ssr: f
 const LendPanel = dynamic(() => import("@/components/app/LendPanel"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const StakeKhype = dynamic(() => import("@/components/app/StakeKhype"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const StrategyCalculator = dynamic(() => import("@/components/app/StrategyCalculator"), { ssr: false, loading: () => <div className="shim" style={{ height: 420, borderRadius: 22 }} /> });
+const CarryScanner = dynamic(() => import("@/components/app/CarryScanner"), { ssr: false, loading: () => <div className="shim" style={{ height: 220, borderRadius: 22 }} /> });
 const MorphoLeverage = dynamic(() => import("@/components/app/MorphoLeverage"), { ssr: false });
 const LeverageLoop = dynamic(() => import("@/components/app/LeverageLoop"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const HedgeExecutor = dynamic(() => import("@/components/app/HedgeExecutor"), { ssr: false, loading: () => <div className="shim" style={{ height: 120, borderRadius: 16 }} /> });
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRates } from "@/components/app/hooks";
 import { PageTitle, Skeleton, Stat } from "@/components/app/ui";
@@ -122,6 +123,8 @@ function Pools() {
 
 export default function Earn() {
   const [tab, setTab] = useState<"pools" | "strats">("strats");
+  // Deep links: /app/earn?tab=pools&asset=USDC (used by the carry scanner).
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "pools") setTab("pools"); }, []);
   return (
     <div>
       <PageTitle title="Earn" sub="Real yield from Hyperliquid funding, run from your own wallet. Amphora pools follow after review." />
@@ -129,6 +132,7 @@ export default function Earn() {
       {tab === "strats" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <StrategyCalculator />
+        <CarryScanner />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 14, alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <DeltaNeutral />
