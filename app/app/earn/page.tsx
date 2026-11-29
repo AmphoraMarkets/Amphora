@@ -2,6 +2,7 @@
 import HedgeExecutor from "@/components/app/HedgeExecutor";
 import StakeKhype from "@/components/app/StakeKhype";
 import LeverageLoop from "@/components/app/LeverageLoop";
+import LendPanel from "@/components/app/LendPanel";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRates } from "@/components/app/hooks";
@@ -96,9 +97,10 @@ function Pools() {
         <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
         <span className="pill" style={{ position: "relative", alignSelf: "flex-start", background: "rgba(255,255,255,0.12)", color: "#fff" }}>Guarded launch</span>
         <div className="serif" style={{ position: "relative", fontSize: 32, lineHeight: 1.05 }}>Amphora pools on <em style={{ color: "var(--foam)" }}>Elysium</em></div>
-        <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>USDC and HYPE pools with depth-aware limits. They open after an independent security review, with small deposit caps that rise over time. Until then, here are the best live supply rates across the stack.</p>
+        <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>USDC and HYPE pools with depth-aware limits. They open after an independent security review, with small deposit caps that rise over time. Until then, lend straight to the best open rate across the stack below.</p>
       </div>
-      <div className="label">Best supply rates now</div>
+      <LendPanel />
+      <div className="label" style={{ marginTop: 8 }}>All supply rates over $500k</div>
       {isLoading && <Skeleton h={160} />}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 10 }}>
         {(data?.supply ?? []).map((s) => (

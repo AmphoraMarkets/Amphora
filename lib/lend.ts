@@ -1,0 +1,50 @@
+import type { Address } from "viem";
+import { AAVE_MARKETS, dataProviderAbi } from "./aave";
+import { LENDERS, loadLenderData } from "./rates";
+import { evm } from "./onchain";
+
+/** Assets a user can supply through Amphora, with their DefiLlama symbol and HyperEVM token. */
+export const LEND_ASSETS = {
+  USDC: { llama: "USDC", address: "0xb88339CB7199b77E23DB6E890353E22632Ba630f" as Address, decimals: 6, native: false },
+  USDT0: { llama: "USD₮0", address: "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb" as Address, decimals: 6, native: false },
+  HYPE: { llama: "WHYPE", address: "0x5555555555555555555555555555555555555555" as Address, decimals: 18, native: true },
+  kHYPE: { llama: "KHYPE", address: "0xfD739d4e423301CE9385c1fb8850539D657C296D" as Address, decimals: 18, native: false },
+  BTC: { llama: "UBTC", address: "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463" as Address, decimals: 8, native: false },
+  ETH: { llama: "UETH", address: "0xBe6727B535545C67d5cAa73dEa54865B92CF7907" as Address, decimals: 18, native: false }
+} as const;
+export type LendAsset = keyof typeof LEND_ASSETS;
+export type LendOffer = { lenderId: string; name: string; apy: number; tvlUsd: number; open: boolean; reason?: string };
+
+const statusMemo = new Map<string, { at: number; open: boolean; reason?: string }>();
+async function reserveOpen(lenderId: string, asset: Address) {
+  const k = `${lenderId}:${asset}`;
+  const hit = statusMemo.get(k);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit;
+  const m = AAVE_MARKETS[lenderId];
+  let v: { at: number; open: boolean; reason?: string };
+  try {
+    const [cfg, paused] = await Promise.all([
+      evm.readContract({ address: m.dataProvider, abi: dataProviderAbi, functionName: "getReserveConfigurationData", args: [asset] }),
+      evm.readContract({ address: m.dataProvider, abi: dataProviderAbi, functionName: "getPaused", args: [asset] }).catch(() => false)
+    ]);
+    const reason = !cfg[8] ? "inactive" : paused ? "paused" : cfg[9] ? "frozen" : undefined;
+    v = { at: Date.now(), open: !reason, reason };
+  } catch { v = { at: Date.now(), open: false, reason: "not listed" }; }
+  statusMemo.set(k, v);
+  return v;
+}
+
+/** Supply offers for one asset across Aave-style lenders, best APY first, frozen markets last. */
+export async function lendOffers(asset: LendAsset): Promise<LendOffer[]> {
+  const a = LEND_ASSETS[asset];
+  const rows = await loadLenderData();
+  const out: LendOffer[] = [];
+  for (const [project, lender] of Object.entries(LENDERS)) {
+    if (!(lender.id in AAVE_MARKETS)) continue;
+    const r = rows.filter((x) => x.project === project && x.symbol === a.llama).sort((x, y) => y.tvlUsd - x.tvlUsd)[0];
+    if (!r || r.apyBase == null) continue;
+    const st = await reserveOpen(lender.id, a.address);
+    out.push({ lenderId: lender.id, name: lender.name, apy: r.apyBase, tvlUsd: r.tvlUsd, open: st.open, reason: st.reason });
+  }
+  return out.sort((x, y) => Number(y.open) - Number(x.open) || y.apy - x.apy);
+}
