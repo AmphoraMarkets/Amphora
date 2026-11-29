@@ -3,6 +3,15 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 15, date: "2026-11-30", title: "Soft liquidation, carry scanner and a demo", tag: "New",
+    items: [
+      "Morpho soft liquidation: opt in per loan so liquidators repay a small slice early, instead of a full liquidation later.",
+      "Carry scanner in Earn: borrow a stablecoin on one lender and lend it on another when the spread is positive, sized with a safe LTV.",
+      "Try the app without a wallet: a demo portfolio on live prices and rates.",
+      "Faster app pages and browser tests for the main flows on every change."
+    ]
+  },
+  {
     id: 14, date: "2026-11-30", title: "One signature, a help center and a status page", tag: "New",
     items: [
       "Batched transactions: on wallets that support EIP-5792, approve + supply, swaps, repays and the Morpho one-transaction tools are simulated together and signed in one prompt.",

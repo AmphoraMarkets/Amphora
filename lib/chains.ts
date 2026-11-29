@@ -13,7 +13,8 @@ export const hyperEvm = defineChain({
   id: 999,
   name: "HyperEVM",
   nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
-  rpcUrls: { default: { http: ["https://rpc.hyperliquid.xyz/evm"] } },
+  // NEXT_PUBLIC_HYPEREVM_RPC points every default client at another node (end-to-end tests use a local fork).
+  rpcUrls: { default: { http: [process.env.NEXT_PUBLIC_HYPEREVM_RPC || "https://rpc.hyperliquid.xyz/evm"] } },
   blockExplorers: { default: { name: "HyperEVMScan", url: "https://hyperevmscan.io" } },
   contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11", blockCreated: 13051 } }
 });

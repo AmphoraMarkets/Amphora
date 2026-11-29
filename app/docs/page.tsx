@@ -50,7 +50,7 @@ export default function Docs() {
           {TOC.map(([id, l]) => <a key={id} href={`#${id}`} style={{ color: "var(--ink-2)", textDecoration: "none", fontSize: 15, padding: "6px 0" }}>{l}</a>)}
         </nav>
 
-        <article style={{ flex: "1 1 560px", minWidth: 0, maxWidth: 720 }}>
+        <main style={{ flex: "1 1 560px", minWidth: 0, maxWidth: 720 }}><article>
           <div className="label">Documentation</div>
           <h1 className="serif" style={{ margin: "6px 0 16px", fontSize: "clamp(48px, 7vw, 84px)", lineHeight: 0.95 }}>How Amphora <em className="grad">reads</em> the market.</h1>
           <P>Amphora is a credit and yield hub on Elysium, the Hyperliquid L2 built by Kinetiq. It compares every lender in the Hyperliquid stack, sets borrowing limits from real order-book depth, and runs yield strategies from your own wallet.</P>
@@ -180,7 +180,7 @@ Chain ID  99901
 RPC       https://rpc.elysium.kinetiq.xyz
 Explorer  https://elysium.kinetiq.xyz/explorer
 Gas       HYPE`}</Code>
-        </article>
+        </article></main>
       </div>
     </div>
   );

@@ -3,8 +3,7 @@ import dynamic from "next/dynamic";
 const FelixOpen = dynamic(() => import("@/components/app/FelixOpen"), { ssr: false });
 const DirectBorrow = dynamic(() => import("@/components/app/DirectBorrow"), { ssr: false });
 const MorphoBorrow = dynamic(() => import("@/components/app/MorphoBorrow"), { ssr: false });
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { useRates, useRisk } from "@/components/app/hooks";
 import { PageTitle, Skeleton, Stat } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
@@ -37,11 +36,15 @@ function Select<T extends string>({ id, label, value, options, onChange }: { id:
 }
 
 function BorrowInner() {
-  const sp = useSearchParams();
-  const init = (sp.get("collateral") ?? "HYPE") as (typeof COLL)[number];
-  const [collateral, setCollateral] = useState<(typeof COLL)[number]>(COLL.includes(init) ? init : "HYPE");
-  const initB = (sp.get("borrow") ?? "USDC") as (typeof BOR)[number];
-  const [borrow, setBorrow] = useState<(typeof BOR)[number]>(BOR.includes(initB) ? initB : "USDC");
+  // Query params are read after mount (not useSearchParams), so the page renders on the server without a Suspense bailout.
+  const [collateral, setCollateral] = useState<(typeof COLL)[number]>("HYPE");
+  const [borrow, setBorrow] = useState<(typeof BOR)[number]>("USDC");
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const c = q.get("collateral") as (typeof COLL)[number] | null, b = q.get("borrow") as (typeof BOR)[number] | null;
+    if (c && COLL.includes(c)) setCollateral(c);
+    if (b && BOR.includes(b)) setBorrow(b);
+  }, []);
   const [amount, setAmount] = useState("100");
   const [ltv, setLtv] = useState(35);
   const risk = useRisk();
@@ -175,5 +178,5 @@ function BorrowInner() {
 }
 
 export default function Borrow() {
-  return <Suspense fallback={<Skeleton h={400} />}><BorrowInner /></Suspense>;
+  return <BorrowInner />;
 }

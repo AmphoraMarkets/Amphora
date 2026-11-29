@@ -12,3 +12,5 @@ contracts/lib
 .sim.mjs
 sdk/dist
 sdk/node_modules
+test-results/
+playwright-report/

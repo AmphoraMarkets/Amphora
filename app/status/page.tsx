@@ -24,7 +24,7 @@ export default async function Status() {
   const groups = ["Chains", "Data", "Routing", "Jobs"] as Check["group"][];
   const card: React.CSSProperties = { padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 };
   return (
-    <div style={{ maxWidth: 820, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
+    <main style={{ maxWidth: 820, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
       <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="st" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Live · checked every minute</div>
@@ -56,6 +56,6 @@ export default async function Status() {
           inc.history.slice(0, 15).map((i) => <div key={`${i.id}-${i.from}`} className="num" style={{ fontSize: 13 }}><b>{i.name}</b> · {when(i.from)} · {mins(i.from, i.to!)} · {i.detail}</div>)}
       </div>
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Machine-readable: <a href="/api/status">/api/status</a> · <Link href="/app">Open the app</Link> · <Link href="/help">Help</Link></p>
-    </div>
+    </main>
   );
 }

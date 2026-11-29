@@ -79,7 +79,7 @@ export default function Help() {
           <Link href="/app" className="btn btn-dark" style={{ minHeight: 46, padding: "0 20px" }}>Launch app <Icon name="arrow" size={16} /></Link>
         </div>
       </header>
-      <article style={{ maxWidth: 760, margin: "0 auto", padding: "40px 20px 100px" }}>
+      <main><article style={{ maxWidth: 760, margin: "0 auto", padding: "40px 20px 100px" }}>
         <div className="label">Help center</div>
         <h1 className="serif" style={{ margin: "6px 0 14px", fontSize: "clamp(44px, 7vw, 76px)", lineHeight: 0.98 }}>How to use Amphora.</h1>
         <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: "var(--ink-2)" }}>Short guides, the words you will see in the app, and what to do when a transaction fails. Everything runs from your own wallet; Amphora never holds funds.</p>
@@ -105,7 +105,7 @@ export default function Help() {
         <Faq items={ERRORS} />
 
         <p style={{ margin: "40px 0 0", fontSize: 14, color: "var(--muted)" }}><Link href="/docs">Docs</Link> · <Link href="/changelog">What&apos;s new</Link> · <Link href="/status">Status</Link> · <Link href="/security">Security</Link> · <a href="https://github.com/AmphoraMarkets/Amphora/issues">Report a problem</a></p>
-      </article>
+      </article></main>
     </div>
   );
 }

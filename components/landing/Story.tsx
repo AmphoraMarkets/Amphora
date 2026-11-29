@@ -65,7 +65,7 @@ export default function Story({ chapters }: { chapters: Chapter[] }) {
               display: "flex", flexDirection: "column", gap: 10, color: "var(--ink)", minHeight: 44,
               transition: "background .35s, box-shadow .35s, opacity .35s",
               background: active === i ? "rgba(255,255,255,0.92)" : "transparent",
-              opacity: active === i ? 1 : 0.45,
+              opacity: active === i ? 1 : 0.72,
               boxShadow: active === i ? "0 14px 36px rgba(20,33,61,0.08), inset 0 0 0 1px #fff" : "none"
             }}
           >

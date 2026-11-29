@@ -37,7 +37,7 @@ export default async function Numbers() {
   const features = Object.entries(tx).sort((a, b) => b[1] - a[1]);
 
   return (
-    <div style={{ maxWidth: 980, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
+    <main style={{ maxWidth: 980, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
       <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="nm" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Public · updated every 10 minutes</div>
@@ -81,6 +81,6 @@ export default async function Numbers() {
         </div>
       )}
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Amphora is non-custodial: these are actions users signed from their own wallets. <Link href="/app">Open the app</Link> · <Link href="/security">Security</Link></p>
-    </div>
+    </main>
   );
 }

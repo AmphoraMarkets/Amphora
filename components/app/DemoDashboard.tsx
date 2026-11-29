@@ -24,7 +24,13 @@ export default function DemoDashboard({ onExit }: { onExit: () => void }) {
   const rates = useRates("HYPE", "USDC");
   const mids = Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid])) as Record<string, number>;
   const hype = mids.HYPE ?? 0, btc = mids.BTC ?? 0;
-  if (!hype || !btc || !rates.data) return <div className="shim" style={{ height: 420, borderRadius: 22 }} />;
+  const head = (
+    <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", background: "var(--warn-bg)", color: "var(--warn-fg)" }}>
+        <span style={{ fontSize: 14, lineHeight: 1.5 }}><b>Demo portfolio.</b> Made up positions, live prices and rates. Nothing here is a real wallet.</span>
+        <span style={{ display: "flex", gap: 8, alignItems: "center" }}><WalletButton /><button onClick={onExit} className="btn btn-ghost" style={{ minHeight: 40, padding: "0 14px", fontSize: 13 }}>Exit demo</button></span>
+      </div>
+  );
+  if (!hype || !btc || !rates.data) return <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>{head}<div className="shim" style={{ height: 420, borderRadius: 22 }} /></div>;
 
   // Sample book: a HYPE loan on HyperLend, a BTC loan on HypurrFi, a HYPE perp short as a partial hedge, a USDC vault deposit.
   const hl = { qty: 400, debt: Math.round(400 * hype * 0.34) }, hf = { qty: 0.25, debt: Math.round(0.25 * btc * 0.45) };
@@ -49,11 +55,7 @@ export default function DemoDashboard({ onExit }: { onExit: () => void }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", background: "var(--warn-bg)", color: "var(--warn-fg)" }}>
-        <span style={{ fontSize: 14, lineHeight: 1.5 }}><b>Demo portfolio.</b> Made up positions, live prices and rates. Nothing here is a real wallet.</span>
-        <span style={{ display: "flex", gap: 8, alignItems: "center" }}><WalletButton /><button onClick={onExit} className="btn btn-ghost" style={{ minHeight: 40, padding: "0 14px", fontSize: 13 }}>Exit demo</button></span>
-      </div>
-
+      {head}
       <div style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", borderRadius: 28, padding: 22, display: "flex", justifyContent: "space-between", gap: 12 }}>
         <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
         <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 12 }}>

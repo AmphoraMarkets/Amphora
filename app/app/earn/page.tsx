@@ -9,6 +9,7 @@ const MorphoLeverage = dynamic(() => import("@/components/app/MorphoLeverage"), 
 const LeverageLoop = dynamic(() => import("@/components/app/LeverageLoop"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const HedgeExecutor = dynamic(() => import("@/components/app/HedgeExecutor"), { ssr: false, loading: () => <div className="shim" style={{ height: 120, borderRadius: 16 }} /> });
 import { useEffect, useState } from "react";
+import LazyMount from "@/components/app/LazyMount";
 import { useQuery } from "@tanstack/react-query";
 import { useRates } from "@/components/app/hooks";
 import { PageTitle, Skeleton, Stat } from "@/components/app/ui";
@@ -105,7 +106,7 @@ function Pools() {
         <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>USDC and HYPE pools with depth-aware limits. They open after an independent security review, with small deposit caps that rise over time. Until then, lend straight to the best open rate across the stack below.</p>
       </div>
       <LendPanel />
-      <FixedYield />
+      <LazyMount h={200}><FixedYield /></LazyMount>
       <div className="label" style={{ marginTop: 8 }}>All supply rates over $500k</div>
       {isLoading && <Skeleton h={160} />}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 10 }}>
@@ -131,8 +132,14 @@ export default function Earn() {
       <Seg value={tab} onChange={setTab} />
       {tab === "strats" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="card" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
+          <div className="serif" style={{ position: "relative", fontSize: "clamp(28px, 4vw, 36px)", lineHeight: 1.05 }}>Pick a strategy, see the <em style={{ color: "var(--foam)" }}>numbers</em> first.</div>
+          <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>Compare holding, staking, lending, fixed yield, loops and hedges on live rates, then run the one you like from your wallet. Nothing leaves your custody.</p>
+        </div>
         <StrategyCalculator />
-        <CarryScanner />
+        <LazyMount h={220}><CarryScanner /></LazyMount>
+        <LazyMount h={420}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 14, alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <DeltaNeutral />
@@ -145,6 +152,7 @@ export default function Earn() {
             <Soon title="Principal protected" body="Supply USDC to an Amphora pool. Only the interest buys upside exposure, so the deposit stays intact." />
           </div>
         </div>
+        </LazyMount>
         </div>
       ) : <Pools />}
     </div>

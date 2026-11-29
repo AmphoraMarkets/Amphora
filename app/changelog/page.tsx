@@ -23,7 +23,7 @@ export default function Changelog() {
           <Link href="/app" className="btn btn-dark" style={{ minHeight: 46, padding: "0 20px" }}>Launch app <Icon name="arrow" size={16} /></Link>
         </div>
       </header>
-      <article style={{ maxWidth: 720, margin: "0 auto", padding: "40px 20px 100px" }}>
+      <main><article style={{ maxWidth: 720, margin: "0 auto", padding: "40px 20px 100px" }}>
         <div className="label">Changelog · <a href="/changelog/rss.xml">RSS</a></div>
         <h1 className="serif" style={{ margin: "6px 0 28px", fontSize: "clamp(44px, 7vw, 76px)", lineHeight: 0.98 }}>What&apos;s new.</h1>
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 14 }}>
@@ -40,7 +40,7 @@ export default function Changelog() {
             </li>
           ))}
         </ol>
-      </article>
+      </article></main>
     </div>
   );
 }
