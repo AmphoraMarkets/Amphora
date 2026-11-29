@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 import { Mark, Wordmark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
@@ -86,7 +87,7 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
 
           <H id="api" n="03">Risk API</H>
           <P>The same data is open to any builder. No key needed. Responses are cached for about 10 seconds and allow cross-origin requests.</P>
-          <Code>{`GET https://amphora.markets/api/risk
+          <Code>{`GET ${SITE}/api/risk
 
 {
   "method": { "source": "HyperCore L2 order book (bids)", "depthBand": "-2% from mid", ... },
@@ -107,6 +108,11 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
   "updatedAt": 1795933926220
 }`}</Code>
           <P>Other public endpoints: <span className="num">/api/rates?collateral=HYPE&amp;borrow=USDC</span> for live lender quotes, <span className="num">/api/funding?coin=HYPE</span> for current and 7-day funding, and <span className="num">/api/book/HYPE</span> for raw books.</P>
+
+          <P>One asset: <span className="num">GET /api/risk/HYPE</span> returns <span className="num">{"{ asset, updatedAt }"}</span>.</P>
+          <P>Want it on your site without code? The <Link href="/widget" style={{ color: "var(--aqua-deep)" }}>safe-LTV widget</Link> is one line:</P>
+          <Code>{`<div data-amphora-coin="HYPE" data-theme="light"></div>
+<script async src="${SITE}/widget.js"></script>`}</Code>
 
           <H id="borrow" n="04">Borrow routing</H>
           <P>Choose collateral (HYPE, kHYPE, BTC, ETH) and the asset to borrow (USDC, USDT0, feUSD). Amphora ranks live offers by borrow APY and shows each lender&apos;s own maximum LTV next to Amphora&apos;s safe limit. Routed loans settle on the lender&apos;s contracts; Amphora never takes custody of collateral on these routes.</P>
