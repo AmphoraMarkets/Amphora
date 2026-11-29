@@ -103,14 +103,14 @@ export default function DirectBorrow({ lenderId, collateral, borrow, collateralA
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={`Borrow on ${m.name}`} onClick={(e) => { if (e.target === e.currentTarget && !running) onClose(); }}
       style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(11,20,38,0.45)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-      <div className="card rise" style={{ background: "#fff", width: "100%", maxWidth: 480, marginBottom: "max(12px, env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 14, maxHeight: "88vh", overflowY: "auto" }}>
+      <div className="card rise" style={{ background: "var(--surface)", width: "100%", maxWidth: 480, marginBottom: "max(12px, env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 14, maxHeight: "88vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontSize: 18, fontWeight: 600 }}>Borrow on {m.name}</div>
-          <button onClick={onClose} disabled={running} aria-label="Close" style={{ width: 44, height: 44, border: 0, borderRadius: 999, background: "#F4F7F6", cursor: "pointer", fontSize: 20 }}>×</button>
+          <button onClick={onClose} disabled={running} aria-label="Close" style={{ width: 44, height: 44, border: 0, borderRadius: 999, background: "var(--surface-2)", cursor: "pointer", fontSize: 20 }}>×</button>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You supply</div><div className="num" style={{ fontWeight: 600 }}>{collateralAmount} {collateral}</div></div>
-          <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You receive</div><div className="num" style={{ fontWeight: 600 }}>{(Math.floor(borrowAmount * 100) / 100).toLocaleString()} {bor.symbol}</div></div>
+          <div style={{ background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You supply</div><div className="num" style={{ fontWeight: 600 }}>{collateralAmount} {collateral}</div></div>
+          <div style={{ background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You receive</div><div className="num" style={{ fontWeight: 600 }}>{(Math.floor(borrowAmount * 100) / 100).toLocaleString()} {bor.symbol}</div></div>
         </div>
 
         {steps.length > 0 && (
@@ -124,8 +124,8 @@ export default function DirectBorrow({ lenderId, collateral, borrow, collateralA
             ))}
           </ol>
         )}
-        {error && <div style={{ background: "#FDE7E2", color: "#7A2412", borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>{error}</div>}
-        {done && <div style={{ background: "#DDF5EF", color: "#0F6E5E", borderRadius: 14, padding: "10px 12px", fontSize: 14, lineHeight: 1.5 }}>Done. {bor.symbol} is in your wallet on HyperEVM, and your position lives on {m.name}. Track its health on the Dashboard.</div>}
+        {error && <div style={{ background: "var(--err-bg)", color: "var(--err-fg)", borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>{error}</div>}
+        {done && <div style={{ background: "var(--ok-bg)", color: "var(--ok-fg)", borderRadius: 14, padding: "10px 12px", fontSize: 14, lineHeight: 1.5 }}>Done. {bor.symbol} is in your wallet on HyperEVM, and your position lives on {m.name}. Track its health on the Dashboard.</div>}
 
         {!isConnected ? (
           <div style={{ display: "flex", justifyContent: "center" }}><WalletButton /></div>

@@ -28,8 +28,8 @@ export default function RateHistory({ borrow, live }: { borrow: string; live: { 
         <div className="label">Borrow {borrow} · rate history</div>
         <span style={{ fontSize: 12, color: "var(--muted)" }}>{building ? `${days < 1 ? "<1" : Math.floor(days)} of 30 days` : "30 days"}</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" aria-label={`Borrow ${borrow} APY by lender`} style={{ background: "#F7FAF9", borderRadius: 12 }}>
-        {[0.25, 0.5, 0.75].map((f) => <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="#E4ECEA" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" role="img" aria-label={`Borrow ${borrow} APY by lender`} style={{ background: "var(--surface-3)", borderRadius: 12 }}>
+        {[0.25, 0.5, 0.75].map((f) => <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
         {series.map((s) => s.points.length > 1 ? (
           <path key={s.id} d={s.points.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" ")} fill="none" stroke={COLORS[s.id] ?? "#14213D"} strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
         ) : s.points[0] ? <circle key={s.id} cx={x(s.points[0][0])} cy={y(s.points[0][1])} r="3" fill={COLORS[s.id] ?? "#14213D"} /> : null)}

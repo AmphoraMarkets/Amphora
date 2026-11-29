@@ -6,7 +6,7 @@ import { pct, usd } from "@/lib/format";
 import { Logo } from "../Logo";
 import { Icon } from "../Icon";
 
-const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "#FDE7E2", "#9B2C16", "#E0704F"] : hf < 1.4 ? ["Careful", "#FFF1D6", "#7A4E00", "#F2B544"] : ["Safe", "#DDF5EF", "#0F6E5E", "#22B39A"]);
+const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "var(--err-bg)", "var(--err-fg)", "#E0704F"] : hf < 1.4 ? ["Careful", "var(--warn-bg)", "var(--warn-fg)", "#F2B544"] : ["Safe", "var(--ok-bg)", "var(--ok-fg)", "#22B39A"]);
 
 /** Felix troves: fixed-rate feUSD loans with their own liquidation price. */
 export default function FelixTroves({ troves, onChange }: { troves: FelixTrove[]; onChange?: () => void }) {
@@ -38,7 +38,7 @@ export default function FelixTroves({ troves, onChange }: { troves: FelixTrove[]
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
               {[["Collateral", `${t.coll.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${t.branch}`], ["Debt", `${usd(t.debt, true).replace("$", "")} feUSD`], ["Value", usd(t.collUsd, true)]].map(([l, v]) => (
-                <div key={l} style={{ background: "#F4F7F6", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 13, fontWeight: 600 }}>{v}</div></div>
+                <div key={l} style={{ background: "var(--surface-2)", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 13, fontWeight: 600 }}>{v}</div></div>
               ))}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>

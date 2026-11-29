@@ -25,7 +25,7 @@ function useTokenBalance(t: SwapToken, user?: Address, refresh?: unknown) {
 
 function TokenSelect({ value, onChange, exclude }: { value: SwapToken; onChange: (t: SwapToken) => void; exclude: SwapToken }) {
   return (
-    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#fff", borderRadius: 999, padding: "6px 10px 6px 6px", boxShadow: "inset 0 0 0 1px #DDE5E3", position: "relative" }}>
+    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "var(--surface)", borderRadius: 999, padding: "6px 10px 6px 6px", boxShadow: "inset 0 0 0 1px var(--line-2)", position: "relative" }}>
       <Logo name={value.logo} size={24} />
       <select value={value.symbol} onChange={(e) => onChange(bySym(e.target.value)!)} aria-label="Token" style={{ appearance: "none", border: 0, background: "transparent", fontWeight: 600, fontSize: 15, paddingRight: 14, cursor: "pointer", color: "var(--ink)" }}>
         {SWAP_TOKENS.filter((t) => t.symbol !== exclude.symbol).map((t) => <option key={t.symbol} value={t.symbol}>{t.symbol}</option>)}
@@ -90,18 +90,18 @@ export default function SwapPanel({ from: f0, to: t0 }: { from?: string | null; 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ fontSize: 17, fontWeight: 600 }}>Swap on HyperEVM</div>
         <div role="radiogroup" aria-label="Slippage" style={{ display: "flex", gap: 4 }}>
-          {[30, 50, 100].map((b) => <button key={b} role="radio" aria-checked={slip === b} onClick={() => setSlip(b)} style={{ minHeight: 32, padding: "0 10px", borderRadius: 999, border: 0, fontSize: 12, fontWeight: 600, cursor: "pointer", background: slip === b ? "var(--navy)" : "#F4F7F6", color: slip === b ? "#fff" : "var(--ink-2)" }}>{b / 100}%</button>)}
+          {[30, 50, 100].map((b) => <button key={b} role="radio" aria-checked={slip === b} onClick={() => setSlip(b)} style={{ minHeight: 32, padding: "0 10px", borderRadius: 999, border: 0, fontSize: 12, fontWeight: 600, cursor: "pointer", background: slip === b ? "var(--navy)" : "var(--surface-2)", color: slip === b ? "var(--on-navy)" : "var(--ink-2)" }}>{b / 100}%</button>)}
         </div>
       </div>
-      <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px" }}>
+      <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}><span>You pay</span><button onClick={() => setAmount(String(Math.max(0, from.address === NATIVE ? bal - 0.02 : bal)))} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontSize: 12, cursor: "pointer", minHeight: 28 }}>{mounted && isConnected ? `Balance ${fmt(bal)}` : ""}</button></div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <input inputMode="decimal" placeholder="0" aria-label="Amount to pay" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
           <TokenSelect value={from} onChange={setFrom} exclude={to} />
         </div>
       </div>
-      <button onClick={() => { setFrom(to); setTo(from); setAmount(""); }} aria-label="Switch tokens" style={{ alignSelf: "center", width: 40, height: 40, margin: "-18px 0", zIndex: 1, borderRadius: 999, border: "3px solid #fff", background: "var(--navy)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="swap" size={16} /></button>
-      <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px" }}>
+      <button onClick={() => { setFrom(to); setTo(from); setAmount(""); }} aria-label="Switch tokens" style={{ alignSelf: "center", width: 40, height: 40, margin: "-18px 0", zIndex: 1, borderRadius: 999, border: "3px solid #fff", background: "#14213D", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="swap" size={16} /></button>
+      <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px" }}>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>You receive</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div className="num" style={{ flexGrow: 1, fontSize: 26, fontWeight: 600, minHeight: 44, display: "flex", alignItems: "center", color: quote.isFetching ? "var(--muted)" : "var(--ink)" }}>{out ? fmt(out) : "0"}</div>
@@ -112,7 +112,7 @@ export default function SwapPanel({ from: f0, to: t0 }: { from?: string | null; 
         <div className="num" style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12, color: "var(--ink-2)" }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}><span>Rate</span><span>1 {from.symbol} = {fmt(out / qty)} {to.symbol}</span></div>
           <div style={{ display: "flex", justifyContent: "space-between" }}><span>Value</span><span>{usd(inUsd)} → {usd(outUsd)}</span></div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}><span>Price impact</span><span style={{ color: impact > 0.01 ? "#9B2C16" : undefined }}>{(impact * 100).toFixed(2)}%</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between" }}><span>Price impact</span><span style={{ color: impact > 0.01 ? "var(--err-fg)" : undefined }}>{(impact * 100).toFixed(2)}%</span></div>
           <div style={{ display: "flex", justifyContent: "space-between" }}><span>Min. received</span><span>{fmt(out * (1 - slip / 10_000))} {to.symbol}</span></div>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span>Route</span><span style={{ textAlign: "right" }}>{dexes.slice(0, 3).join(", ")}{dexes.length > 3 ? ` +${dexes.length - 3}` : ""}</span></div>
         </div>

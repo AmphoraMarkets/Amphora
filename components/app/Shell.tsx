@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Mark, Wordmark } from "../Mark";
 import { Icon } from "../Icon";
 import WalletButton from "./WalletButton";
+import ThemeToggle from "./ThemeToggle";
 
 const TABS = [
   { href: "/app", label: "Dashboard", icon: "home" },
@@ -28,19 +29,19 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <nav className="hide-sm" aria-label="App" style={{ display: "flex", gap: 4 }}>
             {TABS.map((t) => (
               <Link key={t.href} href={t.href} aria-current={active(t.href) ? "page" : undefined}
-                style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0 16px", borderRadius: 999, textDecoration: "none", fontSize: 15, fontWeight: 600, color: active(t.href) ? "#fff" : "var(--ink-2)", background: active(t.href) ? "var(--navy)" : "transparent" }}>
+                style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0 16px", borderRadius: 999, textDecoration: "none", fontSize: 15, fontWeight: 600, color: active(t.href) ? "var(--on-navy)" : "var(--ink-2)", background: active(t.href) ? "var(--navy)" : "transparent" }}>
                 {t.label}
               </Link>
             ))}
           </nav>
-          <WalletButton />
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}><ThemeToggle /><WalletButton /></div>
         </div>
       </header>
       <main style={{ position: "relative", maxWidth: 1080, margin: "0 auto", padding: "28px 20px 130px" }}>{children}</main>
       <nav className="show-sm glass" aria-label="App" style={{ position: "fixed", left: 14, right: 14, bottom: 16, zIndex: 20, display: "flex", gap: 2, padding: 6, borderRadius: 24 }}>
         {TABS.map((t) => (
           <Link key={t.href} href={t.href} aria-current={active(t.href) ? "page" : undefined}
-            style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, padding: "7px 0", minHeight: 52, borderRadius: 18, textDecoration: "none", fontSize: 11, fontWeight: 600, color: active(t.href) ? "#fff" : "var(--ink-2)", background: active(t.href) ? "var(--navy)" : "transparent" }}>
+            style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, padding: "7px 0", minHeight: 52, borderRadius: 18, textDecoration: "none", fontSize: 11, fontWeight: 600, color: active(t.href) ? "var(--on-navy)" : "var(--ink-2)", background: active(t.href) ? "var(--navy)" : "transparent" }}>
             <Icon name={t.icon} size={21} />{t.label}
           </Link>
         ))}

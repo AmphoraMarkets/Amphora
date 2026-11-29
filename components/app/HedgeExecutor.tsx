@@ -132,12 +132,12 @@ export default function HedgeExecutor({ sizeUsd }: { sizeUsd: number }) {
     } catch (e) { fail(e); } finally { setBusy(null); }
   }
 
-  const row = (l: string, v: string, warn?: boolean) => <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: warn ? "#9B2C16" : "var(--ink-2)" }}><span style={{ fontFamily: "var(--font-sans)" }}>{l}</span><span>{v}</span></div>;
+  const row = (l: string, v: string, warn?: boolean) => <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: warn ? "var(--err-fg)" : "var(--ink-2)" }}><span style={{ fontFamily: "var(--font-sans)" }}>{l}</span><span>{v}</span></div>;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       {state.isLoading || !s ? <div className="shim" style={{ height: 50, borderRadius: 14 }} /> : (
-        <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 4 }}>
+        <div style={{ background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 4 }}>
           {row("Spot USDC on Hyperliquid", `${usd(s.spotUsdc)} / ${usd(leg)} needed`, needSpot > 0.5)}
           {row("Perp margin free", `${usd(s.perpFree)} / ${usd(leg)} needed`, needPerp > 0.5)}
           {hedged > 0 && row("Hedge open now", `${hedged.toFixed(2)} HYPE spot + short`)}

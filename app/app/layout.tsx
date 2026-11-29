@@ -10,8 +10,11 @@ export const metadata: Metadata = {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
+    <>
+    <script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('amphora-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}" }} />
     <Providers>
       <Shell>{children}</Shell>
     </Providers>
+    </>
   );
 }

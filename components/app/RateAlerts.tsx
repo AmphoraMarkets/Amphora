@@ -70,8 +70,8 @@ export default function RateAlerts({ borrow, collateral, lenders }: { borrow: st
   }
 
   const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 14 };
-  const num: React.CSSProperties = { width: 72, minHeight: 40, borderRadius: 10, border: "1px solid #DDE5E3", padding: "0 8px", fontSize: 14, fontFamily: "var(--font-mono)" };
-  const sel: React.CSSProperties = { minHeight: 40, borderRadius: 10, border: "1px solid #DDE5E3", padding: "0 8px", fontSize: 14, background: "#fff" };
+  const num: React.CSSProperties = { width: 72, minHeight: 40, borderRadius: 10, border: "1px solid var(--line-2)", padding: "0 8px", fontSize: 14, fontFamily: "var(--font-mono)" };
+  const sel: React.CSSProperties = { minHeight: 40, borderRadius: 10, border: "1px solid var(--line-2)", padding: "0 8px", fontSize: 14, background: "var(--surface)" };
   const box = (on: boolean, set: (v: boolean) => void, label: string) => <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} aria-label={label} style={{ width: 20, height: 20 }} />;
   const mine = rules.filter((r) => r.id.endsWith(`${collateral}-${borrow}`));
 

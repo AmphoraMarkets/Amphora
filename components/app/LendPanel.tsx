@@ -47,8 +47,8 @@ function SupplySheet({ asset, offer, onClose }: { asset: LendAsset; offer: LendO
     <Sheet title={`Lend ${asset} on ${m.name}`} onClose={onClose} locked={tx.running}>
       {!tx.steps.length && (
         <>
-          <div style={{ display: "flex", justifyContent: "space-between", background: "#DDF5EF", borderRadius: 14, padding: "10px 12px" }}><span>Supply APY now</span><b className="num" style={{ color: "#0F6E5E" }}>{pct(offer.apy / 100, 2)}</b></div>
-          <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", background: "var(--ok-bg)", borderRadius: 14, padding: "10px 12px" }}><span>Supply APY now</span><b className="num" style={{ color: "var(--ok-fg)" }}>{pct(offer.apy / 100, 2)}</b></div>
+          <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
             <label htmlFor="lnd" style={{ position: "absolute", left: -9999 }}>Amount</label>
             <input id="lnd" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
             <button onClick={() => setAmount(Math.max(0, have - (a.native ? 0.05 : 0)).toFixed(Math.min(a.decimals, 6)))} className="btn btn-ghost" style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }}>Max</button>
@@ -84,7 +84,7 @@ export default function LendPanel() {
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div className="label">Lend from your wallet</div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        {ASSETS.map((a) => <button key={a} onClick={() => setAsset(a)} aria-pressed={asset === a} style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: asset === a ? "var(--navy)" : "#fff", color: asset === a ? "#fff" : "var(--ink)", boxShadow: asset === a ? "none" : "inset 0 0 0 1px #DDE5E3" }}>{a}</button>)}
+        {ASSETS.map((a) => <button key={a} onClick={() => setAsset(a)} aria-pressed={asset === a} style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: asset === a ? "var(--navy)" : "var(--surface)", color: asset === a ? "var(--on-navy)" : "var(--ink)", boxShadow: asset === a ? "none" : "inset 0 0 0 1px var(--line-2)" }}>{a}</button>)}
       </div>
       {q.isLoading && <div className="shim" style={{ height: 80, borderRadius: 18 }} />}
       {offers.map((o, i) => (

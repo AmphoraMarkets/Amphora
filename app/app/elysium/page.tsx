@@ -10,7 +10,7 @@ import { pct, usd } from "@/lib/format";
 const price = (n: number) => (n >= 1 ? usd(n) : n >= 0.01 ? `$${n.toFixed(4)}` : `$${n.toPrecision(3)}`);
 
 function TokenIcon({ t }: { t: ElysiumToken }) {
-  if (t.image) return <img src={t.image} alt="" width={34} height={34} style={{ borderRadius: "50%", flexShrink: 0, background: "#F4F7F6" }} loading="lazy" />;
+  if (t.image) return <img src={t.image} alt="" width={34} height={34} style={{ borderRadius: "50%", flexShrink: 0, background: "var(--surface-2)" }} loading="lazy" />;
   const hue = [...t.address].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
   return <span aria-hidden style={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: "#fff", background: `linear-gradient(135deg, hsl(${hue} 60% 45%), hsl(${(hue + 50) % 360} 60% 35%))` }}>{t.symbol.slice(0, 2)}</span>;
 }
@@ -37,7 +37,7 @@ export default function ElysiumPage() {
             <TokenIcon t={t} />
             <div style={{ flexGrow: 1, minWidth: 0 }}>
               <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.symbol}</div>
-              <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{price(t.priceUsd)} · <span style={{ color: t.change24h >= 0 ? "#0F6E5E" : "#B23A1F" }}>{t.change24h >= 0 ? "+" : ""}{pct(t.change24h, 1)}</span> · liq {usd(t.liquidityUsd, true)}</div>
+              <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{price(t.priceUsd)} · <span style={{ color: t.change24h >= 0 ? "var(--ok-fg)" : "var(--err-fg)" }}>{t.change24h >= 0 ? "+" : ""}{pct(t.change24h, 1)}</span> · liq {usd(t.liquidityUsd, true)}</div>
             </div>
             <div style={{ textAlign: "right", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
               <TierPill tier={t.tier} />

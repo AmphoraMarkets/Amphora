@@ -7,9 +7,9 @@ import { Icon } from "../Icon";
 
 type Level = "Safe" | "Careful" | "At risk";
 const tone: Record<Level, { bg: string; fg: string; bar: string }> = {
-  Safe: { bg: "#DDF5EF", fg: "#0F6E5E", bar: "#22B39A" },
-  Careful: { bg: "#FFF1D6", fg: "#7A4E00", bar: "#F2B544" },
-  "At risk": { bg: "#FDE7E2", fg: "#9B2C16", bar: "#E0704F" }
+  Safe: { bg: "var(--ok-bg)", fg: "var(--ok-fg)", bar: "#22B39A" },
+  Careful: { bg: "var(--warn-bg)", fg: "var(--warn-fg)", bar: "#F2B544" },
+  "At risk": { bg: "var(--err-bg)", fg: "var(--err-fg)", bar: "#E0704F" }
 };
 
 /**
@@ -74,7 +74,7 @@ export default function LiquidationWatch({ state, risk }: { state?: Clearinghous
             <span>Mark {usd(r.mark)} · liq {r.liq ? usd(r.liq) : "none"}</span>
             <span>{r.dist != null ? `${pct(r.dist)} away` : "no liquidation price"}</span>
           </div>
-          {r.tooBig && <div style={{ fontSize: 12, color: "#7A4E00" }}>Position ({usd(r.size, true)}) is large next to {usd(r.absorb ?? 0, true)} of depth within 2%. A forced exit could move the price.</div>}
+          {r.tooBig && <div style={{ fontSize: 12, color: "var(--warn-fg)" }}>Position ({usd(r.size, true)}) is large next to {usd(r.absorb ?? 0, true)} of depth within 2%. A forced exit could move the price.</div>}
         </div>
       ))}
     </div>

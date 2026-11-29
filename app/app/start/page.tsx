@@ -69,7 +69,7 @@ export default function Start() {
     <div style={{ maxWidth: 680, margin: "0 auto", display: "flex", flexDirection: "column", gap: 14 }}>
       <PageTitle eyebrow="New here?" title="Start here" sub="Four steps from zero to your first loan, stake or hedge. Each one ticks itself off when your wallet shows it's done." />
       <div aria-label={`${done} of 4 steps done`} style={{ display: "flex", gap: 6 }}>
-        {[0, 1, 2, 3].map((i) => <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: i < done ? "#22B39A" : "#E4ECEA", transition: "background .4s" }} />)}
+        {[0, 1, 2, 3].map((i) => <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: i < done ? "#22B39A" : "var(--line)", transition: "background .4s" }} />)}
       </div>
 
       <Step n={1} title="Connect a wallet" done={s1}>
@@ -111,8 +111,8 @@ export default function Start() {
             ["/app/earn", "Stake to kHYPE", stake.data?.apy != null ? `${pct(stake.data.apy / 100, 2)} staking APY` : "Kinetiq staking", "earn"],
             ["/app/earn", "Hedge HYPE funding", funding != null ? `${pct(funding, 1)} APR right now` : "delta-neutral", "layers"]
           ].map(([href, t, sub, ic]) => (
-            <Link key={t} href={href} className="card lift" style={{ padding: 14, textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", gap: 6, background: "#F7FAF9" }}>
-              <span style={{ width: 36, height: 36, borderRadius: 10, background: "var(--navy)", color: "var(--foam)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={ic} size={18} /></span>
+            <Link key={t} href={href} className="card lift" style={{ padding: 14, textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", gap: 6, background: "var(--surface-3)" }}>
+              <span style={{ width: 36, height: 36, borderRadius: 10, background: "#14213D", color: "var(--foam)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={ic} size={18} /></span>
               <span style={{ fontWeight: 600 }}>{t}</span>
               <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{sub}</span>
             </Link>

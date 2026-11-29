@@ -102,14 +102,14 @@ export default function ManageLoan({ position: p, mids, initial = "repay", onClo
     }
   }
 
-  const tab = (on: boolean): React.CSSProperties => ({ flex: 1, minHeight: 44, border: 0, borderRadius: 999, background: on ? "var(--navy)" : "transparent", color: on ? "#fff" : "var(--ink-2)", fontWeight: 600, fontSize: 14, cursor: "pointer" });
+  const tab = (on: boolean): React.CSSProperties => ({ flex: 1, minHeight: 44, border: 0, borderRadius: 999, background: on ? "var(--navy)" : "transparent", color: on ? "var(--on-navy)" : "var(--ink-2)", fontWeight: 600, fontSize: 14, cursor: "pointer" });
   const fmt = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: n >= 100 ? 2 : 6 });
 
   return (
     <Sheet title={`Manage on ${m.name}`} onClose={onClose} locked={tx.running}>
       {!tx.steps.length && (
         <>
-          <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, background: "#F4F7F6", borderRadius: 999 }}>
+          <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, background: "var(--surface-2)", borderRadius: 999 }}>
             {([["repay", "Repay"], ["add", "Add collateral"], ["withdraw", "Withdraw"]] as const).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={mode === k} onClick={() => { setMode(k); setAmount(""); setIsMax(false); }} style={tab(mode === k)} disabled={k === "repay" && !p.borrowed.length}>{l}</button>
             ))}
@@ -119,10 +119,10 @@ export default function ManageLoan({ position: p, mids, initial = "repay", onClo
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 {assets.map((a) => (
                   <button key={a.symbol} onClick={() => { setSym(a.symbol); setAmount(""); setIsMax(false); }} aria-pressed={a.symbol === sym}
-                    style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: a.symbol === sym ? "var(--navy)" : "#fff", color: a.symbol === sym ? "#fff" : "var(--ink)", boxShadow: a.symbol === sym ? "none" : "inset 0 0 0 1px #DDE5E3" }}>{a.symbol}</button>
+                    style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: a.symbol === sym ? "var(--navy)" : "var(--surface)", color: a.symbol === sym ? "var(--on-navy)" : "var(--ink)", boxShadow: a.symbol === sym ? "none" : "inset 0 0 0 1px var(--line-2)" }}>{a.symbol}</button>
                 ))}
               </div>
-              <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
                 <label htmlFor="mamt" style={{ position: "absolute", left: -9999 }}>Amount</label>
                 <input id="mamt" inputMode="decimal" placeholder="0" value={isMax ? fmt(qty) : amount} onChange={(e) => { setIsMax(false); setAmount(e.target.value.replace(/[^0-9.]/g, "")); }} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
                 <button onClick={() => setIsMax(true)} className="btn btn-ghost" style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }}>Max</button>
@@ -131,9 +131,9 @@ export default function ManageLoan({ position: p, mids, initial = "repay", onClo
                 <span>{mode === "repay" ? "Debt" : "Supplied"}: {fmt(asset?.held ?? 0)} {sym}</span>
                 {mode !== "withdraw" && <span>Wallet: {fmt(walletHas)} {sym}{walletHas < qty ? <> · <a href={`/app/swap?to=${sym === "USD₮0" ? "USDT0" : sym}`} style={{ color: "var(--aqua-deep)" }}>Swap for {sym}</a></> : null}</span>}
               </div>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#F4F7F6", borderRadius: 14, padding: "10px 12px", fontSize: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px", fontSize: 14 }}>
                 <span>Health factor</span>
-                <span className="num" style={{ fontWeight: 600 }}>{p.healthFactor == null ? "∞" : p.healthFactor.toFixed(2)} → <span style={{ color: hfAfter == null || hfAfter >= 1.5 ? "#0F6E5E" : hfAfter >= 1.15 ? "#7A4E00" : "#9B2C16" }}>{hfAfter == null ? "∞" : hfAfter.toFixed(2)}</span></span>
+                <span className="num" style={{ fontWeight: 600 }}>{p.healthFactor == null ? "∞" : p.healthFactor.toFixed(2)} → <span style={{ color: hfAfter == null || hfAfter >= 1.5 ? "var(--ok-fg)" : hfAfter >= 1.15 ? "var(--warn-fg)" : "var(--err-fg)" }}>{hfAfter == null ? "∞" : hfAfter.toFixed(2)}</span></span>
               </div>
             </>
           )}

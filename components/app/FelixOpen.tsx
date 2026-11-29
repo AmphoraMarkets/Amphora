@@ -56,8 +56,8 @@ export default function FelixOpen({ branch, collateralAmount, borrowAmount, sugg
       {!tx.steps.length && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You lock</div><div className="num" style={{ fontWeight: 600 }}>{collateralAmount} {branch}</div></div>
-            <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You receive</div><div className="num" style={{ fontWeight: 600 }}>{debt.toLocaleString()} feUSD</div></div>
+            <div style={{ background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You lock</div><div className="num" style={{ fontWeight: 600 }}>{collateralAmount} {branch}</div></div>
+            <div style={{ background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>You receive</div><div className="num" style={{ fontWeight: 600 }}>{debt.toLocaleString()} feUSD</div></div>
           </div>
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>

@@ -40,7 +40,7 @@ export default function ElysiumBridge() {
   }
 
   const side = (label: string, chainName: string, logo: string, bal: number) => (
-    <div style={{ flex: 1, background: "#F4F7F6", borderRadius: 16, padding: "10px 12px", minWidth: 0 }}>
+    <div style={{ flex: 1, background: "var(--surface-2)", borderRadius: 16, padding: "10px 12px", minWidth: 0 }}>
       <div style={{ fontSize: 12, color: "var(--muted)" }}>{label}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 6, fontWeight: 600, marginTop: 2 }}><Logo name={logo} size={20} />{chainName}</div>
       <div className="num" style={{ fontSize: 12, color: "var(--ink-2)", marginTop: 4 }}>{mounted && isConnected ? `${bal.toLocaleString(undefined, { maximumFractionDigits: 4 })} HYPE` : "—"}</div>
@@ -55,10 +55,10 @@ export default function ElysiumBridge() {
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         {side("From", from.name, toElysium ? "HyperEVM" : "Kinetiq", fromBal)}
-        <button onClick={() => { setToElysium(!toElysium); tx.reset(); }} aria-label="Switch direction" style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 999, border: 0, background: "var(--navy)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="swap" size={18} /></button>
+        <button onClick={() => { setToElysium(!toElysium); tx.reset(); }} aria-label="Switch direction" style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 999, border: 0, background: "#14213D", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="swap" size={18} /></button>
         {side("To", toElysium ? "Elysium" : "HyperEVM", toElysium ? "Kinetiq" : "HyperEVM", toBal)}
       </div>
-      <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
         <label htmlFor="bamt" style={{ position: "absolute", left: -9999 }}>Amount of HYPE</label>
         <input id="bamt" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
         <button onClick={() => setAmount(Math.max(0, fromBal - GAS_RESERVE).toFixed(4))} className="btn btn-ghost" style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }}>Max</button>

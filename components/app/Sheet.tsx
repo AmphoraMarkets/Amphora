@@ -12,10 +12,10 @@ export function Sheet({ title, onClose, locked, children }: { title: string; onC
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget && !locked) onClose(); }}
       style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(11,20,38,0.45)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-      <div className="card rise" style={{ background: "#fff", width: "100%", maxWidth: 480, display: "flex", flexDirection: "column", gap: 14, maxHeight: "88vh", overflowY: "auto" }}>
+      <div className="card rise" style={{ background: "var(--surface)", width: "100%", maxWidth: 480, display: "flex", flexDirection: "column", gap: 14, maxHeight: "88vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontSize: 18, fontWeight: 600 }}>{title}</div>
-          <button onClick={onClose} disabled={locked} aria-label="Close" style={{ width: 44, height: 44, border: 0, borderRadius: 999, background: "#F4F7F6", cursor: "pointer", fontSize: 20 }}>×</button>
+          <button onClick={onClose} disabled={locked} aria-label="Close" style={{ width: 44, height: 44, border: 0, borderRadius: 999, background: "var(--surface-2)", cursor: "pointer", fontSize: 20 }}>×</button>
         </div>
         {children}
       </div>
@@ -42,6 +42,6 @@ export function StepList({ steps, explorer = "https://hyperevmscan.io/tx/" }: { 
 }
 
 export function Notice({ tone, children }: { tone: "error" | "ok" | "warn"; children: React.ReactNode }) {
-  const c = { error: ["#FDE7E2", "#7A2412"], ok: ["#DDF5EF", "#0F6E5E"], warn: ["#FFF1D6", "#7A4E00"] }[tone];
+  const c = { error: ["var(--err-bg)", "var(--err-fg)"], ok: ["var(--ok-bg)", "var(--ok-fg)"], warn: ["var(--warn-bg)", "var(--warn-fg)"] }[tone];
   return <div style={{ background: c[0], color: c[1], borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>{children}</div>;
 }

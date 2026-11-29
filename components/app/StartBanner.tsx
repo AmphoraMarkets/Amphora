@@ -9,7 +9,7 @@ export default function StartBanner() {
   useEffect(() => { try { setShow(!localStorage.getItem("amphora-onboarded") && !localStorage.getItem("amphora-start-dismissed")); } catch {} }, []);
   if (!show) return null;
   return (
-    <div className="card rise" style={{ display: "flex", alignItems: "center", gap: 12, background: "linear-gradient(120deg,#DDF5EF,#EEEAFE)" }}>
+    <div className="card rise" style={{ display: "flex", alignItems: "center", gap: 12, background: "var(--banner-bg)" }}>
       <div style={{ flexGrow: 1 }}>
         <div style={{ fontWeight: 600 }}>New to Amphora?</div>
         <div style={{ fontSize: 13, color: "var(--ink-2)" }}>Four guided steps to your first loan, stake or hedge.</div>

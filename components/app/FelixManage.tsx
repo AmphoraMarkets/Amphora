@@ -90,18 +90,18 @@ export default function FelixManage({ trove: t, initial = "repay", onClose, onDo
     }
   }
 
-  const tabStyle = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: "0 12px", border: 0, borderRadius: 999, background: on ? "var(--navy)" : "transparent", color: on ? "#fff" : "var(--ink-2)", fontWeight: 600, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" });
+  const tabStyle = (on: boolean): React.CSSProperties => ({ minHeight: 40, padding: "0 12px", border: 0, borderRadius: 999, background: on ? "var(--navy)" : "transparent", color: on ? "var(--on-navy)" : "var(--ink-2)", fontWeight: 600, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" });
   const unit = mode === "repay" || mode === "borrow" ? "feUSD" : t.branch;
   return (
     <Sheet title={`Felix · ${t.branch} trove`} onClose={onClose} locked={tx.running}>
       {!tx.steps.length && (
         <>
-          <div role="tablist" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 2, padding: 4, background: "#F4F7F6", borderRadius: 20 }}>
+          <div role="tablist" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 2, padding: 4, background: "var(--surface-2)", borderRadius: 20 }}>
             {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={mode === k} onClick={() => { setMode(k); setAmount(""); }} style={tabStyle(mode === k)}>{l}</button>)}
           </div>
           {(mode === "repay" || mode === "borrow" || mode === "add" || mode === "withdraw") && (
             <>
-              <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
                 <label htmlFor="famt" style={{ position: "absolute", left: -9999 }}>Amount</label>
                 <input id="famt" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
                 {(mode === "repay" || mode === "withdraw") && <button onClick={() => setAmount((mode === "repay" ? Math.max(0, Math.min(feUsd ?? 0, t.debt - FELIX_MIN_DEBT)) : maxWithdraw).toFixed(mode === "repay" ? 2 : 6))} className="btn btn-ghost" style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }}>Max</button>}
@@ -123,9 +123,9 @@ export default function FelixManage({ trove: t, initial = "repay", onClose, onDo
           {mode === "close" && <Notice tone="warn">Repays all {t.debt.toLocaleString(undefined, { maximumFractionDigits: 2 })} feUSD and returns {t.coll.toLocaleString(undefined, { maximumFractionDigits: 4 })} {t.branch} to your wallet. You have {(feUsd ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} feUSD.</Notice>}
           {fee != null && fee > 0 && <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--ink-2)" }}><span>Upfront fee</span><span>{fee.toFixed(2)} feUSD (added to debt)</span></div>}
           {mode !== "rate" && mode !== "close" && (
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#F4F7F6", borderRadius: 14, padding: "10px 12px", fontSize: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px", fontSize: 14 }}>
               <span>Health factor</span>
-              <span className="num" style={{ fontWeight: 600 }}>{t.healthFactor.toFixed(2)} → <span style={{ color: hfAfter >= 1.4 ? "#0F6E5E" : hfAfter >= 1.1 ? "#7A4E00" : "#9B2C16" }}>{Number.isFinite(hfAfter) ? hfAfter.toFixed(2) : "∞"}</span></span>
+              <span className="num" style={{ fontWeight: 600 }}>{t.healthFactor.toFixed(2)} → <span style={{ color: hfAfter >= 1.4 ? "var(--ok-fg)" : hfAfter >= 1.1 ? "var(--warn-fg)" : "var(--err-fg)" }}>{Number.isFinite(hfAfter) ? hfAfter.toFixed(2) : "∞"}</span></span>
             </div>
           )}
         </>

@@ -9,10 +9,10 @@ import { RefiBanner, RefiSheet, useRefiOffer } from "./Refinance";
 
 type Level = "Safe" | "Careful" | "At risk" | "No debt";
 const tone: Record<Level, { bg: string; fg: string; bar: string }> = {
-  Safe: { bg: "#DDF5EF", fg: "#0F6E5E", bar: "#22B39A" },
-  Careful: { bg: "#FFF1D6", fg: "#7A4E00", bar: "#F2B544" },
-  "At risk": { bg: "#FDE7E2", fg: "#9B2C16", bar: "#E0704F" },
-  "No debt": { bg: "#EEF2F1", fg: "#4A5A72", bar: "#B8C4C1" }
+  Safe: { bg: "var(--ok-bg)", fg: "var(--ok-fg)", bar: "#22B39A" },
+  Careful: { bg: "var(--warn-bg)", fg: "var(--warn-fg)", bar: "#F2B544" },
+  "At risk": { bg: "var(--err-bg)", fg: "var(--err-fg)", bar: "#E0704F" },
+  "No debt": { bg: "var(--surface-2)", fg: "#4A5A72", bar: "#B8C4C1" }
 };
 const levelOf = (hf: number | null): Level => (hf == null ? "No debt" : hf < 1.15 ? "At risk" : hf < 1.5 ? "Careful" : "Safe");
 const fmtAmt = (n: number) => (n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n >= 1 ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : n.toPrecision(3));
@@ -75,12 +75,12 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
               {[["Collateral", p.collateralUsd], ["Debt", p.debtUsd], ["Can borrow", p.availableUsd]].map(([l, v]) => (
-                <div key={l as string} style={{ background: "#F4F7F6", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 14, fontWeight: 600 }}>{usd(v as number, true)}</div></div>
+                <div key={l as string} style={{ background: "var(--surface-2)", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 14, fontWeight: 600 }}>{usd(v as number, true)}</div></div>
               ))}
             </div>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", fontSize: 12 }}>
-              {p.supplied.map((s) => <span key={"s" + s.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "#DDF5EF", color: "#0F6E5E" }}>+{fmtAmt(s.amount)} {s.symbol}</span>)}
-              {p.borrowed.map((b) => <span key={"b" + b.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "#FDE7E2", color: "#9B2C16" }}>−{fmtAmt(b.amount)} {b.symbol}</span>)}
+              {p.supplied.map((s) => <span key={"s" + s.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "var(--ok-bg)", color: "var(--ok-fg)" }}>+{fmtAmt(s.amount)} {s.symbol}</span>)}
+              {p.borrowed.map((b) => <span key={"b" + b.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "var(--err-bg)", color: "var(--err-fg)" }}>−{fmtAmt(b.amount)} {b.symbol}</span>)}
             </div>
             <Refi position={p} mids={mids} onChange={onChange} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>

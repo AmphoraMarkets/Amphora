@@ -17,8 +17,8 @@ export function TierPill({ tier }: { tier: Tier }) {
 
 export function Stat({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "aqua" | "dark" }) {
   return (
-    <div style={{ background: tone === "dark" ? "var(--navy)" : "#F4F7F6", color: tone === "dark" ? "#fff" : undefined, borderRadius: 14, padding: "10px 12px" }}>
-      <div style={{ fontSize: 12, color: tone === "dark" ? "#A9B4CC" : "var(--muted)" }}>{label}</div>
+    <div style={{ background: tone === "dark" ? "var(--navy)" : "var(--surface-2)", color: tone === "dark" ? "var(--on-navy)" : undefined, borderRadius: 14, padding: "10px 12px" }}>
+      <div style={{ fontSize: 12, color: tone === "dark" ? "var(--on-navy)" : "var(--muted)", opacity: tone === "dark" ? 0.7 : 1 }}>{label}</div>
       <div className="num" style={{ fontSize: 18, fontWeight: 600, color: tone === "aqua" ? "var(--aqua-deep)" : undefined }}>{value}</div>
     </div>
   );
@@ -36,7 +36,7 @@ export function MiniVessel({ level, color = "#22B39A", size = 40, id }: { level:
     <svg viewBox="0 0 120 146" width={size} height={Math.round(size * 1.22)} aria-hidden>
       <defs><clipPath id={id}><path d={BODY} /></clipPath></defs>
       <path d="M51 22 C37 21 32 34 38 47 M69 22 C83 21 88 34 82 47" fill="none" stroke="#14213D" strokeWidth="6" strokeLinecap="round" />
-      <path d={BODY} fill="#F4F7F6" />
+      <path d={BODY} fill="var(--surface-2)" />
       <g clipPath={`url(#${id})`}><rect x="20" y={y} width="80" height="140" fill={color} style={{ transition: "y .6s" }} /></g>
       <path d={BODY} fill="none" stroke="#14213D" strokeWidth="5" />
       <rect x="41" y="8" width="38" height="10" rx="5" fill="#14213D" />

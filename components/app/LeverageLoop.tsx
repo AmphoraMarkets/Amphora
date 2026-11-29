@@ -148,7 +148,7 @@ export default function LeverageLoop() {
     });
   }
 
-  const pill = (on: boolean): React.CSSProperties => ({ flex: 1, minHeight: 42, border: 0, borderRadius: 999, background: on ? "var(--navy)" : "transparent", color: on ? "#fff" : "var(--ink-2)", fontWeight: 600, fontSize: 14, cursor: "pointer" });
+  const pill = (on: boolean): React.CSSProperties => ({ flex: 1, minHeight: 42, border: 0, borderRadius: 999, background: on ? "var(--navy)" : "transparent", color: on ? "var(--on-navy)" : "var(--ink-2)", fontWeight: 600, fontSize: 14, cursor: "pointer" });
   const blocked = !lender ? "No open lender for this pair" : unwind ? null : c0 <= 0 ? "Enter an amount" : L <= 1.01 ? "Pick a leverage above 1×" : null;
 
   return (
@@ -157,16 +157,16 @@ export default function LeverageLoop() {
         <div className="serif" style={{ fontSize: 30, lineHeight: 1.05 }}>Leverage <em className="grad">loop</em></div>
         <span className="pill pill-mod">{lender ? lender.lender.name : "—"}</span>
       </div>
-      <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, background: "#F4F7F6", borderRadius: 999 }}>
+      <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, background: "var(--surface-2)", borderRadius: 999 }}>
         <button role="tab" aria-selected={!unwind} onClick={() => { setUnwind(false); tx.reset(); }} style={pill(!unwind)}>Open</button>
         <button role="tab" aria-selected={unwind} onClick={() => { setUnwind(true); tx.reset(); }} style={pill(unwind)}>Unwind</button>
       </div>
       <div style={{ display: "flex", gap: 6 }}>
-        {(["kHYPE", "HYPE"] as Coll[]).map((c) => <button key={c} onClick={() => setColl(c)} aria-pressed={coll === c} style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: coll === c ? "var(--navy)" : "#fff", color: coll === c ? "#fff" : "var(--ink)", boxShadow: coll === c ? "none" : "inset 0 0 0 1px #DDE5E3" }}>{c}</button>)}
+        {(["kHYPE", "HYPE"] as Coll[]).map((c) => <button key={c} onClick={() => setColl(c)} aria-pressed={coll === c} style={{ minHeight: 40, padding: "0 14px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: coll === c ? "var(--navy)" : "var(--surface)", color: coll === c ? "var(--on-navy)" : "var(--ink)", boxShadow: coll === c ? "none" : "inset 0 0 0 1px var(--line-2)" }}>{c}</button>)}
       </div>
       {!unwind ? (
         <>
-          <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
             <label htmlFor="lamt" style={{ position: "absolute", left: -9999 }}>Starting collateral</label>
             <input id="lamt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
             <span style={{ fontWeight: 600 }}>{coll}</span>
@@ -178,7 +178,7 @@ export default function LeverageLoop() {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
             {[["Exposure", `${(c0 * L).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${coll}`], ["USDC borrowed", usd(debtUsd)], ["Net yield", lender ? `${netApy >= 0 ? "+" : ""}${pct(netApy, 2)}` : "—"], ["Liquidation if price falls", liqDrop != null ? `~${Math.round(liqDrop * 100)}%` : "—"]].map(([l, v]) => (
-              <div key={l} style={{ background: "#F4F7F6", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 15, fontWeight: 600, color: l === "Net yield" && netApy < 0 ? "#9B2C16" : undefined }}>{v}</div></div>
+              <div key={l} style={{ background: "var(--surface-2)", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 15, fontWeight: 600, color: l === "Net yield" && netApy < 0 ? "var(--err-fg)" : undefined }}>{v}</div></div>
             ))}
           </div>
           {lender && netApy < 0 && <Notice tone="warn">Borrowing USDC ({pct(lender.borrowApy / 100, 2)}) costs more than {coll === "kHYPE" ? `kHYPE staking pays (${pct(stakeApy / 100, 2)})` : "HYPE earns while held"}. This loop is a bet on {coll} going up, not a yield trade.</Notice>}

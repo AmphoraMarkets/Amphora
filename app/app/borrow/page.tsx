@@ -24,7 +24,7 @@ function Select<T extends string>({ id, label, value, options, onChange }: { id:
       <div role="radiogroup" aria-labelledby={id} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {options.map((o) => (
           <button key={o} role="radio" aria-checked={value === o} onClick={() => onChange(o)}
-            style={{ minHeight: 44, padding: "0 14px", border: 0, borderRadius: 999, cursor: "pointer", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, background: value === o ? "var(--navy)" : "#fff", color: value === o ? "#fff" : "var(--ink)", boxShadow: value === o ? "none" : "inset 0 0 0 1px #DDE5E3" }}>
+            style={{ minHeight: 44, padding: "0 14px", border: 0, borderRadius: 999, cursor: "pointer", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, background: value === o ? "var(--navy)" : "var(--surface)", color: value === o ? "var(--on-navy)" : "var(--ink)", boxShadow: value === o ? "none" : "inset 0 0 0 1px var(--line-2)" }}>
             {(o === "HYPE" || o === "kHYPE") && <Logo name={o === "HYPE" ? "HYPE" : "Kinetiq"} size={20} />}{o}
           </button>
         ))}
@@ -57,7 +57,7 @@ function BorrowInner() {
   const borrowUsd = (collUsd * ltv) / 100;
   const liqPrice = liq && qty ? borrowUsd / (qty * liq) : 0;
   const quotes = rates.data?.quotes ?? [];
-  const status = ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "#0F6E5E", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "#8A5A00", fill: "#F2B544" } : { t: "Above safe limit", c: "#A8331B", fill: "#E0704F" };
+  const status = ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "var(--ok-fg)", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "var(--warn-fg)", fill: "#F2B544" } : { t: "Above safe limit", c: "var(--err-fg)", fill: "#E0704F" };
   const level = 70 + (ltv / 90) * 46;
   const maxSlider = 85;
   const safePct = Math.min(100, (safe * 100 / maxSlider) * 100);
@@ -69,7 +69,7 @@ function BorrowInner() {
         <PageTitle title="Borrow" sub="Every lender in the Hyperliquid stack raced live. Your limit comes from real order-book depth." />
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <Select id="coll" label="Collateral" value={collateral} options={COLL} onChange={setCollateral} />
-          <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
             <label htmlFor="amt" style={{ position: "absolute", left: -9999 }}>Collateral amount</label>
             <input id="amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 28, fontWeight: 600, color: "var(--ink)", minHeight: 44, outline: "none" }} />
             <span style={{ fontWeight: 600 }}>{collateral}</span>
@@ -84,7 +84,7 @@ function BorrowInner() {
             <svg viewBox="0 0 120 146" width="96" height="117" role="img" aria-label={`Position health ${status.t}`}>
               <defs><clipPath id="hc"><path d={BODY} /></clipPath></defs>
               <path d="M51 22 C37 21 32 34 38 47 M69 22 C83 21 88 34 82 47" fill="none" stroke="#14213D" strokeWidth="5" strokeLinecap="round" />
-              <path d={BODY} fill="#F4F7F6" />
+              <path d={BODY} fill="var(--surface-2)" />
               <g clipPath="url(#hc)"><rect x="20" y={level} width="80" height="80" fill={status.fill} style={{ transition: "y .4s, fill .4s" }} /></g>
               <path d="M52 16 L68 16 L67 39 L53 39 Z" fill="#fff" stroke="#14213D" strokeWidth="3" />
               <path d={BODY} fill="none" stroke="#14213D" strokeWidth="3.2" />
@@ -103,7 +103,7 @@ function BorrowInner() {
             <Stat label={`You borrow (${borrow})`} value={num(borrowUsd, 0)} />
             <Stat label={`Liquidation price (${collateral})`} value={liqPrice ? usd(liqPrice) : "—"} />
           </div>
-          {liqPct > 0 && ltv > safe * 100 && <div style={{ background: "#FDE7E2", color: "#7A2412", borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>This is above Amphora&apos;s safe limit for {collateral}. A lender may allow it, but a liquidation could move the market more than {2}%.</div>}
+          {liqPct > 0 && ltv > safe * 100 && <div style={{ background: "var(--err-bg)", color: "var(--err-fg)", borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>This is above Amphora&apos;s safe limit for {collateral}. A lender may allow it, but a liquidation could move the market more than {2}%.</div>}
         </div>
       </div>
 

@@ -37,7 +37,7 @@ export default function Markets() {
                 <MiniVessel id={`mv-${r.coin}`} level={r.safeLtv / 0.7} color={color} />
                 <div style={{ flexGrow: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 17, fontWeight: 600 }}>{r.coin === "HYPE" && <Logo name="HYPE" size={20} />}{r.coin}</div>
-                  <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}><Ticker value={r.mid} format={(n) => usd(n)} /> · <span style={{ color: r.change24h >= 0 ? "var(--aqua-deep)" : "#A8331B" }}>{r.change24h >= 0 ? "+" : ""}{pct(r.change24h)}</span></div>
+                  <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}><Ticker value={r.mid} format={(n) => usd(n)} /> · <span style={{ color: r.change24h >= 0 ? "var(--aqua-deep)" : "var(--err-fg)" }}>{r.change24h >= 0 ? "+" : ""}{pct(r.change24h)}</span></div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
                   <TierPill tier={r.tier} />
@@ -64,7 +64,7 @@ export default function Markets() {
           );
         })}
       </div>
-      <div className="card" style={{ marginTop: 18, background: "var(--navy)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+      <div className="card" style={{ marginTop: 18, background: "#14213D", color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div><div style={{ fontSize: 16, fontWeight: 600 }}>Risk API for builders</div><div style={{ fontSize: 13, color: "#A9B4CC" }}>The same safe-LTV data, as open JSON.</div></div>
         <a href="/docs#api" className="btn btn-light" style={{ minHeight: 44, fontSize: 14 }}>Risk API docs</a>
       </div>

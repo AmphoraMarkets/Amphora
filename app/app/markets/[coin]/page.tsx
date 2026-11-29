@@ -44,7 +44,7 @@ export default async function CoinPage({ params }: { params: Promise<{ coin: str
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <div className="num" style={{ fontSize: 32, fontWeight: 600 }}>{usd(r.mid)}</div>
-            <div className="num" style={{ fontSize: 14, fontWeight: 600, color: r.change24h >= 0 ? "var(--aqua-deep)" : "#A8331B" }}>{r.change24h >= 0 ? "+" : ""}{pct(r.change24h)} 24h</div>
+            <div className="num" style={{ fontSize: 14, fontWeight: 600, color: r.change24h >= 0 ? "var(--aqua-deep)" : "var(--err-fg)" }}>{r.change24h >= 0 ? "+" : ""}{pct(r.change24h)} 24h</div>
           </div>
           <div className="label">Funding · last 7 days</div>
           <div style={{ position: "relative", height: 130, borderRadius: 16, background: "linear-gradient(180deg, #F4FBF9, #fff)", overflow: "hidden" }}>

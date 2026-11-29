@@ -62,12 +62,12 @@ export default function StakeKhype() {
           <div style={{ fontSize: 11, color: "var(--muted)" }}>staking APY</div>
         </div>
       </div>
-      <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, background: "#F4F7F6", borderRadius: 999 }}>
+      <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, background: "var(--surface-2)", borderRadius: 999 }}>
         {[[false, "Stake"], [true, "Unstake"]].map(([k, l]) => (
-          <button key={String(k)} role="tab" aria-selected={unstake === k} onClick={() => { setUnstake(k as boolean); setAmount(""); tx.reset(); }} style={{ flex: 1, minHeight: 42, border: 0, borderRadius: 999, background: unstake === k ? "var(--navy)" : "transparent", color: unstake === k ? "#fff" : "var(--ink-2)", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>{l as string}</button>
+          <button key={String(k)} role="tab" aria-selected={unstake === k} onClick={() => { setUnstake(k as boolean); setAmount(""); tx.reset(); }} style={{ flex: 1, minHeight: 42, border: 0, borderRadius: 999, background: unstake === k ? "var(--navy)" : "transparent", color: unstake === k ? "var(--on-navy)" : "var(--ink-2)", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>{l as string}</button>
         ))}
       </div>
-      <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
         <label htmlFor="kamt" style={{ position: "absolute", left: -9999 }}>Amount</label>
         <input id="kamt" inputMode="decimal" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
         <button onClick={() => setAmount(Math.max(0, have - (unstake ? 0 : 0.05)).toFixed(4))} className="btn btn-ghost" style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }}>Max</button>

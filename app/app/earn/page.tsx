@@ -22,7 +22,7 @@ function Seg({ value, onChange }: { value: "pools" | "strats"; onChange: (v: "po
     <div className="glass" role="tablist" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 16, marginBottom: 16, maxWidth: 420 }}>
       {(["strats", "pools"] as const).map((k) => (
         <button key={k} role="tab" aria-selected={value === k} onClick={() => onChange(k)}
-          style={{ minHeight: 44, border: 0, borderRadius: 12, cursor: "pointer", fontSize: 15, fontWeight: 600, background: value === k ? "var(--navy)" : "transparent", color: value === k ? "#fff" : "var(--ink)", transition: "background .25s, color .25s" }}>
+          style={{ minHeight: 44, border: 0, borderRadius: 12, cursor: "pointer", fontSize: 15, fontWeight: 600, background: value === k ? "var(--navy)" : "transparent", color: value === k ? "var(--on-navy)" : "var(--ink)", transition: "background .25s, color .25s" }}>
           {k === "pools" ? "Pools" : "Strategies"}
         </button>
       ))}
@@ -55,13 +55,13 @@ function DeltaNeutral() {
             <Stat label="Hours positive" value={data?.positiveShare != null ? pct(data.positiveShare, 0) : "—"} />
           </div>
           {pts.length > 1 && (
-            <svg viewBox="0 0 300 76" width="100%" height="76" preserveAspectRatio="none" role="img" aria-label="Hourly HYPE funding, last 7 days" style={{ background: "#F4FBF9", borderRadius: 12 }}>
+            <svg viewBox="0 0 300 76" width="100%" height="76" preserveAspectRatio="none" role="img" aria-label="Hourly HYPE funding, last 7 days" style={{ background: "var(--surface-3)", borderRadius: 12 }}>
               <path d={path} fill="none" stroke="#22B39A" strokeWidth="2" vectorEffect="non-scaling-stroke" />
             </svg>
           )}
         </>
       )}
-      <div style={{ background: "#F4F7F6", borderRadius: 16, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 4 }}>
         <label htmlFor="size" style={{ fontSize: 12, color: "var(--muted)" }}>Position size (USD)</label>
         <input id="size" inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value.replace(/[^0-9.,]/g, ""))} className="num" style={{ border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
       </div>
@@ -93,7 +93,7 @@ function Pools() {
   const { data, isLoading } = useRates("HYPE", "USDC");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="card" style={{ position: "relative", overflow: "hidden", background: "var(--navy)", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="card" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
         <span className="pill" style={{ position: "relative", alignSelf: "flex-start", background: "rgba(255,255,255,0.12)", color: "#fff" }}>Guarded launch</span>
         <div className="serif" style={{ position: "relative", fontSize: 32, lineHeight: 1.05 }}>Amphora pools on <em style={{ color: "var(--foam)" }}>Elysium</em></div>

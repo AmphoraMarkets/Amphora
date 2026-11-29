@@ -12,7 +12,7 @@ export default function WalletButton({ light = false }: { light?: boolean }) {
   if (isConnected && address) {
     return (
       <button onClick={() => disconnect()} title="Disconnect" aria-label={`Wallet ${address}. Tap to disconnect`}
-        style={{ display: "flex", alignItems: "center", gap: 8, border: 0, background: "#fff", borderRadius: 999, padding: "4px 12px 4px 4px", minHeight: 44, cursor: "pointer", boxShadow: "0 2px 10px rgba(20,33,61,0.08), inset 0 0 0 1px var(--line)", color: "var(--ink)" }}>
+        style={{ display: "flex", alignItems: "center", gap: 8, border: 0, background: "var(--surface)", borderRadius: 999, padding: "4px 12px 4px 4px", minHeight: 44, cursor: "pointer", boxShadow: "0 2px 10px rgba(20,33,61,0.08), inset 0 0 0 1px var(--line)", color: "var(--ink)" }}>
         <span style={{ width: 30, height: 30, borderRadius: "50%", background: "conic-gradient(from 120deg, #22B39A, #9AF2E1, #14213D, #22B39A)" }} />
         <span className="num" style={{ fontSize: 13, fontWeight: 600 }}>{address.slice(0, 4)}…{address.slice(-2)}</span>
       </button>

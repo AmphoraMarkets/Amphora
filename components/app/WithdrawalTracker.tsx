@@ -67,7 +67,7 @@ export default function WithdrawalTracker({ refreshKey }: { refreshKey?: number 
               </div>
             </div>
             {w.status === "claimed" && <span className="pill pill-mod">Claimed</span>}
-            {w.status === "pending" && <span className="pill" style={{ background: "#FFF1D6", color: "#7A4E00" }}>Ready in {eta(w.etaSec ?? 0)}</span>}
+            {w.status === "pending" && <span className="pill" style={{ background: "var(--warn-bg)", color: "var(--warn-fg)" }}>Ready in {eta(w.etaSec ?? 0)}</span>}
             {w.status === "ready" && <button onClick={() => claim(w)} disabled={tx.running} className="btn btn-dark" style={{ minHeight: 44, padding: "0 16px", fontSize: 14 }}>{tx.running && claiming === w.position ? "Confirm…" : "Claim"}</button>}
           </div>
         );

@@ -37,7 +37,7 @@ export function useRefiOffer(p: LenderPosition, mids: Record<string, number>) {
 
 export function RefiBanner({ offer, onOpen }: { offer: NonNullable<ReturnType<typeof useRefiOffer>>; onOpen: () => void }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, background: "linear-gradient(120deg,#DDF5EF,#EEEAFE)", borderRadius: 14, padding: "10px 12px" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--banner-bg)", borderRadius: 14, padding: "10px 12px" }}>
       <div style={{ flexGrow: 1, fontSize: 13, lineHeight: 1.45 }}>
         <b>Save ~{usd(offer.savingPerYear)}/yr</b> by moving to {offer.to.lender.name}: <span className="num">{pct(offer.from.borrowApy / 100, 2)} → {pct(offer.to.borrowApy / 100, 2)}</span>
       </div>
@@ -100,8 +100,8 @@ export function RefiSheet({ position: p, offer, onClose, onDone }: { position: L
       {!tx.steps.length && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <div style={{ background: "#F4F7F6", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>{from.name} now</div><div className="num" style={{ fontWeight: 600 }}>{pct(offer.from.borrowApy / 100, 2)}</div></div>
-            <div style={{ background: "#DDF5EF", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "#0F6E5E" }}>{to.name}</div><div className="num" style={{ fontWeight: 600, color: "#0F6E5E" }}>{pct(offer.to.borrowApy / 100, 2)}</div></div>
+            <div style={{ background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>{from.name} now</div><div className="num" style={{ fontWeight: 600 }}>{pct(offer.from.borrowApy / 100, 2)}</div></div>
+            <div style={{ background: "var(--ok-bg)", borderRadius: 14, padding: "10px 12px" }}><div style={{ fontSize: 12, color: "var(--ok-fg)" }}>{to.name}</div><div className="num" style={{ fontWeight: 600, color: "var(--ok-fg)" }}>{pct(offer.to.borrowApy / 100, 2)}</div></div>
           </div>
           <div style={{ fontSize: 14, lineHeight: 1.55, color: "var(--ink-2)" }}>
             Moves {offer.coll.amount.toLocaleString(undefined, { maximumFractionDigits: 4 })} {offer.coll.symbol} and {offer.debt.amount.toLocaleString(undefined, { maximumFractionDigits: 2 })} {debtTok.symbol} of debt. Estimated saving <b>{usd(offer.savingPerYear)} a year</b>.

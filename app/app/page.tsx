@@ -67,7 +67,7 @@ export default function Dashboard() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 16 }}>
-        <div className="rise" style={{ position: "relative", overflow: "hidden", background: "var(--navy)", color: "#fff", borderRadius: 28, padding: 22, minHeight: 200 }}>
+        <div className="rise" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", borderRadius: 28, padding: 22, minHeight: 200 }}>
           <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
           {connected ? (
             <div style={{ position: "relative", display: "flex", justifyContent: "space-between", gap: 12 }}>
@@ -111,7 +111,7 @@ export default function Dashboard() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8, maxWidth: 640 }}>
         {[["/app/borrow", "Borrow", "borrow"], ["/app/swap", "Swap", "swap"], ["/app/earn", "Earn", "earn"], ["/app/history", "History", "refresh"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
           <Link key={h} href={h} className="card lift" style={{ padding: "12px 4px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 12, fontWeight: 600 }}>
-            <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--navy)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>{l}
+            <span style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>{l}
           </Link>
         ))}
       </div>
@@ -136,7 +136,7 @@ export default function Dashboard() {
             <div key={p.position.coin} className="card lift" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}>
               <MiniVessel id={`pv-${p.position.coin}`} level={(coinRisk?.safeLtv ?? 0.3) / 0.7} size={36} />
               <div style={{ flexGrow: 1 }}><div style={{ fontSize: 16, fontWeight: 600 }}>{p.position.coin} {sz < 0 ? "short" : "long"}</div><div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{num(Math.abs(sz), 4)} @ {usd(Number(p.position.entryPx))}</div></div>
-              <div style={{ textAlign: "right" }}><div className="num" style={{ fontSize: 16, fontWeight: 600 }}>{usd(Number(p.position.positionValue))}</div><div className="num" style={{ fontSize: 12, color: Number(p.position.unrealizedPnl) >= 0 ? "var(--aqua-deep)" : "#A8331B" }}>{Number(p.position.unrealizedPnl) >= 0 ? "+" : ""}{usd(Number(p.position.unrealizedPnl))}</div></div>
+              <div style={{ textAlign: "right" }}><div className="num" style={{ fontSize: 16, fontWeight: 600 }}>{usd(Number(p.position.positionValue))}</div><div className="num" style={{ fontSize: 12, color: Number(p.position.unrealizedPnl) >= 0 ? "var(--aqua-deep)" : "var(--err-fg)" }}>{Number(p.position.unrealizedPnl) >= 0 ? "+" : ""}{usd(Number(p.position.unrealizedPnl))}</div></div>
             </div>
           );
         })}
