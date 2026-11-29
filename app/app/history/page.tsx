@@ -8,6 +8,7 @@ import { readActivity, type Activity } from "@/components/app/activity";
 import { Icon } from "@/components/Icon";
 import type { HlSummary, LendingHistory } from "@/lib/historyData";
 import { usd } from "@/lib/format";
+import { downloadCsv } from "@/lib/csv";
 
 const signed = (n: number) => `${n >= 0 ? "+" : "−"}${usd(Math.abs(n))}`;
 const tone = (n: number) => (n > 0 ? "var(--ok-fg)" : n < 0 ? "var(--err-fg)" : "var(--ink)");
@@ -85,7 +86,10 @@ export default function HistoryPage() {
       )}
 
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Signed through Amphora</div><span style={{ fontSize: 12, color: "var(--muted)" }}>this browser</span></div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Signed through Amphora</div>
+          {activity.length > 0 ? <button onClick={() => downloadCsv(`amphora-activity-${new Date().toISOString().slice(0, 10)}.csv`, [["time_utc", "chain", "action", "tx_hash", "explorer"], ...activity.map((a) => [new Date(a.time).toISOString(), a.chainId === 99901 ? "Elysium" : "HyperEVM", a.label, a.hash, `${EXPLORER[a.chainId] ?? EXPLORER[999]}${a.hash}`])])}
+            style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="download" size={14} />CSV</button>
+            : <span style={{ fontSize: 12, color: "var(--muted)" }}>this browser</span>}</div>
         {activity.length === 0 && <div style={{ fontSize: 14, color: "var(--ink-2)" }}>Nothing yet. Borrows, repays, swaps, bridges and stakes you sign here will show up in this list.</div>}
         {activity.slice(0, 40).map((a) => (
           <div key={a.hash} style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 8, borderTop: "1px solid var(--line)", fontSize: 14 }}>

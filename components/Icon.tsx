@@ -17,7 +17,8 @@ const P: Record<string, string> = {
   sun: "M12 4 V6 M12 18 V20 M4 12 H6 M18 12 H20 M6.3 6.3 L7.7 7.7 M16.3 16.3 L17.7 17.7 M6.3 17.7 L7.7 16.3 M16.3 7.7 L17.7 6.3 M12 9 A3 3 0 1 1 12 15 A3 3 0 1 1 12 9 Z",
   moon: "M20 14.5 A8 8 0 1 1 9.5 4 A6.5 6.5 0 0 0 20 14.5 Z",
   bridge: "M3 17 H21 M5 17 V11 M19 17 V11 M3 11 C7 11 9 6 12 6 C15 6 17 11 21 11 M9 17 V9 M15 17 V9",
-  swap: "M7 4 V20 M3 8 L7 4 L11 8 M17 20 V4 M13 16 L17 20 L21 16"
+  swap: "M7 4 V20 M3 8 L7 4 L11 8 M17 20 V4 M13 16 L17 20 L21 16",
+  download: "M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19"
 };
 export function Icon({ name, size = 20, color = "currentColor" }: { name: keyof typeof P | string; size?: number; color?: string }) {
   return (
