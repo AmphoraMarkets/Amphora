@@ -1,14 +1,12 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Environment, Lightformer, MeshTransmissionMaterial } from "@react-three/drei";
+import { Environment, Lightformer } from "@react-three/drei";
 import { Component, Suspense, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { Mark } from "./Mark";
 
 /** Outer profile of the vessel (radius, height), revolved into a lathe. */
-const BG = new THREE.Color("#f4faf9");
-
 const PROFILE: [number, number][] = [
   [0.0, -1.3], [0.3, -1.3], [0.32, -1.24], [0.2, -1.16], [0.14, -1.04],
   [0.3, -0.82], [0.56, -0.5], [0.72, -0.12], [0.74, 0.12], [0.66, 0.42],
@@ -79,27 +77,27 @@ function Vessel({ fill, pointer }: { fill: number; pointer: { x: number; y: numb
   return (
     <group ref={group}>
       <mesh geometry={body}>
-        <MeshTransmissionMaterial
-          background={BG}
-          backside
-          samples={6}
-          resolution={512}
-          thickness={0.15}
-          roughness={0.02}
+        <meshPhysicalMaterial
+          color="#ffffff"
+          transparent
+          opacity={0.22}
+          roughness={0.04}
+          metalness={0}
+          clearcoat={1}
+          clearcoatRoughness={0.05}
+          envMapIntensity={2.2}
+          specularIntensity={1}
           ior={1.45}
-          chromaticAberration={0.06}
-          anisotropy={0.2}
-          distortion={0.15}
-          distortionScale={0.3}
-          temporalDistortion={0.1}
-          color="#f4fffd"
-          attenuationColor="#cdeee9"
-          attenuationDistance={2.5}
+          side={THREE.DoubleSide}
+          depthWrite={false}
         />
+      </mesh>
+      <mesh geometry={body} scale={[1.002, 1, 1.002]}>
+        <meshBasicMaterial color="#9af2e1" transparent opacity={0.08} side={THREE.BackSide} depthWrite={false} />
       </mesh>
       <group ref={liquid}>
         <mesh geometry={liquidGeo}>
-          <meshPhysicalMaterial color="#22b39a" roughness={0.15} transmission={0.35} thickness={0.6} clearcoat={1} emissive="#0f6e5e" emissiveIntensity={0.15} />
+          <meshPhysicalMaterial color="#22b39a" roughness={0.12} clearcoat={1} emissive="#0f6e5e" emissiveIntensity={0.25} />
         </mesh>
         <mesh position={[0, fillY + 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[surfaceR, 64]} />
