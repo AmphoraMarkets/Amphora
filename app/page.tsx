@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/site";
 import Link from "next/link";
 import { Mark, Wordmark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
@@ -34,6 +35,23 @@ const LBL_NUM = (n: string, text: string, dark = false) => (
   </div>
 );
 
+const FAQ = [
+            ["Does Amphora hold my funds?", "On routed loans, no. Your loan settles directly on the lender you choose. Only deposits into Amphora pools would sit in Amphora contracts, and those open after review."],
+            ["How is safe LTV calculated?", "From live HyperCore order-book depth: the bid liquidity within 2% of mid is mapped onto a loan-to-value curve, capped at 70%. Markets with less than $20k of depth are not borrowable."],
+            ["Where do the borrow rates come from?", "Live lender data for HyperLend, HypurrFi and Felix, refreshed every few minutes. Hock’s fixed-term loans are quoted on Hock itself."],
+            ["Is there a token?", "Not yet. Amphora ships the full product first."]
+          ];
+
+const JSONLD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", name: "Amphora", url: SITE, logo: `${SITE}/icon.svg`, sameAs: ["https://github.com/AmphoraMarkets/Amphora", "https://x.com/AmphoraMarkets"] },
+    { "@type": "WebSite", name: "Amphora", url: SITE },
+    { "@type": "WebApplication", name: "Amphora", url: `${SITE}/app`, applicationCategory: "FinanceApplication", operatingSystem: "Web", offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+    { "@type": "FAQPage", mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }
+  ]
+};
+
 export default async function Landing() {
   const f = await liveFacts();
   const hypeD2 = f.hype?.depth.find((d) => d.band === 0.02)?.bidUsd;
@@ -41,6 +59,8 @@ export default async function Landing() {
   const tierPill = (t: string) => (t === "Deep" ? "pill-deep" : t === "Moderate" ? "pill-mod" : t === "Thin" ? "pill-thin" : "pill-none");
 
   return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSONLD) }} />
     <div style={{ position: "relative", overflowX: "clip" }}>
       <SmoothScroll />
       <div className="blob" style={{ width: 520, height: 520, left: -200, top: -120, background: "#BDF3E7" }} />
@@ -298,12 +318,7 @@ export default async function Landing() {
           <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 5vw, 68px)", lineHeight: 0.96 }}>Questions, <em>answered.</em></h2>
         </div>
         <div style={{ flex: "1.4 1 460px", display: "flex", flexDirection: "column", gap: 12 }}>
-          {[
-            ["Does Amphora hold my funds?", "On routed loans, no. Your loan settles directly on the lender you choose. Only deposits into Amphora pools would sit in Amphora contracts, and those open after review."],
-            ["How is safe LTV calculated?", "From live HyperCore order-book depth: the bid liquidity within 2% of mid is mapped onto a loan-to-value curve, capped at 70%. Markets with less than $20k of depth are not borrowable."],
-            ["Where do the borrow rates come from?", "Live lender data for HyperLend, HypurrFi and Felix, refreshed every few minutes. Hock’s fixed-term loans are quoted on Hock itself."],
-            ["Is there a token?", "Not yet. Amphora ships the full product first."]
-          ].map(([q, a]) => (
+          {FAQ.map(([q, a]) => (
             <details key={q} className="card" style={{ padding: 0 }}>
               <summary style={{ listStyle: "none", cursor: "pointer", padding: "20px 22px", fontSize: 17, fontWeight: 600, minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                 {q}<span className="faq-plus" aria-hidden style={{ fontSize: 22, color: "var(--aqua-deep)" }}>+</span>
@@ -330,5 +345,6 @@ export default async function Landing() {
         <div aria-hidden className="brand" style={{ fontSize: "clamp(90px, 21vw, 300px)", lineHeight: 0.8, textAlign: "center", marginTop: 40, marginBottom: "-0.12em", letterSpacing: "-0.06em", background: "linear-gradient(90deg, #0E1B2E 0%, #1FB5A6 55%, #8C82FF 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>amphora.</div>
       </footer>
     </div>
+    </>
   );
 }

@@ -1,0 +1,23 @@
+import type { MetadataRoute } from "next";
+import { SITE } from "@/lib/site";
+import { loadRisk } from "@/lib/riskdata";
+
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const now = new Date();
+  const base: MetadataRoute.Sitemap = [
+    { url: `${SITE}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
+    { url: `${SITE}/app`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+    { url: `${SITE}/app/borrow`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
+    { url: `${SITE}/app/earn`, lastModified: now, changeFrequency: "hourly", priority: 0.8 },
+    { url: `${SITE}/app/markets`, lastModified: now, changeFrequency: "hourly", priority: 0.9 },
+    { url: `${SITE}/docs`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE}/widget`, lastModified: now, changeFrequency: "weekly", priority: 0.6 }
+  ];
+  try {
+    const rows = await loadRisk();
+    for (const r of rows) base.push({ url: `${SITE}/app/markets/${r.coin}`, lastModified: now, changeFrequency: "hourly", priority: 0.6 });
+  } catch {}
+  return base;
+}

@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif, Outfit } from "next/font/google";
 import "./globals.css";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SITE } from "@/lib/site";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -8,11 +11,15 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["nor
 const brand = Outfit({ subsets: ["latin"], weight: ["600"], variable: "--font-brand" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://amphora.markets"),
+  metadataBase: new URL(SITE),
+  applicationName: "Amphora",
+  keywords: ["Amphora", "Elysium", "Hyperliquid", "HyperEVM", "HYPE", "kHYPE", "lending", "borrow aggregator", "safe LTV", "order-book depth", "delta-neutral", "DeFi"],
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
   title: { default: "Amphora · Credit that knows the market", template: "%s · Amphora" },
   description: "Borrow at the best rate across every lender in the Hyperliquid stack, with limits set by real order-book depth. Built on Elysium.",
-  openGraph: { title: "Amphora · Credit that knows the market", description: "Depth-aware credit and yield on Elysium.", url: "https://amphora.markets", siteName: "Amphora", type: "website" },
-  twitter: { card: "summary_large_image", title: "Amphora", description: "Depth-aware credit and yield on Elysium." },
+  openGraph: { title: "Amphora · Credit that knows the market", description: "Depth-aware credit and yield on Elysium.", url: SITE, siteName: "Amphora", type: "website" },
+  twitter: { card: "summary_large_image", site: "@AmphoraMarkets", title: "Amphora", description: "Depth-aware credit and yield on Elysium." },
   icons: { icon: "/icon.svg" }
 };
 
@@ -21,7 +28,11 @@ export const viewport: Viewport = { themeColor: "#F7FAFA", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable} ${brand.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+        <SpeedInsights />
+      </body>
     </html>
   );
 }

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadCoin } from "@/lib/riskdata";
@@ -10,6 +11,14 @@ import DepthLadder from "@/components/app/DepthLadder";
 import LtvHistory from "@/components/app/LtvHistory";
 
 export const revalidate = 15;
+
+export async function generateMetadata({ params }: { params: Promise<{ coin: string }> }): Promise<Metadata> {
+  const coin = decodeURIComponent((await params).coin).toUpperCase();
+  const r = await loadCoin(coin).catch(() => null);
+  const ltv = r?.safeLtv ? `${Math.round(r.safeLtv * 100)}%` : "not borrowable";
+  const description = `${coin} safe LTV right now: ${ltv}. Live order-book depth, liquidity tier, funding and 24h safe-LTV history on Amphora.`;
+  return { title: `${coin} safe LTV and depth`, description, alternates: { canonical: `/app/markets/${coin}` }, openGraph: { title: `${coin} · Amphora`, description } };
+}
 
 export default async function CoinPage({ params }: { params: Promise<{ coin: string }> }) {
   const { coin } = await params;
