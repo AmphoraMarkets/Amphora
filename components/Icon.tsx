@@ -13,7 +13,9 @@ const P: Record<string, string> = {
   ext: "M14 4 H20 V10 M20 4 L11 13 M18 14 V20 H4 V6 H10",
   refresh: "M20 11 A8 8 0 1 0 18 17 M20 5 V11 H14",
   warn: "M12 3 L22 20 H2 Z M12 10 V14 M12 17 V17.5",
-  wallet: "M3 7 H19 V19 H3 Z M3 7 L15 3 V7 M15 13 H19"
+  wallet: "M3 7 H19 V19 H3 Z M3 7 L15 3 V7 M15 13 H19",
+  bridge: "M3 17 H21 M5 17 V11 M19 17 V11 M3 11 C7 11 9 6 12 6 C15 6 17 11 21 11 M9 17 V9 M15 17 V9",
+  swap: "M7 4 V20 M3 8 L7 4 L11 8 M17 20 V4 M13 16 L17 20 L21 16"
 };
 export function Icon({ name, size = 20, color = "currentColor" }: { name: keyof typeof P | string; size?: number; color?: string }) {
   return (

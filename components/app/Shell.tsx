@@ -9,7 +9,8 @@ const TABS = [
   { href: "/app", label: "Dashboard", icon: "home" },
   { href: "/app/borrow", label: "Borrow", icon: "borrow" },
   { href: "/app/earn", label: "Earn", icon: "earn" },
-  { href: "/app/markets", label: "Markets", icon: "markets" }
+  { href: "/app/markets", label: "Markets", icon: "markets" },
+  { href: "/app/elysium", label: "Elysium", icon: "bridge" }
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {

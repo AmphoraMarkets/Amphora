@@ -124,6 +124,8 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
           <P>The delta-neutral HYPE strategy holds spot HYPE and an equal 1× short perp on Hyperliquid. Price exposure cancels out, and while funding is positive, longs pay the short every hour. The planner uses the 7-day average funding on the hedged half of your size. Funding can turn negative, and both legs can be closed at any time.</P>
           <P>The HYPE hedge runs from your own Hyperliquid account. Your wallet approves a trading key that is stored only in your browser: it can place orders but never withdraw. Amphora then buys spot HYPE and shorts the same size on the perp in one request, and can close both legs the same way. If spot and perp balances are uneven, Amphora offers a spot-to-perp USDC transfer signed by your wallet.</P>
 
+          <P><b>Elysium.</b> The Elysium tab bridges native HYPE through Elysium&apos;s canonical bridge: deposits call the Inbox on HyperEVM and arrive in minutes; withdrawals start at ArbSys on Elysium and are claimed on HyperEVM after the rollup challenge period. Elysium tokens trade on AMMs, so Amphora estimates their 2% depth as 1% of pooled liquidity (GeckoTerminal data) and grades them with the same safe-LTV curve.</P>
+
           <H id="contracts" n="06">Contracts</H>
           <P><b>AmphoraMarket</b> is an isolated lending market for Amphora&apos;s own pools. It is written and tested, and <b>not deployed</b>. It will only go live after an independent security review.</P>
           <ul style={{ margin: "0 0 14px", paddingLeft: 20, fontSize: 16, lineHeight: 1.8, color: "var(--ink-2)" }}>

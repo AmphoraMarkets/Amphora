@@ -70,7 +70,7 @@ button { font-family: inherit; }
 .btn-light { background: #fff; color: var(--ink); }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 
-.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .pill-deep { background: #ddf5ef; color: var(--aqua-ink); }
 .pill-mod { background: #e3eaf7; color: var(--navy); }
 .pill-thin { background: #fff1d6; color: #7a4e00; }
