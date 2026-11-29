@@ -4,7 +4,7 @@ import { ACCOUNT, connect, erc20Balance, fund, installWallet, rpc } from "./wall
 const USDC = "0xb88339CB7199b77E23DB6E890353E22632Ba630f";
 const MORPHO = "0x68e37dE8d93d3496ae143F2E900490f6280C57cD"; // holds plenty of USDC on HyperEVM
 
-test.describe.configure({ timeout: 240_000 });
+test.describe.configure({ timeout: 360_000 });
 
 test.beforeAll(async () => { await fund({ address: USDC, holder: MORPHO, amount: 2_000n * 10n ** 6n }); });
 
@@ -83,7 +83,13 @@ test("turn Morpho soft liquidation on for a loan", async ({ page }) => {
   await installWallet(page, { batch: true });
   await page.goto("/app");
   await connect(page);
-  await page.getByRole("button", { name: /Soft liquidation (on|off)/ }).first().click({ timeout: 60_000 });
+  // Server-side Morpho reads go through the fork and can be slow on a cold one: reload until the loan shows.
+  const softBtn = page.getByRole("button", { name: /Soft liquidation (on|off)/ }).first();
+  await expect(async () => {
+    if (!(await softBtn.isVisible())) { await page.reload(); await connect(page); }
+    await expect(softBtn).toBeVisible({ timeout: 30_000 });
+  }).toPass({ timeout: 180_000 });
+  await softBtn.click();
   // A reused fork may already have it on from an earlier run: switch it off first.
   const off = page.getByRole("button", { name: "Turn soft liquidation off" });
   if (await off.isVisible({ timeout: 10_000 }).catch(() => false)) { await off.click(); await expect(page.getByRole("button", { name: "Turn soft liquidation on" })).toBeVisible({ timeout: 90_000 }); }
