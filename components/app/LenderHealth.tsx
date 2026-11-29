@@ -5,6 +5,7 @@ import { usd } from "@/lib/format";
 import { Logo } from "../Logo";
 import { Icon } from "../Icon";
 import ManageLoan from "./ManageLoan";
+import { RefiBanner, RefiSheet, useRefiOffer } from "./Refinance";
 
 type Level = "Safe" | "Careful" | "At risk" | "No debt";
 const tone: Record<Level, { bg: string; fg: string; bar: string }> = {
@@ -80,6 +81,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange }
               {p.supplied.map((s) => <span key={"s" + s.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "#DDF5EF", color: "#0F6E5E" }}>+{fmtAmt(s.amount)} {s.symbol}</span>)}
               {p.borrowed.map((b) => <span key={"b" + b.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "#FDE7E2", color: "#9B2C16" }}>−{fmtAmt(b.amount)} {b.symbol}</span>)}
             </div>
+            <Refi position={p} mids={mids} onChange={onChange} />
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
               {p.borrowed.length > 0 && <button onClick={() => setManage({ id: p.id, mode: "repay" })} className="btn btn-dark" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Repay</button>}
               <button onClick={() => setManage({ id: p.id, mode: "add" })} className="btn btn-ghost" style={{ minHeight: 44, fontSize: 13, padding: 0, gridColumn: p.borrowed.length ? undefined : "span 2" }}>Add</button>
@@ -91,5 +93,17 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange }
       })}
       {manage && (() => { const pos = positions.find((x) => x.id === manage.id); return pos ? <ManageLoan position={pos} mids={mids} initial={manage.mode} onClose={() => setManage(null)} onDone={() => onChange?.()} /> : null; })()}
     </div>
+  );
+}
+
+function Refi({ position, mids, onChange }: { position: LenderPosition; mids: Record<string, number>; onChange?: () => void }) {
+  const offer = useRefiOffer(position, mids);
+  const [open, setOpen] = useState(false);
+  if (!offer) return null;
+  return (
+    <>
+      <RefiBanner offer={offer} onOpen={() => setOpen(true)} />
+      {open && <RefiSheet position={position} offer={offer} onClose={() => setOpen(false)} onDone={() => onChange?.()} />}
+    </>
   );
 }
