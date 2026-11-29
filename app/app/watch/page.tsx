@@ -5,6 +5,8 @@ import { PageTitle, Skeleton } from "@/components/app/ui";
 import { useRisk } from "@/components/app/hooks";
 import NetInterest from "@/components/app/NetInterest";
 import StressTest from "@/components/app/StressTest";
+import CombinedRisk from "@/components/app/CombinedRisk";
+import type { ClearinghouseState } from "@/lib/hl";
 import { Notice } from "@/components/app/Sheet";
 import type { LenderPosition } from "@/lib/aave";
 import type { FelixTrove } from "@/lib/felix";
@@ -96,6 +98,7 @@ export default function WatchPage() {
   }
   const loans = useQuery({ queryKey: ["watch", addr], enabled: !!addr, queryFn: async () => (await (await fetch(`/api/lenders?user=${addr}`)).json()) as { positions: LenderPosition[]; felix: FelixTrove[]; morpho?: MorphoPosition[] } });
   const risk = useRisk();
+  const perps = useQuery({ queryKey: ["watch-perps", addr], enabled: !!addr, queryFn: async () => (await (await fetch(`/api/account?user=${addr}`)).json()) as ClearinghouseState });
   const saved = !!addr && list.some((s) => s.address.toLowerCase() === addr.toLowerCase());
   const d = loans.data;
   const count = (d?.positions?.length ?? 0) + (d?.felix?.length ?? 0) + (d?.morpho?.length ?? 0);
@@ -134,6 +137,16 @@ export default function WatchPage() {
           {d?.positions?.map((p) => <Row key={p.id} name={p.name} hf={p.debtUsd > 0.01 ? p.healthFactor : null} coll={p.collateralUsd} debt={p.debtUsd} />)}
           {d?.felix?.map((t) => <Row key={t.id} name={`Felix ${t.branch} trove`} hf={t.healthFactor} coll={t.collUsd} debt={t.debt} sub={`liq. ${usd(t.liquidationPrice)}`} />)}
           {d?.morpho?.map((l) => <Row key={l.market.id} name={`Morpho ${l.market.collateral.symbol}/${l.market.loan.symbol}`} hf={l.debt > 0 ? l.healthFactor : null} coll={l.collateralUsd} debt={l.debtUsd} sub={l.liqPrice ? `liq. ${usd(l.liqPrice)}` : undefined} />)}
+          {perps.data && Number(perps.data.marginSummary?.accountValue ?? 0) > 1 && (
+            <div className="card" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ flexGrow: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 600 }}>Hyperliquid perps</div>
+                <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>Account {usd(Number(perps.data.marginSummary.accountValue), true)} · margin used {usd(Number(perps.data.marginSummary.totalMarginUsed ?? 0), true)} · {perps.data.assetPositions?.length ?? 0} positions</div>
+              </div>
+              <span className="pill num" style={{ background: "var(--surface-2)", color: "var(--ink)" }}>{(Number(perps.data.marginSummary.totalNtlPos) / Math.max(1, Number(perps.data.marginSummary.accountValue))).toFixed(1)}x</span>
+            </div>
+          )}
+          {d && <CombinedRisk perps={perps.data} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} positions={d.positions} felix={d.felix} morpho={d.morpho} />}
           <NetInterest wallet={addr} />
           {d && <StressTest positions={d.positions} felix={d.felix} morpho={d.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
           <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Public on-chain data. Saved wallets stay in this browser only.</p>

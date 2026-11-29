@@ -22,6 +22,7 @@ const MorphoLoans = dynamic(() => import("@/components/app/MorphoLoans"), { ssr:
 const HealthAlerts = dynamic(() => import("@/components/app/HealthAlerts"), { ssr: false });
 const NetInterest = dynamic(() => import("@/components/app/NetInterest"), { ssr: false });
 const StressTest = dynamic(() => import("@/components/app/StressTest"), { ssr: false });
+const CombinedRisk = dynamic(() => import("@/components/app/CombinedRisk"), { ssr: false });
 const ToHyperliquid = dynamic(() => import("@/components/app/ToHyperliquid"), { ssr: false });
 import type { MorphoPosition } from "@/lib/morpho";
 import Ticker from "@/components/app/Ticker";
@@ -117,6 +118,7 @@ export default function Dashboard() {
 
       <StartBanner />
       <InstallApp />
+      {connected && <CombinedRisk perps={acct.data} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} positions={loans.data?.positions} felix={loans.data?.felix} morpho={loans.data?.morpho} />}
       {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6, maxWidth: 720 }}>

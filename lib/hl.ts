@@ -51,7 +51,7 @@ export async function perpMarkets() {
 }
 
 export type ClearinghouseState = {
-  marginSummary: { accountValue: string; totalNtlPos: string };
+  marginSummary: { accountValue: string; totalNtlPos: string; totalMarginUsed?: string };
   assetPositions: { position: { coin: string; szi: string; entryPx: string; positionValue: string; unrealizedPnl: string; liquidationPx: string | null; leverage?: { type: string; value: number }; cumFunding?: { sinceOpen: string } } }[];
 };
 
