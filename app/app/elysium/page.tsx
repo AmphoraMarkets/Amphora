@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { PageTitle, Skeleton, TierPill } from "@/components/app/ui";
 import ElysiumBridge from "@/components/app/ElysiumBridge";
+import WithdrawalTracker from "@/components/app/WithdrawalTracker";
 import { Icon } from "@/components/Icon";
 import type { ElysiumToken } from "@/lib/elysium";
 import { pct, usd } from "@/lib/format";
@@ -23,6 +24,7 @@ export default function ElysiumPage() {
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <PageTitle eyebrow="Kinetiq's Hyperliquid L2" title="Elysium" sub="Move HYPE onto Elysium and see which Elysium tokens are deep enough to borrow against." />
         <ElysiumBridge />
+        <WithdrawalTracker />
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>

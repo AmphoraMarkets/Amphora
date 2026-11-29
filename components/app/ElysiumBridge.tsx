@@ -67,17 +67,17 @@ export default function ElysiumBridge() {
       <Notice tone={toElysium ? "ok" : "warn"}>
         {toElysium
           ? "Arrives on Elysium 1:1 as native gas, usually within a few minutes."
-          : "Withdrawals go through Elysium's rollup challenge period (about a week). After that, claim the HYPE on HyperEVM from the official Elysium bridge."}
+          : "Withdrawals wait for Elysium's rollup to confirm (usually a day or two). Then claim the HYPE on HyperEVM below."}
       </Notice>
       <StepList steps={tx.steps} explorer={toElysium ? "https://hyperevmscan.io/tx/" : "https://elysium.kinetiq.xyz/explorer/tx/"} />
       {tx.error && <Notice tone="error">{tx.error}</Notice>}
-      {tx.done && <Notice tone="ok">{toElysium ? "Deposit sent. Your Elysium balance updates once the message lands." : "Withdrawal started. Come back after the challenge period to claim on HyperEVM."}</Notice>}
+      {tx.done && <Notice tone="ok">{toElysium ? "Deposit sent. Your Elysium balance updates once the message lands." : "Withdrawal started. It appears in the list below with a countdown, then a Claim button."}</Notice>}
       {!mounted ? null : !isConnected ? <div style={{ display: "flex", justifyContent: "center" }}><WalletButton /></div> : (
         <button onClick={go} disabled={!!blocked || tx.running} className="btn btn-dark" style={{ minHeight: 50, opacity: blocked || tx.running ? 0.55 : 1 }}>
           {tx.running ? "Confirm in your wallet…" : blocked ?? (toElysium ? "Bridge to Elysium" : "Withdraw to HyperEVM")}
         </button>
       )}
-      <a href="https://elysium.kinetiq.xyz" target="_blank" rel="noopener noreferrer" style={{ alignSelf: "center", fontSize: 13, color: "var(--aqua-deep)", display: "inline-flex", gap: 4, alignItems: "center", minHeight: 40 }}>Official Elysium bridge · claims <Icon name="ext" size={13} /></a>
+      <a href="https://elysium.kinetiq.xyz" target="_blank" rel="noopener noreferrer" style={{ alignSelf: "center", fontSize: 13, color: "var(--aqua-deep)", display: "inline-flex", gap: 4, alignItems: "center", minHeight: 40 }}>Official Elysium bridge <Icon name="ext" size={13} /></a>
     </div>
   );
 }
