@@ -1,13 +1,15 @@
 "use client";
 import dynamic from "next/dynamic";
 const ManageLoan = dynamic(() => import("./ManageLoan"), { ssr: false });
+const CollateralSwap = dynamic(() => import("./CollateralSwap"), { ssr: false });
 import { useEffect, useRef, useState } from "react";
-import type { LenderPosition } from "@/lib/aave";
+import { COLLATERAL_TOKENS, type LenderPosition } from "@/lib/aave";
 import { usd } from "@/lib/format";
 import { Logo } from "../Logo";
 import { Icon } from "../Icon";
 import { RefiBanner, RefiSheet, useRefiOffer } from "./Refinance";
 
+const SWAPPABLE = new Set(Object.values(COLLATERAL_TOKENS).map((t) => t.address.toLowerCase()));
 type Level = "Safe" | "Careful" | "At risk" | "No debt";
 const tone: Record<Level, { bg: string; fg: string; bar: string }> = {
   Safe: { bg: "var(--ok-bg)", fg: "var(--ok-fg)", bar: "#22B39A" },
@@ -22,6 +24,7 @@ const fmtAmt = (n: number) => (n >= 1000 ? n.toLocaleString(undefined, { maximum
 export default function LenderHealth({ positions, loading, mids = {}, onChange, hideEmpty, rescueId }: { positions?: LenderPosition[]; loading?: boolean; mids?: Record<string, number>; onChange?: () => void; hideEmpty?: boolean; rescueId?: string | null }) {
   const [notify, setNotify] = useState(false);
   const [manage, setManage] = useState<{ id: string; mode: "repay" | "add" | "withdraw" } | null>(null);
+  const [swapId, setSwapId] = useState<string | null>(null);
   const alerted = useRef<Set<string>>(new Set());
   const rescued = useRef(false);
   useEffect(() => {
@@ -89,6 +92,9 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
               {p.borrowed.map((b) => <span key={"b" + b.symbol} className="num" style={{ padding: "4px 9px", borderRadius: 99, background: "var(--err-bg)", color: "var(--err-fg)" }}>−{fmtAmt(b.amount)} {b.symbol}</span>)}
             </div>
             <Refi position={p} mids={mids} onChange={onChange} />
+            {p.borrowed.length > 0 && p.supplied.some((s) => s.collateral && SWAPPABLE.has(s.address.toLowerCase())) && (
+              <button onClick={() => setSwapId(p.id)} style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap collateral, keep the loan</button>
+            )}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
               {p.borrowed.length > 0 && <button onClick={() => setManage({ id: p.id, mode: "repay" })} className="btn btn-dark" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Repay</button>}
               <button onClick={() => setManage({ id: p.id, mode: "add" })} className="btn btn-ghost" style={{ minHeight: 44, fontSize: 13, padding: 0, gridColumn: p.borrowed.length ? undefined : "span 2" }}>Add</button>
@@ -98,6 +104,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
           </div>
         );
       })}
+      {swapId && (() => { const pos = positions.find((x) => x.id === swapId); return pos ? <CollateralSwap position={pos} mids={mids} onClose={() => setSwapId(null)} onDone={() => onChange?.()} /> : null; })()}
       {manage && (() => { const pos = positions.find((x) => x.id === manage.id); return pos ? <ManageLoan position={pos} mids={mids} initial={manage.mode} onClose={() => setManage(null)} onDone={() => onChange?.()} /> : null; })()}
     </div>
   );
