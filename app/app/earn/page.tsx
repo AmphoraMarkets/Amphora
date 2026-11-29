@@ -1,4 +1,5 @@
 "use client";
+import HedgeExecutor from "@/components/app/HedgeExecutor";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRates } from "@/components/app/hooks";
@@ -66,8 +67,9 @@ function DeltaNeutral() {
         <li style={{ display: "flex", justifyContent: "space-between" }}><span>2 · Short HYPE perp, 1×</span><b className="num">{px ? num(s / 2 / px, 2) : "—"} HYPE</b></li>
         <li style={{ display: "flex", justifyContent: "space-between" }}><span>3 · Collect funding hourly</span><b className="num" style={{ color: "var(--aqua-deep)" }}>≈ {usd((s / 2) * apr)}/yr</b></li>
       </ol>
-      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Estimate uses the 7-day average on the hedged half of your size. Funding can turn negative; you can close both legs at any time.</p>
-      <a href="https://app.hyperliquid.xyz/trade/HYPE" target="_blank" rel="noopener noreferrer" className="btn btn-dark">Open on Hyperliquid <Icon name="ext" size={16} /></a>
+      <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Estimate uses the 7-day average on the hedged half of your size. Funding can turn negative; you can close both legs at any time. Orders fill at market with up to 1% slippage.</p>
+      <HedgeExecutor sizeUsd={s} />
+      <a href="https://app.hyperliquid.xyz/trade/HYPE" target="_blank" rel="noopener noreferrer" style={{ alignSelf: "center", fontSize: 13, color: "var(--aqua-deep)", display: "inline-flex", gap: 4, alignItems: "center", minHeight: 40 }}>View on Hyperliquid <Icon name="ext" size={13} /></a>
     </div>
   );
 }
