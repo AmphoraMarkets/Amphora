@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 const FixedYield = dynamic(() => import("@/components/app/FixedYield"), { ssr: false, loading: () => <div className="shim" style={{ height: 200, borderRadius: 22 }} /> });
 const LendPanel = dynamic(() => import("@/components/app/LendPanel"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const StakeKhype = dynamic(() => import("@/components/app/StakeKhype"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
+const StrategyCalculator = dynamic(() => import("@/components/app/StrategyCalculator"), { ssr: false, loading: () => <div className="shim" style={{ height: 420, borderRadius: 22 }} /> });
 const MorphoLeverage = dynamic(() => import("@/components/app/MorphoLeverage"), { ssr: false });
 const LeverageLoop = dynamic(() => import("@/components/app/LeverageLoop"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const HedgeExecutor = dynamic(() => import("@/components/app/HedgeExecutor"), { ssr: false, loading: () => <div className="shim" style={{ height: 120, borderRadius: 16 }} /> });
@@ -126,6 +127,8 @@ export default function Earn() {
       <PageTitle title="Earn" sub="Real yield from Hyperliquid funding, run from your own wallet. Amphora pools follow after review." />
       <Seg value={tab} onChange={setTab} />
       {tab === "strats" ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <StrategyCalculator />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 14, alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <DeltaNeutral />
@@ -137,6 +140,7 @@ export default function Earn() {
             <Soon title="Covered call HYPE" body="Sell calls against HYPE you hold and collect the premium upfront, routed through Derive." />
             <Soon title="Principal protected" body="Supply USDC to an Amphora pool. Only the interest buys upside exposure, so the deposit stays intact." />
           </div>
+        </div>
         </div>
       ) : <Pools />}
     </div>
