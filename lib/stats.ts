@@ -41,9 +41,11 @@ export async function recordEvent(e: { type: "connect" | "tx"; address: string; 
 export async function readStats(days = 30) {
   const out: { day: string; wallets: number; connects: number; tx: Record<string, number>; usd: Record<string, number> }[] = [];
   const all = new Set<string>();
-  for (let i = days - 1; i >= 0; i--) {
-    const d = dayKey(Date.now() - i * 86400_000);
-    const x = await readDay(d);
+  const keys = Array.from({ length: days }, (_, j) => dayKey(Date.now() - (days - 1 - j) * 86400_000));
+  const all_ = await Promise.all(keys.map((d) => readDay(d)));
+  for (let j = 0; j < days; j++) {
+    const d = keys[j];
+    const x = all_[j];
     Object.keys(x.wallets).forEach((w) => all.add(w));
     out.push({ day: d, wallets: Object.keys(x.wallets).length, connects: x.connects, tx: x.tx, usd: x.usd });
   }
