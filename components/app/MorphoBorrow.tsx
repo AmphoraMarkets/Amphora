@@ -1,4 +1,7 @@
 "use client";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+const ToHyperliquid = dynamic(() => import("./ToHyperliquid"), { ssr: false });
 import { useAccount } from "wagmi";
 import { formatUnits, parseUnits, type Address } from "viem";
 import { COLLATERAL_TOKENS, erc20Abi, wethAbi } from "@/lib/aave";
@@ -10,6 +13,7 @@ import WalletButton from "./WalletButton";
 
 /** Borrow on one Morpho Blue market from the wallet: wrap (HYPE) → approve → supply collateral → borrow. */
 export default function MorphoBorrow({ market, collateral, collateralAmount, borrowAmount, onClose }: { market: MorphoMarket; collateral: string; collateralAmount: number; borrowAmount: number; onClose: () => void }) {
+  const [toHl, setToHl] = useState(false);
   const col = COLLATERAL_TOKENS[collateral];
   const { address, isConnected } = useAccount();
   const tx = useSteps(undefined, "borrow");
@@ -71,6 +75,8 @@ export default function MorphoBorrow({ market, collateral, collateralAmount, bor
       <StepList steps={tx.steps} />
       {tx.error && <Notice tone="error">{tx.error}</Notice>}
       {tx.done && <Notice tone="ok">Done. {market.loan.symbol} is in your wallet on HyperEVM. Manage the loan from the Dashboard.</Notice>}
+      {tx.done && market.loan.symbol === "USDC" && <button onClick={() => setToHl(true)} className="btn btn-ghost" style={{ minHeight: 46 }}>Send this USDC to Hyperliquid to trade</button>}
+      {toHl && <ToHyperliquid initial={amt} onClose={() => setToHl(false)} />}
       {!isConnected ? <div style={{ display: "flex", justifyContent: "center" }}><WalletButton /></div> : tx.done ? <button onClick={onClose} className="btn btn-dark" style={{ minHeight: 50 }}>Close</button> : (
         <button onClick={go} disabled={!!blocked || tx.running} className="btn btn-dark" style={{ minHeight: 50, opacity: blocked || tx.running ? 0.55 : 1 }}>{tx.running ? "Confirm in your wallet…" : blocked ?? (tx.error ? "Try again" : `Start · ${plan.length} steps`)}</button>
       )}

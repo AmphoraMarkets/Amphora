@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+const ToHyperliquid = dynamic(() => import("./ToHyperliquid"), { ssr: false });
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAccount, useChainId, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
@@ -20,6 +22,7 @@ type Step = { key: string; label: string; state: StepState; hash?: Hash };
 export default function DirectBorrow({ lenderId, collateral, borrow, collateralAmount, borrowAmount, onClose }: {
   lenderId: string; collateral: string; borrow: string; collateralAmount: number; borrowAmount: number; onClose: () => void;
 }) {
+  const [toHl, setToHl] = useState(false);
   const m = AAVE_MARKETS[lenderId];
   const col = COLLATERAL_TOKENS[collateral];
   const bor = BORROW_TOKENS[borrow];
@@ -128,6 +131,8 @@ export default function DirectBorrow({ lenderId, collateral, borrow, collateralA
         )}
         {error && <div style={{ background: "var(--err-bg)", color: "var(--err-fg)", borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>{error}</div>}
         {done && <div style={{ background: "var(--ok-bg)", color: "var(--ok-fg)", borderRadius: 14, padding: "10px 12px", fontSize: 14, lineHeight: 1.5 }}>Done. {bor.symbol} is in your wallet on HyperEVM, and your position lives on {m.name}. Track its health on the Dashboard.</div>}
+      {done && bor.symbol === "USDC" && <button onClick={() => setToHl(true)} className="btn btn-ghost" style={{ minHeight: 46 }}>Send this USDC to Hyperliquid to trade</button>}
+      {toHl && <ToHyperliquid initial={borrowAmount} onClose={() => setToHl(false)} />}
 
         {!isConnected ? (
           <div style={{ display: "flex", justifyContent: "center" }}><WalletButton /></div>

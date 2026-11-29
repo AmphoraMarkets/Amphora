@@ -21,6 +21,8 @@ import MorphoLoans from "@/components/app/MorphoLoans";
 import HealthAlerts from "@/components/app/HealthAlerts";
 import NetInterest from "@/components/app/NetInterest";
 import StressTest from "@/components/app/StressTest";
+import dynamic from "next/dynamic";
+const ToHyperliquid = dynamic(() => import("@/components/app/ToHyperliquid"), { ssr: false });
 import type { MorphoPosition } from "@/lib/morpho";
 import Ticker from "@/components/app/Ticker";
 import { elysium, hyperEvm } from "@/lib/chains";
@@ -35,6 +37,7 @@ function greeting() {
 export default function Dashboard() {
   // Deep link from a health alert: /app?rescue=morpho:<marketId> | aave:<lenderId> | felix:<troveId>
   const [rescue, setRescue] = useState<string | null>(null);
+  const [toHl, setToHl] = useState(false);
   useEffect(() => { setRescue(new URLSearchParams(window.location.search).get("rescue")); }, []);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -130,6 +133,14 @@ export default function Dashboard() {
           {!!loans.data?.felix?.length && <FelixTroves troves={loans.data.felix} rescueId={rescue?.startsWith("felix:") ? rescue.slice(6) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
           {!!loans.data?.morpho?.length && <MorphoLoans loans={loans.data.morpho} rescueId={rescue?.startsWith("morpho:") ? rescue.slice(7) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
           <LenderHealth positions={loans.data?.positions} rescueId={rescue?.startsWith("aave:") ? rescue.slice(5) : null} hideEmpty={!!loans.data?.felix?.length || !!loans.data?.morpho?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
+          {address && (
+            <button onClick={() => setToHl(true)} className="card lift" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, border: 0, cursor: "pointer", textAlign: "left", color: "var(--ink)" }}>
+              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name="bridge" size={20} /></span>
+              <span style={{ flexGrow: 1 }}><b>Trade on Hyperliquid</b><span style={{ display: "block", fontSize: 13, color: "var(--muted)" }}>Send USDC from HyperEVM to your perps account in one step</span></span>
+              <Icon name="arrow" size={16} />
+            </button>
+          )}
+          {toHl && <ToHyperliquid onClose={() => setToHl(false)} />}
           {address && <NetInterest wallet={address} />}
           {address && loans.data && <StressTest positions={loans.data.positions} felix={loans.data.felix} morpho={loans.data.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
           {address && <HealthAlerts wallet={address} hasDebt={(loans.data?.positions ?? []).some((p) => p.debtUsd > 1) || !!loans.data?.felix?.length || !!loans.data?.morpho?.some((m) => m.debt > 0)} />}
