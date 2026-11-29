@@ -1,10 +1,11 @@
 "use client";
+import dynamic from "next/dynamic";
+const ManageLoan = dynamic(() => import("./ManageLoan"), { ssr: false });
 import { useEffect, useRef, useState } from "react";
 import type { LenderPosition } from "@/lib/aave";
 import { usd } from "@/lib/format";
 import { Logo } from "../Logo";
 import { Icon } from "../Icon";
-import ManageLoan from "./ManageLoan";
 import { RefiBanner, RefiSheet, useRefiOffer } from "./Refinance";
 
 type Level = "Safe" | "Careful" | "At risk" | "No debt";

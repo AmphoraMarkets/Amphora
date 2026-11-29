@@ -14,7 +14,7 @@ export default function StartBanner() {
         <div style={{ fontWeight: 600 }}>New to Amphora?</div>
         <div style={{ fontSize: 13, color: "var(--ink-2)" }}>Four guided steps to your first loan, stake or hedge.</div>
       </div>
-      <Link href="/app/start" className="btn btn-dark" style={{ minHeight: 44, padding: "0 16px", fontSize: 14 }}>Start <Icon name="arrow" size={14} /></Link>
+      <Link href="/app/start" aria-label="Start the guided setup" className="btn btn-dark" style={{ minHeight: 44, padding: "0 16px", fontSize: 14 }}>Start <Icon name="arrow" size={14} /></Link>
       <button onClick={() => { try { localStorage.setItem("amphora-start-dismissed", "1"); } catch {} setShow(false); }} aria-label="Dismiss" style={{ width: 44, height: 44, border: 0, background: "transparent", cursor: "pointer", fontSize: 20, color: "var(--muted)" }}>×</button>
     </div>
   );

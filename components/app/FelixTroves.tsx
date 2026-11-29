@@ -1,6 +1,7 @@
 "use client";
+import dynamic from "next/dynamic";
+const FelixManage = dynamic(() => import("./FelixManage"), { ssr: false });
 import { useState } from "react";
-import FelixManage from "./FelixManage";
 import type { FelixTrove } from "@/lib/felix";
 import { pct, usd } from "@/lib/format";
 import { Logo } from "../Logo";

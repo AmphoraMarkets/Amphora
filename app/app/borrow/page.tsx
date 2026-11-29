@@ -1,4 +1,7 @@
 "use client";
+import dynamic from "next/dynamic";
+const FelixOpen = dynamic(() => import("@/components/app/FelixOpen"), { ssr: false });
+const DirectBorrow = dynamic(() => import("@/components/app/DirectBorrow"), { ssr: false });
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRates, useRisk } from "@/components/app/hooks";
@@ -7,8 +10,6 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { pct, usd, num } from "@/lib/format";
 import Ticker from "@/components/app/Ticker";
-import DirectBorrow from "@/components/app/DirectBorrow";
-import FelixOpen from "@/components/app/FelixOpen";
 import RateHistory from "@/components/app/RateHistory";
 import RateAlerts from "@/components/app/RateAlerts";
 

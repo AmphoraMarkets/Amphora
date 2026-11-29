@@ -1,8 +1,9 @@
 "use client";
-import HedgeExecutor from "@/components/app/HedgeExecutor";
-import StakeKhype from "@/components/app/StakeKhype";
-import LeverageLoop from "@/components/app/LeverageLoop";
-import LendPanel from "@/components/app/LendPanel";
+import dynamic from "next/dynamic";
+const LendPanel = dynamic(() => import("@/components/app/LendPanel"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
+const StakeKhype = dynamic(() => import("@/components/app/StakeKhype"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
+const LeverageLoop = dynamic(() => import("@/components/app/LeverageLoop"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
+const HedgeExecutor = dynamic(() => import("@/components/app/HedgeExecutor"), { ssr: false, loading: () => <div className="shim" style={{ height: 120, borderRadius: 16 }} /> });
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRates } from "@/components/app/hooks";

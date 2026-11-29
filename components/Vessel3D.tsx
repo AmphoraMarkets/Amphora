@@ -2,7 +2,7 @@
 
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
-import { Component, Suspense, useMemo, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { Mark } from "./Mark";
 
@@ -138,10 +138,21 @@ export default function Vessel3D({ fill = 0.6, size = 420 }: { fill?: number; si
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [ok] = useState(webglAvailable);
   const [camZ] = useState(() => (typeof window !== "undefined" && window.innerWidth < 640 ? 7.2 : 5.2));
+  const [visible, setVisible] = useState(true);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { rootMargin: "100px" });
+    io.observe(el);
+    const vis = () => setVisible(!document.hidden && el.getBoundingClientRect().bottom > 0);
+    document.addEventListener("visibilitychange", vis);
+    return () => { io.disconnect(); document.removeEventListener("visibilitychange", vis); };
+  }, []);
   const fallback = <div style={{ display: "flex", justifyContent: "center" }}><Mark size={size * 0.55} id="fb" title="Amphora glass vessel" /></div>;
   if (!ok) return fallback;
   return (
     <div
+      ref={ref}
       style={{ width: "100%", height: size, touchAction: "pan-y" }}
       onPointerMove={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
@@ -152,7 +163,7 @@ export default function Vessel3D({ fill = 0.6, size = 420 }: { fill?: number; si
       aria-label="Amphora glass vessel filled with liquidity"
     >
       <GLBoundary fallback={fallback}>
-        <Canvas dpr={[1, 1.75]} camera={{ position: [0, 0.05, camZ], fov: 38 }} gl={{ alpha: true, antialias: true }}>
+        <Canvas frameloop={visible ? "always" : "never"} dpr={[1, 1.5]} camera={{ position: [0, 0.05, camZ], fov: 38 }} gl={{ alpha: true, antialias: true }}>
           <Suspense fallback={null}>
             <ambientLight intensity={0.9} />
             <directionalLight position={[3, 4, 5]} intensity={1.4} />
