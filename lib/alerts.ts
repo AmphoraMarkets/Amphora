@@ -1,5 +1,5 @@
 import { get, put } from "@vercel/blob";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { createHash } from "crypto";
 import { BORROWS, LENDERS, loadLenderData, quotesFor, type BorrowKey, type CollateralKey } from "./rates";
 import { reserveStatuses } from "./onchain";
