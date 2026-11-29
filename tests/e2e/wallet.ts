@@ -4,11 +4,15 @@ export const FORK = process.env.E2E_FORK_RPC ?? "http://127.0.0.1:8545";
 export const ACCOUNT = "0x00000000000000000000000000000000000e2e01";
 
 let id = 1;
+/** JSON-RPC to the fork. The fork's upstream RPC can rate-limit a cold read; those are retried with backoff. */
 export async function rpc<T = unknown>(method: string, params: unknown[] = []): Promise<T> {
-  const r = await fetch(FORK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: id++, method, params }) });
-  const j = (await r.json()) as { result?: T; error?: { message: string } };
-  if (j.error) throw new Error(`${method}: ${j.error.message}`);
-  return j.result as T;
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(FORK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: id++, method, params }) });
+    const j = (await r.json()) as { result?: T; error?: { message: string } };
+    if (!j.error) return j.result as T;
+    if (attempt < 6 && /rate limit|429|timeout/i.test(j.error.message)) { await new Promise((res) => setTimeout(res, 1500 * (attempt + 1))); continue; }
+    throw new Error(`${method}: ${j.error.message}`);
+  }
 }
 
 const pad = (a: string) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
@@ -36,10 +40,13 @@ export async function installWallet(page: Page, opts: { batch?: boolean } = {}) 
   await page.addInitScript(({ rpcUrl, account, batch }) => {
     let n = 1;
     const call = async (method: string, params: unknown[] = []) => {
-      const r = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: n++, method, params }) });
-      const j = await r.json();
-      if (j.error) throw Object.assign(new Error(j.error.message), { code: j.error.code ?? -32603, data: j.error.data });
-      return j.result;
+      for (let attempt = 0; ; attempt++) {
+        const r = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: n++, method, params }) });
+        const j = await r.json();
+        if (!j.error) return j.result;
+        if (attempt < 6 && /rate limit|429|timeout/i.test(String(j.error.message))) { await new Promise((res) => setTimeout(res, 1500 * (attempt + 1))); continue; }
+        throw Object.assign(new Error(j.error.message), { code: j.error.code ?? -32603, data: j.error.data });
+      }
     };
     const bundles = new Map<string, string[]>();
     const listeners: Record<string, ((x: unknown) => void)[]> = {};
