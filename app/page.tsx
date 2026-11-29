@@ -103,7 +103,7 @@ export default async function Landing() {
           </p>
           <div className="rise" style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", animationDelay: ".24s" }}>
             <Link href="/app" className="btn btn-dark" style={{ minHeight: 56, padding: "0 30px", fontSize: 17 }}>Launch app <Icon name="arrow" size={18} /></Link>
-            <a href="#how" className="btn btn-ghost glass" style={{ minHeight: 56, padding: "0 30px", fontSize: 17 }}>How it works</a>
+            <Link href="/app/start" className="btn btn-ghost glass" style={{ minHeight: 56, padding: "0 30px", fontSize: 17 }}>New here? Start</Link>
           </div>
 
           <div style={{ position: "relative", width: "100%", maxWidth: 900, height: "clamp(440px, 48vw, 580px)", marginTop: 6 }}>

@@ -11,6 +11,7 @@ import { Logo } from "@/components/Logo";
 import { Mark } from "@/components/Mark";
 import WalletButton from "@/components/app/WalletButton";
 import LiquidationWatch from "@/components/app/LiquidationWatch";
+import StartBanner from "@/components/app/StartBanner";
 import LenderHealth from "@/components/app/LenderHealth";
 import type { LenderPosition } from "@/lib/aave";
 import type { FelixTrove } from "@/lib/felix";
@@ -102,11 +103,12 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <StartBanner />
       {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(68px, 1fr))", gap: 10, maxWidth: 640 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8, maxWidth: 640 }}>
         {[["/app/borrow", "Borrow", "borrow"], ["/app/swap", "Swap", "swap"], ["/app/earn", "Earn", "earn"], ["/app/history", "History", "refresh"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
-          <Link key={h} href={h} className="card lift" style={{ padding: "14px 8px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 14, fontWeight: 600 }}>
+          <Link key={h} href={h} className="card lift" style={{ padding: "12px 4px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 12, fontWeight: 600 }}>
             <span style={{ width: 40, height: 40, borderRadius: 12, background: "var(--navy)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>{l}
           </Link>
         ))}
