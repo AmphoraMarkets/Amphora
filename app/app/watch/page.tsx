@@ -32,6 +32,53 @@ function Row({ name, hf, coll, debt, sub }: { name: string; hf: number | null; c
   );
 }
 
+type Agg = { address: string; label: string; worth: number; debt: number; netMonth: number; hf: number | null };
+
+/** Totals across every saved wallet: net worth in lending, debt, net interest per month and the riskiest loan. */
+function AllWallets({ list, onPick }: { list: Saved[]; onPick: (a: string) => void }) {
+  const q = useQuery({
+    queryKey: ["watch-all", list.map((s) => s.address).join(",")],
+    queryFn: async (): Promise<Agg[]> => Promise.all(list.map(async (s) => {
+      const [n, l] = await Promise.all([
+        fetch(`/api/v1/wallets/${s.address}/interest`).then((r) => r.json()).catch(() => null),
+        fetch(`/api/v1/wallets/${s.address}/loans`).then((r) => r.json()).catch(() => null)
+      ]) as [{ netWorthUsd?: number; netMonthUsd?: number } | null, { positions?: LenderPosition[]; felix?: FelixTrove[]; morpho?: MorphoPosition[] } | null];
+      const hfs = [...(l?.positions ?? []).filter((p) => p.debtUsd > 1).map((p) => p.healthFactor), ...(l?.felix ?? []).map((t) => t.healthFactor), ...(l?.morpho ?? []).filter((m) => m.debt > 0).map((m) => m.healthFactor)].filter((x): x is number => x != null);
+      const debt = (l?.positions ?? []).reduce((a, p) => a + p.debtUsd, 0) + (l?.felix ?? []).reduce((a, t) => a + t.debt, 0) + (l?.morpho ?? []).reduce((a, m) => a + m.debtUsd, 0);
+      return { address: s.address, label: s.label, worth: n?.netWorthUsd ?? 0, debt, netMonth: n?.netMonthUsd ?? 0, hf: hfs.length ? Math.min(...hfs) : null };
+    })),
+    staleTime: 60_000
+  });
+  if (list.length < 2) return null;
+  const rows = q.data ?? [];
+  const tot = rows.reduce((a, r) => ({ worth: a.worth + r.worth, debt: a.debt + r.debt, net: a.net + r.netMonth }), { worth: 0, debt: 0, net: 0 });
+  const worst = rows.filter((r) => r.hf != null).sort((a, b) => (a.hf as number) - (b.hf as number))[0];
+  return (
+    <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="label">All saved wallets · {list.length}</div>
+      {q.isLoading ? <Skeleton h={90} /> : (
+        <>
+          <div className="num" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+            {[["Net worth", usd(tot.worth, true)], ["Debt", usd(tot.debt, true)], ["Net interest", `${tot.net >= 0 ? "+" : "−"}${usd(Math.abs(tot.net), Math.abs(tot.net) >= 10_000)}/mo`], ["Riskiest", worst ? `${worst.label} · ${(worst.hf as number).toFixed(2)}` : "no loans"]].map(([k, v]) => (
+              <div key={k} style={{ background: "var(--surface-2)", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{k}</div><div style={{ fontWeight: 600, fontSize: 15 }}>{v}</div></div>
+            ))}
+          </div>
+          {rows.map((r) => {
+            const [bg, fg] = hfTone(r.hf);
+            return (
+              <button key={r.address} onClick={() => onPick(r.address)} style={{ display: "flex", alignItems: "center", gap: 10, border: 0, background: "transparent", cursor: "pointer", minHeight: 40, padding: 0, color: "var(--ink)", textAlign: "left" }}>
+                <span style={{ flexGrow: 1, fontWeight: 600, fontSize: 14 }}>{r.label}</span>
+                <span className="num" style={{ fontSize: 13, color: "var(--ink-2)" }}>{usd(r.worth, true)}</span>
+                <span className="pill num" style={{ background: bg, color: fg }}>{r.hf == null ? "—" : r.hf.toFixed(2)}</span>
+              </button>
+            );
+          })}
+        </>
+      )}
+    </div>
+  );
+}
+
 /** Read-only view of any wallet: nothing is signed here, and nothing is sent anywhere but Amphora's read APIs. */
 export default function WatchPage() {
   const [input, setInput] = useState("");
@@ -55,7 +102,7 @@ export default function WatchPage() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 720 }}>
-      <PageTitle eyebrow="Read-only" title="Watch a wallet" sub="Paste any HyperEVM address to see its loans, health, net interest and how it holds up if prices fall." />
+      <PageTitle eyebrow="Read-only" title="Watch a wallet" sub="Paste any HyperEVM address to see its loans, health, net interest and how it holds up if prices fall. Save several to see them added up." />
       <form onSubmit={(e) => { e.preventDefault(); open(input); }} style={{ display: "flex", gap: 8 }}>
         <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="0x…" aria-label="Wallet address" spellCheck={false}
           className="num" style={{ flexGrow: 1, minWidth: 0, minHeight: 48, borderRadius: 14, border: "1px solid var(--line-2)", padding: "0 14px", fontSize: 15, background: "var(--surface)", color: "var(--ink)" }} />
@@ -71,6 +118,7 @@ export default function WatchPage() {
           ))}
         </div>
       )}
+      <AllWallets list={list} onPick={(a) => { setInput(a); open(a); }} />
       {addr && (
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
