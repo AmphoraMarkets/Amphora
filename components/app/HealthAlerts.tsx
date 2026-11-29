@@ -34,6 +34,31 @@ export default function HealthAlerts({ wallet, hasDebt = true }: { wallet: `0x${
     }).catch(() => {});
   }, [id]);
 
+  // Price alerts: one-shot, removed once they fire.
+  const [coin, setCoin] = useState<"HYPE" | "BTC" | "ETH">("HYPE");
+  const [dir, setDir] = useState<"above" | "below">("below");
+  const [px, setPx] = useState("");
+  const prices = rules.filter((r) => r.type === "price") as Extract<Rule, { type: "price" }>[];
+
+  async function persist(keep: Rule[], ok: string) {
+    setBusy(true); setMsg(null);
+    try {
+      let s = sub;
+      if (!s) {
+        if ((await Notification.requestPermission()) !== "granted") throw new Error("Notifications are blocked for this site. Allow them in your browser settings.");
+        s = await (await navigator.serviceWorker.ready).pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(KEY) });
+        setSub(s);
+      }
+      const r = await fetch("/api/alerts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: s.toJSON(), rules: keep }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error ?? "Could not save");
+      setRules(j.rules);
+      setMsg({ tone: "ok", text: ok });
+    } catch (e) {
+      setMsg({ tone: "error", text: String((e as Error).message ?? e) });
+    } finally { setBusy(false); }
+  }
+
   async function save(on: boolean, which: "health" | "digest" = "health") {
     setBusy(true); setMsg(null);
     try {
@@ -81,6 +106,24 @@ export default function HealthAlerts({ wallet, hasDebt = true }: { wallet: `0x${
             {mine && <button onClick={() => save(false)} disabled={busy} className="btn btn-ghost" style={{ minHeight: 46 }}>Turn off</button>}
           </div>
         </>
+      )}
+      {support === "ok" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid var(--line-2)", paddingTop: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 600 }}>Price alerts</div>
+          <div style={{ display: "flex", gap: 6 }}>
+            <select aria-label="Coin" value={coin} onChange={(e) => setCoin(e.target.value as typeof coin)} style={{ minHeight: 44, borderRadius: 12, border: "1px solid var(--line-2)", padding: "0 8px", background: "var(--surface)", color: "var(--ink)" }}>{["HYPE", "BTC", "ETH"].map((c) => <option key={c}>{c}</option>)}</select>
+            <select aria-label="Direction" value={dir} onChange={(e) => setDir(e.target.value as typeof dir)} style={{ minHeight: 44, borderRadius: 12, border: "1px solid var(--line-2)", padding: "0 8px", background: "var(--surface)", color: "var(--ink)" }}><option value="below">falls below</option><option value="above">rises above</option></select>
+            <input inputMode="decimal" placeholder="$ price" aria-label="Price" value={px} onChange={(e) => setPx(e.target.value.replace(/[^0-9.]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, minHeight: 44, borderRadius: 12, border: "1px solid var(--line-2)", padding: "0 10px", background: "var(--surface)", color: "var(--ink)" }} />
+          </div>
+          <button disabled={busy || !(Number(px) > 0) || prices.length >= 8} onClick={() => persist([...rules, { id: `price-${coin}-${dir}-${Date.now().toString(36)}`, type: "price", coin, dir, px: Number(px) } as Rule], `Set. You get one ping when ${coin} ${dir === "above" ? "rises above" : "falls below"} $${Number(px).toLocaleString()}.`).then(() => setPx(""))}
+            className="btn btn-ghost" style={{ minHeight: 44, opacity: busy || !(Number(px) > 0) ? 0.6 : 1 }}>{prices.length >= 8 ? "Up to 8 price alerts" : "Add price alert"}</button>
+          {prices.map((r) => (
+            <div key={r.id} className="num" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 13, background: "var(--surface-2)", borderRadius: 12, padding: "4px 4px 4px 12px" }}>
+              <span>{r.coin} {r.dir === "above" ? "≥" : "≤"} ${r.px.toLocaleString()}</span>
+              <button aria-label={`Remove ${r.coin} alert`} disabled={busy} onClick={() => persist(rules.filter((x) => x.id !== r.id), "Price alert removed.")} style={{ border: 0, background: "transparent", cursor: "pointer", minWidth: 36, minHeight: 36, fontSize: 16, color: "var(--ink)" }}>×</button>
+            </div>
+          ))}
+        </div>
       )}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       {hasDebt && <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.5 }}>Checked every 5 minutes across HyperLend, HypurrFi, Felix and Morpho. Alerts can arrive late; they help, but they are not a guarantee against liquidation.</p>}

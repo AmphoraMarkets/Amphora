@@ -17,7 +17,8 @@ export type Rule =
   | { id: string; type: "above"; lender: string; borrow: BorrowKey; collateral: CollateralKey; apy: number }
   | { id: string; type: "cheaper"; lender: string; borrow: BorrowKey; collateral: CollateralKey; pp: number }
   | { id: string; type: "health"; wallet: `0x${string}`; hf: number }
-  | { id: string; type: "digest"; wallet: `0x${string}` };
+  | { id: string; type: "digest"; wallet: `0x${string}` }
+  | { id: string; type: "price"; coin: "HYPE" | "BTC" | "ETH"; dir: "above" | "below"; px: number };
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 type Entry = { sub: PushSub; rules: Rule[]; created: number; last: Record<string, number> };
 type Store = Record<string, Entry>;
@@ -39,6 +40,7 @@ async function write(s: Store) {
 }
 
 const validRule = (r: Rule): boolean =>
+  r?.type === "price" ? typeof r.id === "string" && r.id.length <= 60 && ["HYPE", "BTC", "ETH"].includes(r.coin) && (r.dir === "above" || r.dir === "below") && r.px > 0 && r.px < 1e7 :
   r?.type === "digest" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) :
   r?.type === "health" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) && r.hf >= 1.05 && r.hf <= 3 :
   r && typeof r.id === "string" && r.id.length <= 40 && r.borrow in BORROWS && r.collateral in { HYPE: 1, kHYPE: 1, BTC: 1, ETH: 1 } &&
@@ -46,7 +48,7 @@ const validRule = (r: Rule): boolean =>
 
 export async function saveAlerts(sub: PushSub, rules: Rule[]) {
   if (!sub?.endpoint?.startsWith("https://") || !sub.keys?.p256dh || !sub.keys?.auth) throw new Error("Bad subscription");
-  const clean = rules.filter(validRule).slice(0, 10);
+  const clean = rules.filter(validRule).slice(0, 20);
   const s = await read();
   const id = subId(sub.endpoint);
   if (clean.length === 0) delete s[id];
@@ -87,7 +89,7 @@ export async function runAlerts() {
   for (const id of ids) {
     const e = store[id];
     for (const r of e.rules) {
-      if (r.type === "health" || r.type === "digest") continue;
+      if (r.type === "health" || r.type === "digest" || r.type === "price") continue;
       if (now - (e.last[r.id] ?? 0) < COOLDOWN_MS) continue;
       const qs = quotes(r.collateral, r.borrow).filter((q) => q.open);
       const best = [...qs].sort((a, b) => a.apy - b.apy)[0];
@@ -194,4 +196,32 @@ export async function runDigest() {
   }
   if (sent || removed) await write(store);
   return { sent, removed };
+}
+
+/** One-shot price alerts (HYPE, BTC, ETH from Hyperliquid mids), checked with the 5-minute health run; fired rules are removed. */
+export async function runPrice() {
+  vapid();
+  const store = await read();
+  const has = Object.values(store).some((e) => e.rules.some((r) => r.type === "price"));
+  if (!has) return { sent: 0 };
+  const mids = (await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "allMids" }), cache: "no-store" }).then((r) => r.json())) as Record<string, string>;
+  let sent = 0, changed = false;
+  for (const [id, e] of Object.entries(store)) {
+    const fired: string[] = [];
+    for (const r of e.rules) {
+      if (r.type !== "price") continue;
+      const px = Number(mids[r.coin]);
+      if (!px || (r.dir === "above" ? px < r.px : px > r.px)) continue;
+      try {
+        await webpush.sendNotification(e.sub, JSON.stringify({ title: `${r.coin} is ${r.dir} $${r.px.toLocaleString("en-US")}`, body: `Now $${px.toLocaleString("en-US", { maximumFractionDigits: px < 100 ? 3 : 0 })}. Tap to check your loans.`, url: "/app" }), { TTL: 1800, urgency: "high" });
+        fired.push(r.id); sent++;
+      } catch (err) {
+        const code = (err as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) { delete store[id]; changed = true; break; }
+      }
+    }
+    if (fired.length && store[id]) { store[id].rules = store[id].rules.filter((r) => !fired.includes(r.id)); changed = true; }
+  }
+  if (changed) await write(store);
+  return { sent };
 }
