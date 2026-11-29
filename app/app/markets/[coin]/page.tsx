@@ -74,6 +74,7 @@ export default async function CoinPage({ params }: { params: Promise<{ coin: str
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
         <Link href="/app/earn" className="btn btn-ghost">Earn funding</Link>
         <Link href={`/app/borrow?collateral=${r.coin === "HYPE" ? "HYPE" : r.coin === "BTC" ? "BTC" : r.coin === "ETH" ? "ETH" : "HYPE"}`} className="btn btn-dark">Borrow against</Link>
+        <Link href={`/s?t=market&coin=${r.coin}`} className="btn btn-ghost" style={{ gridColumn: "span 2" }}>Share {r.coin} safe LTV</Link>
       </div>
     </div>
   );

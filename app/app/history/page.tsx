@@ -51,8 +51,11 @@ export default function HistoryPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <PageTitle title="History" sub="Your PnL, funding, interest and every transaction you signed through Amphora." />
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
       <div role="radiogroup" aria-label="Period" style={{ display: "flex", gap: 6 }}>
         {[7, 30, 90].map((d) => <button key={d} role="radio" aria-checked={days === d} onClick={() => setDays(d)} style={{ minHeight: 40, padding: "0 16px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, fontSize: 14, background: days === d ? "var(--navy)" : "#fff", color: days === d ? "#fff" : "var(--ink)", boxShadow: days === d ? "none" : "inset 0 0 0 1px #DDE5E3" }}>{d} days</button>)}
+      </div>
+      {hl && <a href={`/s?t=pnl&user=${address}&days=${days}`} className="btn btn-ghost" style={{ minHeight: 40, padding: "0 14px", fontSize: 14, marginLeft: "auto" }}>Share result</a>}
       </div>
 
       {q.isLoading ? <Skeleton h={120} /> : (
