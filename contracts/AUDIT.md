@@ -100,6 +100,68 @@ Fixed during self-review:
   debt shares round up on borrow and down on partial repay. Virtual shares (1e6) and a virtual
   asset (1) blunt first-depositor inflation.
 
+## AmphoraMorphoSwap self-review
+
+Status: **unaudited, not deployed.** The UI for it stays behind `NEXT_PUBLIC_MORPHO_SWAP`.
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| Unit + attack tests (`test/MorphoSwap.test.js`, mock Morpho with share accounting, LLTV check and authorization; hostile router modes) | 17 passing |
+| Randomized campaign, 3 seeds × 400 runs of leverage / swapCollateral / close with random sizes, prices, interest drift and slippage (`FUZZ_RUNS=400 FUZZ_SEED=…`) | All invariants hold; ~50% of runs revert on purpose (unsafe inputs) and leave no state behind |
+| Slither 0.11, all detectors | No high or medium findings left that apply; triage below |
+| Mainnet-fork run against real Morpho + KyberSwap (`scripts/forkMorphoSwap.js`) | Swap, leverage and close succeed on HyperEVM state |
+
+Invariants asserted after every fuzz step: the helper ends with zero balance of every token and zero
+router allowance; the flash loan is always repaid (Morpho's loan-token cash moves only by real debt
+change); no position other than the caller's changes; every position the helper touched passes the
+LLTV check.
+
+### Attack scenarios tested
+
+| Scenario | Outcome |
+|---|---|
+| Anyone calls `onMorphoFlashLoan` directly | `NotMorpho` |
+| Morpho calls the callback with no operation running | `NotActive` |
+| Attacker calls `close` / `swapCollateral` / `leverage` while a victim has authorized the helper | Every Morpho action is on behalf of `msg.sender`; attacker gets `NoDebt` or Morpho's health revert, the victim's position is unchanged |
+| Hostile router re-enters `close`, `leverage` or `swapCollateral` mid-swap | Blocked by the `user` lock (`Busy`), outer operation completes normally |
+| Router tries to pull more than the swap amount | Allowance is exact, transfer fails, whole operation reverts (`SwapFailed`) |
+| Swap reverts, or returns less than the minimum | `SwapFailed` / `TooLittleOut`, nothing changes |
+| Close whose swap output does not cover the debt | Flash-loan repayment fails, whole transaction reverts |
+| Swap into a collateral worth too little for the debt | Morpho's own health check on `borrow` reverts |
+| Tokens donated to the helper | Swept to the next caller; never stuck, never usable against a user |
+| USDT-style loan token (no return values, zero-first approvals) | Works: approvals go through `_approve`, which resets to zero and retries |
+
+### Fixed during this review
+
+- The lock (`user = msg.sender`) is now set before any external call in all three entry points
+  (before, `swapCollateral` and `close` read Morpho state and `leverage` pulled tokens first).
+- All `approve` calls go through `_approve`, which tolerates tokens that return nothing and
+  tokens that refuse non-zero to non-zero allowance changes.
+- Constructor rejects zero addresses for Morpho and the router.
+
+### Slither triage (remaining results)
+
+- `reentrancy-balance`, `reentrancy-no-eth`, `reentrancy-benign`, `reentrancy-events`: the external calls
+  are to Morpho (trusted, the protocol the helper serves) and to the immutable router, while the
+  `user` lock is held; balance deltas are taken around the router call by design. Accepted.
+- `unused-return` on Morpho `repay` / `borrow` / `position` tuple members: the helper repays by
+  shares and borrows exact assets, so the returned pair carries nothing it needs. Accepted.
+- `low-level-calls`: the router call and the safe-token helpers are intentional.
+- `incorrect-equality` (`b == 0` in `_sweep`): an early return, not a security check.
+- `events-maths`, `naming-convention`: style.
+
+### Known risks for the reviewer
+
+- **Router trust.** The router address is immutable (KyberSwap MetaAggregationRouterV2), and the
+  helper only gives it an exact allowance for the duration of one call. A compromised router could
+  return bad output, which the `minOut` guard and Morpho's health check bound.
+- **Authorization window.** Users must `setAuthorization(helper, true)`; the app bundles a revoke
+  right after. While authorized, only the user themself can trigger actions on their position.
+- **Leftover dust** of the source collateral or loan token is returned to the caller in the same call.
+- **Not supported:** fee-on-transfer and rebasing tokens as collateral or loan token.
+
 ## Run it yourself
 
 ```bash
@@ -109,6 +171,8 @@ npx hardhat test                                   # unit + default fuzz (4 seed
 FUZZ_SEEDS=1,2,3,4,5,6,7,8,9,10 FUZZ_STEPS=500 npx hardhat test test/Invariants.test.js
 pip install slither-analyzer solc-select && solc-select install 0.8.24 && solc-select use 0.8.24
 slither src/AmphoraMarket.sol --solc-remaps "@openzeppelin/=node_modules/@openzeppelin/" --exclude-dependencies
+FUZZ_RUNS=400 FUZZ_SEED=99 npx hardhat test test/MorphoSwap.test.js
+slither src/AmphoraMorphoSwap.sol
 ```
 
 ## Deployment gate

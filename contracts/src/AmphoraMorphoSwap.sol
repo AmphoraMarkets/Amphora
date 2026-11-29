@@ -58,6 +58,7 @@ contract AmphoraMorphoSwap {
     event CollateralSwapped(address indexed user, bytes32 indexed fromMarket, bytes32 indexed toMarket, uint256 collateralIn, uint256 collateralOut, uint256 debt);
 
     constructor(IMorpho morpho, address router) {
+        require(address(morpho) != address(0) && router != address(0), "zero address");
         MORPHO = morpho;
         ROUTER = router;
     }
@@ -75,6 +76,7 @@ contract AmphoraMorphoSwap {
         if (user != address(0)) revert Busy();
         if (src.loanToken != dst.loanToken) revert LoanTokenMismatch();
         if (src.collateralToken == dst.collateralToken) revert SameCollateral();
+        user = msg.sender; // lock first: no external call happens before the guard is set
 
         MORPHO.accrueInterest(src);
         (, uint128 shares, ) = MORPHO.position(id(src), msg.sender);
@@ -83,7 +85,6 @@ contract AmphoraMorphoSwap {
         // Debt rounded up, as Morpho does when repaying by shares (virtual shares 1e6, virtual assets 1).
         uint256 debt = (uint256(shares) * (uint256(totalBorrowAssets) + 1) + (uint256(totalBorrowShares) + 1e6) - 1) / (uint256(totalBorrowShares) + 1e6);
 
-        user = msg.sender;
         op = Op.Swap;
         srcM = src;
         dstM = dst;
@@ -105,8 +106,8 @@ contract AmphoraMorphoSwap {
     /// @param swapData KyberSwap calldata selling exactly `borrowAssets` of the loan token for the collateral token.
     function leverage(MarketParams calldata m, uint256 addCollateral, uint256 borrowAssets, bytes calldata swapData, uint256 minCollateralOut) external {
         if (user != address(0)) revert Busy();
-        if (addCollateral > 0) _pull(m.collateralToken, msg.sender, addCollateral);
         user = msg.sender;
+        if (addCollateral > 0) _pull(m.collateralToken, msg.sender, addCollateral);
         op = Op.Leverage;
         srcM = m;
         minOut = minCollateralOut;
@@ -123,12 +124,12 @@ contract AmphoraMorphoSwap {
     /// @param minLoanOut Minimum loan token from the swap; what is left after repaying is sent to the caller.
     function close(MarketParams calldata m, bytes calldata swapData, uint256 minLoanOut) external {
         if (user != address(0)) revert Busy();
+        user = msg.sender;
         MORPHO.accrueInterest(m);
         (, uint128 shares, ) = MORPHO.position(id(m), msg.sender);
         if (shares == 0) revert NoDebt();
         (, , uint128 tba, uint128 tbs, , ) = MORPHO.market(id(m));
         uint256 debt = (uint256(shares) * (uint256(tba) + 1) + (uint256(tbs) + 1e6) - 1) / (uint256(tbs) + 1e6);
-        user = msg.sender;
         op = Op.Close;
         srcM = m;
         minOut = minLoanOut;
@@ -152,60 +153,71 @@ contract AmphoraMorphoSwap {
         MarketParams memory dst = dstM;
 
         // 1. Close the old debt by shares so no dust is left, then free all of its collateral to this contract.
-        IERC20(src.loanToken).approve(address(MORPHO), assets);
+        _approve(src.loanToken, address(MORPHO), assets);
         MORPHO.repay(src, 0, shares, u, "");
         (, , uint128 coll) = MORPHO.position(id(src), u);
         MORPHO.withdrawCollateral(src, coll, u, address(this));
 
         // 2. Swap the old collateral for the new one through the fixed router.
-        IERC20(src.collateralToken).approve(ROUTER, coll);
+        _approve(src.collateralToken, ROUTER, coll);
         (bool ok, ) = ROUTER.call(route);
         if (!ok) revert SwapFailed();
-        IERC20(src.collateralToken).approve(ROUTER, 0);
+        _approve(src.collateralToken, ROUTER, 0);
         uint256 out = IERC20(dst.collateralToken).balanceOf(address(this));
         if (out < minOut) revert TooLittleOut(out, minOut);
 
         // 3. Open the new position for the user and borrow exactly the flash-loaned amount to pay it back.
-        IERC20(dst.collateralToken).approve(address(MORPHO), out);
+        _approve(dst.collateralToken, address(MORPHO), out);
         MORPHO.supplyCollateral(dst, out, u, "");
         MORPHO.borrow(dst, assets, 0, u, address(this));
-        IERC20(src.loanToken).approve(address(MORPHO), assets);
+        _approve(src.loanToken, address(MORPHO), assets);
         emit CollateralSwapped(u, id(src), id(dst), coll, out, assets);
     }
 
     function _leverageCallback(address u, uint256 assets) private {
         MarketParams memory m = srcM;
         uint256 before = IERC20(m.collateralToken).balanceOf(address(this));
-        IERC20(m.loanToken).approve(ROUTER, assets);
+        _approve(m.loanToken, ROUTER, assets);
         (bool ok, ) = ROUTER.call(route);
         if (!ok) revert SwapFailed();
-        IERC20(m.loanToken).approve(ROUTER, 0);
+        _approve(m.loanToken, ROUTER, 0);
         uint256 coll = IERC20(m.collateralToken).balanceOf(address(this));
         // The swap output alone must meet the minimum; `coll` also holds the caller's added collateral.
         if (coll - before < minOut) revert TooLittleOut(coll - before, minOut);
-        IERC20(m.collateralToken).approve(address(MORPHO), coll);
+        _approve(m.collateralToken, address(MORPHO), coll);
         MORPHO.supplyCollateral(m, coll, u, "");
         MORPHO.borrow(m, assets, 0, u, address(this));
-        IERC20(m.loanToken).approve(address(MORPHO), assets);
+        _approve(m.loanToken, address(MORPHO), assets);
         emit Leveraged(u, id(m), coll, assets);
     }
 
     function _closeCallback(address u, uint256 assets, uint256 shares) private {
         MarketParams memory m = srcM;
-        IERC20(m.loanToken).approve(address(MORPHO), assets);
+        _approve(m.loanToken, address(MORPHO), assets);
         MORPHO.repay(m, 0, shares, u, "");
         (, , uint128 coll) = MORPHO.position(id(m), u);
         MORPHO.withdrawCollateral(m, coll, u, address(this));
         uint256 before = IERC20(m.loanToken).balanceOf(address(this));
-        IERC20(m.collateralToken).approve(ROUTER, coll);
+        _approve(m.collateralToken, ROUTER, coll);
         (bool ok, ) = ROUTER.call(route);
         if (!ok) revert SwapFailed();
-        IERC20(m.collateralToken).approve(ROUTER, 0);
+        _approve(m.collateralToken, ROUTER, 0);
         uint256 got = IERC20(m.loanToken).balanceOf(address(this)) - before;
         if (got < minOut) revert TooLittleOut(got, minOut);
         // Morpho pulls `assets` back after this returns; the remainder is swept to the user.
-        IERC20(m.loanToken).approve(address(MORPHO), assets);
+        _approve(m.loanToken, address(MORPHO), assets);
         emit Closed(u, id(m), coll, assets);
+    }
+
+    /// @dev Approve that tolerates tokens returning nothing and tokens that require a zero allowance first (USDT-style).
+    function _approve(address token, address spender, uint256 amount) private {
+        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
+        if (!ok || (r.length != 0 && !abi.decode(r, (bool)))) {
+            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, 0)));
+            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve 0");
+            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
+            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve");
+        }
     }
 
     function _pull(address token, address from, uint256 amount) private {

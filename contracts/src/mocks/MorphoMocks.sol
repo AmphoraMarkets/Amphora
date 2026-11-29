@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.24;
+
+import {MarketParams} from "../AmphoraMorphoSwap.sol";
+
+interface IERC20M {
+    function transfer(address, uint256) external returns (bool);
+    function transferFrom(address, address, uint256) external returns (bool);
+    function balanceOf(address) external view returns (uint256);
+    function approve(address, uint256) external returns (bool);
+}
+
+library SafeT {
+    function t(address token, address to, uint256 a) internal { _c(token, abi.encodeCall(IERC20M.transfer, (to, a))); }
+    function tf(address token, address f, address to, uint256 a) internal { _c(token, abi.encodeCall(IERC20M.transferFrom, (f, to, a))); }
+    function _c(address token, bytes memory d) private {
+        (bool ok, bytes memory r) = token.call(d);
+        require(ok && (r.length == 0 || abi.decode(r, (bool))), "token call");
+    }
+}
+
+interface IFlashCallback { function onMorphoFlashLoan(uint256 assets, bytes calldata data) external; }
+
+/// @dev Tiny Morpho Blue stand-in for unit tests: share accounting with virtual shares, authorization,
+/// a fixed price per market (collateral -> loan, 1e36 scale like Morpho oracles) and an LLTV health check.
+contract MockMorpho {
+    struct Pos { uint128 borrowShares; uint128 collateral; }
+    struct Mkt { uint128 tba; uint128 tbs; }
+    mapping(bytes32 => mapping(address => Pos)) public pos;
+    mapping(bytes32 => Mkt) public mkt;
+    mapping(bytes32 => uint256) public price;
+    mapping(address => mapping(address => bool)) public isAuthorized;
+    uint256 public interestBps; // added to tba on every accrueInterest call, to make debt drift
+
+    function id(MarketParams memory m) public pure returns (bytes32) { return keccak256(abi.encode(m)); }
+    function setPrice(MarketParams memory m, uint256 p) external { price[id(m)] = p; }
+    function setInterestBps(uint256 b) external { interestBps = b; }
+    function setAuthorization(address who, bool v) external { isAuthorized[msg.sender][who] = v; }
+
+    function position(bytes32 i, address u) external view returns (uint256, uint128, uint128) {
+        Pos memory p = pos[i][u]; return (0, p.borrowShares, p.collateral);
+    }
+    function market(bytes32 i) external view returns (uint128, uint128, uint128, uint128, uint128, uint128) {
+        Mkt memory k = mkt[i]; return (0, 0, k.tba, k.tbs, 0, 0);
+    }
+    function accrueInterest(MarketParams memory m) external {
+        Mkt storage k = mkt[id(m)];
+        k.tba += uint128((uint256(k.tba) * interestBps) / 10_000);
+    }
+
+    function _auth(address onBehalf) private view {
+        require(msg.sender == onBehalf || isAuthorized[onBehalf][msg.sender], "unauthorized");
+    }
+    function _debt(bytes32 i, address u) internal view returns (uint256) {
+        Mkt memory k = mkt[i];
+        return (uint256(pos[i][u].borrowShares) * (uint256(k.tba) + 1) + (uint256(k.tbs) + 1e6) - 1) / (uint256(k.tbs) + 1e6);
+    }
+    function _healthy(MarketParams memory m, address u) internal view returns (bool) {
+        bytes32 i = id(m);
+        uint256 maxBorrow = (uint256(pos[i][u].collateral) * price[i] / 1e36) * m.lltv / 1e18;
+        return _debt(i, u) <= maxBorrow;
+    }
+
+    function supplyCollateral(MarketParams memory m, uint256 assets, address onBehalf, bytes calldata) external {
+        SafeT.tf(m.collateralToken, msg.sender, address(this), assets);
+        pos[id(m)][onBehalf].collateral += uint128(assets);
+    }
+    function withdrawCollateral(MarketParams memory m, uint256 assets, address onBehalf, address receiver) external {
+        _auth(onBehalf);
+        pos[id(m)][onBehalf].collateral -= uint128(assets);
+        require(_healthy(m, onBehalf), "insufficient collateral");
+        SafeT.t(m.collateralToken, receiver, assets);
+    }
+    function borrow(MarketParams memory m, uint256 assets, uint256, address onBehalf, address receiver) external returns (uint256, uint256) {
+        _auth(onBehalf);
+        bytes32 i = id(m);
+        Mkt storage k = mkt[i];
+        uint256 shares = (assets * (uint256(k.tbs) + 1e6) + (uint256(k.tba) + 1) - 1) / (uint256(k.tba) + 1);
+        k.tba += uint128(assets); k.tbs += uint128(shares);
+        pos[i][onBehalf].borrowShares += uint128(shares);
+        require(_healthy(m, onBehalf), "insufficient collateral");
+        SafeT.t(m.loanToken, receiver, assets);
+        return (assets, shares);
+    }
+    function repay(MarketParams memory m, uint256, uint256 shares, address onBehalf, bytes calldata) external returns (uint256, uint256) {
+        bytes32 i = id(m);
+        Mkt storage k = mkt[i];
+        uint256 assets = (shares * (uint256(k.tba) + 1) + (uint256(k.tbs) + 1e6) - 1) / (uint256(k.tbs) + 1e6);
+        pos[i][onBehalf].borrowShares -= uint128(shares);
+        k.tbs -= uint128(shares);
+        k.tba = assets > k.tba ? 0 : k.tba - uint128(assets);
+        SafeT.tf(m.loanToken, msg.sender, address(this), assets);
+        return (assets, shares);
+    }
+    function flashLoan(address token, uint256 assets, bytes calldata data) external {
+        SafeT.t(token, msg.sender, assets);
+        IFlashCallback(msg.sender).onMorphoFlashLoan(assets, data);
+        SafeT.tf(token, msg.sender, address(this), assets);
+    }
+}
+
+/// @dev Router stand-in. `swap` pulls `amountIn` of tokenIn from the caller and pays `amountOut` of tokenOut from its own
+/// balance. Modes let tests play a hostile router: re-enter the helper, or try to pull more than it was approved for.
+contract MockRouter {
+    enum Mode { Honest, Reenter, OverPull, Revert }
+    Mode public mode;
+    address public target;
+    bytes public reenterData;
+    bool public reentered;
+    bool public reenterSucceeded;
+
+    function setMode(Mode m, address t, bytes calldata d) external { mode = m; target = t; reenterData = d; }
+
+    function swap(address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOut) external {
+        if (mode == Mode.Revert) revert("router down");
+        if (mode == Mode.Reenter) {
+            (bool ok, ) = target.call(reenterData);
+            reentered = true;
+            reenterSucceeded = ok;
+        }
+        uint256 pull = mode == Mode.OverPull ? amountIn + 1 : amountIn;
+        SafeT.tf(tokenIn, msg.sender, address(this), pull);
+        SafeT.t(tokenOut, msg.sender, amountOut);
+    }
+}
+
+/// @dev USDT-style token: approve reverts when changing a non-zero allowance to another non-zero value, and
+/// transfer/approve return nothing.
+contract MockUSDT {
+    string public name = "Tether"; string public symbol = "USDT"; uint8 public decimals = 6;
+    mapping(address => uint256) public balanceOf;
+    mapping(address => mapping(address => uint256)) public allowance;
+    function mint(address to, uint256 a) external { balanceOf[to] += a; }
+    function approve(address s, uint256 a) external {
+        require(a == 0 || allowance[msg.sender][s] == 0, "usdt approve");
+        allowance[msg.sender][s] = a;
+    }
+    function transfer(address to, uint256 a) external { balanceOf[msg.sender] -= a; balanceOf[to] += a; }
+    function transferFrom(address f, address to, uint256 a) external {
+        uint256 al = allowance[f][msg.sender];
+        require(al >= a, "allowance");
+        if (al != type(uint256).max) allowance[f][msg.sender] = al - a;
+        balanceOf[f] -= a; balanceOf[to] += a;
+    }
+}
