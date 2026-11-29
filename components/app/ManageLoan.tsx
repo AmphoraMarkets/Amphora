@@ -129,7 +129,7 @@ export default function ManageLoan({ position: p, mids, initial = "repay", onClo
               </div>
               <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)", flexWrap: "wrap", gap: 6 }}>
                 <span>{mode === "repay" ? "Debt" : "Supplied"}: {fmt(asset?.held ?? 0)} {sym}</span>
-                {mode !== "withdraw" && <span>Wallet: {fmt(walletHas)} {sym}</span>}
+                {mode !== "withdraw" && <span>Wallet: {fmt(walletHas)} {sym}{walletHas < qty ? <> · <a href={`/app/swap?to=${sym === "USD₮0" ? "USDT0" : sym}`} style={{ color: "var(--aqua-deep)" }}>Swap for {sym}</a></> : null}</span>}
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#F4F7F6", borderRadius: 14, padding: "10px 12px", fontSize: 14 }}>
                 <span>Health factor</span>

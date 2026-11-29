@@ -109,7 +109,7 @@ export function RefiSheet({ position: p, offer, onClose, onDone }: { position: L
           {offer.to.lender.id === "hypurrfi" && <Notice tone="warn">HypurrFi is moving its pooled markets to Euler and has frozen most of them. This market is still open, but check HypurrFi's announcements before moving a large loan.</Notice>}
           {bal == null ? <div style={{ display: "flex", justifyContent: "center" }}><WalletButton /></div> : <Notice tone={short ? "warn" : "ok"}>
             {short
-              ? `To move, your wallet needs about ${need.toFixed(2)} ${debtTok.symbol} for a moment (you have ${bal?.toFixed(2)}). It repays the old loan and is borrowed straight back on ${to.name}.`
+              ? `To move, your wallet needs about ${need.toFixed(2)} ${debtTok.symbol} for a moment (you have ${bal?.toFixed(2)}). It repays the old loan and is borrowed straight back on ${to.name}. You can swap for it on the Swap page.`
               : `Your wallet has enough ${debtTok.symbol} to repay first. It is borrowed straight back on ${to.name}, so you end with the same balance.`}
           </Notice>}
         </>

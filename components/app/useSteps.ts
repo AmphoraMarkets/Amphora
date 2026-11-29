@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { useChainId, usePublicClient, useSwitchChain, useWriteContract } from "wagmi";
+import { useChainId, usePublicClient, useSendTransaction, useSwitchChain, useWriteContract } from "wagmi";
 import type { Hash } from "viem";
 import { hyperEvm } from "@/lib/chains";
 
@@ -12,13 +12,14 @@ export function useSteps(chain: number = hyperEvm.id) {
   const chainId = useChainId();
   const { switchChainAsync } = useSwitchChain();
   const { writeContractAsync } = useWriteContract();
+  const { sendTransactionAsync } = useSendTransaction();
   const client = usePublicClient({ chainId: chain });
   const [steps, setSteps] = useState<Step[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const set = (key: string, patch: Partial<Step>) => setSteps((s) => s.map((x) => (x.key === key ? { ...x, ...patch } : x)));
 
-  async function run(plan: { key: string; label: string }[], body: (ctx: { send: (key: string, req: Record<string, unknown>) => Promise<Hash>; skip: (key: string) => void; client: NonNullable<typeof client> }) => Promise<void>) {
+  async function run(plan: { key: string; label: string }[], body: (ctx: { send: (key: string, req: Record<string, unknown>) => Promise<Hash>; sendRaw: (key: string, tx: { to: `0x${string}`; data: `0x${string}`; value?: bigint }) => Promise<Hash>; skip: (key: string) => void; client: NonNullable<typeof client> }) => Promise<void>) {
     if (!client) return false;
     setError(null); setRunning(true);
     setSteps(plan.map((p) => ({ ...p, state: "idle" })));
@@ -28,6 +29,15 @@ export function useSteps(chain: number = hyperEvm.id) {
       await body({
         client,
         skip: (key) => { current = key; set(key, { state: "skip" }); },
+        sendRaw: async (key, t) => {
+          current = key; set(key, { state: "active" });
+          const hash = await sendTransactionAsync({ to: t.to, data: t.data, value: t.value ?? 0n, chainId: chain });
+          set(key, { hash });
+          const rc = await client.waitForTransactionReceipt({ hash });
+          if (rc.status !== "success") throw new Error("Transaction reverted");
+          set(key, { state: "done" });
+          return hash;
+        },
         send: async (key, req) => {
           current = key; set(key, { state: "active" });
           const hash = await writeContractAsync({ ...req, chainId: chain } as unknown as Parameters<typeof writeContractAsync>[0]);

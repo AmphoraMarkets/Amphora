@@ -109,7 +109,7 @@ export default function FelixManage({ trove: t, initial = "repay", onClose, onDo
               </div>
               <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)", flexWrap: "wrap", gap: 6 }}>
                 <span>Debt {t.debt.toLocaleString(undefined, { maximumFractionDigits: 2 })} feUSD · Collateral {t.coll.toLocaleString(undefined, { maximumFractionDigits: 4 })} {t.branch}</span>
-                {mode === "repay" && <span>Wallet {(feUsd ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} feUSD</span>}
+                {mode === "repay" && <span>Wallet {(feUsd ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} feUSD{(feUsd ?? 0) < qty ? <> · <a href="/app/swap?to=feUSD" style={{ color: "var(--aqua-deep)" }}>Swap for feUSD</a></> : null}</span>}
               </div>
             </>
           )}
