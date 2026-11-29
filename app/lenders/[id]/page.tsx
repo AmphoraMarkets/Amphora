@@ -18,8 +18,6 @@ const pc = (n: number, d = 0) => `${(n * 100).toFixed(d)}%`;
 const cap = (u: number | null) => (u == null ? "none" : u >= 1 ? "full" : pc(u));
 const SITE: Record<XrayLender, string> = { hyperlend: "https://app.hyperlend.finance", hypurrfi: "https://app.hypurr.fi", felix: "https://www.usefelix.xyz" };
 
-export function generateStaticParams() { return Object.keys(XRAY_LENDERS).map((id) => ({ id })); }
-
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const id = (await params).id as XrayLender;
   const name = XRAY_LENDERS[id];
@@ -49,6 +47,7 @@ export default async function Lender({ params }: { params: Promise<{ id: string 
   const td: React.CSSProperties = { padding: "8px", whiteSpace: "nowrap" };
 
   let body: React.ReactNode, flags: Flag[] = [], stats: [string, string][] = [];
+  try {
   if (id === "felix") {
     const bs = await felixXray(mids);
     flags = branchFlags(bs);
@@ -93,6 +92,10 @@ export default async function Lender({ params }: { params: Promise<{ id: string 
         <span style={{ fontSize: 12, color: "var(--muted)" }}>Caps used: supply / borrow cap usage. Oracle links to the price source the lender reads for each asset.</span>
       </div>
     );
+  }
+  } catch {
+    // The chain read failed (RPC hiccup): show the page shell instead of an error; it refreshes within minutes.
+    body = <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>Live data is temporarily unavailable. This page refreshes every few minutes.</div>;
   }
 
   return (

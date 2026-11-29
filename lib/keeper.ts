@@ -80,10 +80,10 @@ export async function findCandidates(client: PublicClient = evm as unknown as Pu
 }
 
 /** Builds the keeper call for one candidate: a swap of slightly less than the seized collateral (dust is swept). */
-export async function buildRun(c: Candidate, liquidator: Address, minProfitBps = 20) {
+export async function buildRun(c: Candidate, liquidator: Address, minProfitBps = 20, slippageBps = 100) {
   const amountIn = (c.seized * 995n) / 1000n;
   const { routeSummary } = await swapQuote(c.market.params.collateralToken, c.market.params.loanToken, amountIn);
-  const tx = await swapBuild(routeSummary, liquidator, 100);
+  const tx = await swapBuild(routeSummary, liquidator, slippageBps);
   const out = BigInt(tx.amountOut);
   const expected = out > c.repaidAssets ? out - c.repaidAssets : 0n;
   const minProfit = (c.repaidAssets * BigInt(minProfitBps)) / 10_000n;
@@ -101,9 +101,17 @@ export async function runKeeper(opts: { client?: PublicClient; send?: boolean; p
   const results: { borrower: string; market: string; ltv: number; status: string; hash?: string; profit?: string }[] = [];
   for (const c of cands.slice(0, 5)) {
     try {
-      const b = await buildRun(c, liquidator);
-      if (b.expectedProfit < b.minProfit) { results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: "unprofitable" }); continue; }
-      const sim = await client.simulateContract({ account, address: liquidator, abi: preLiquidatorAbi, functionName: "run", args: b.args });
+      // A route can go stale between quote and simulation: rebuild it up to three times, widening slippage.
+      const simulate = (args: Awaited<ReturnType<typeof buildRun>>["args"]) => client.simulateContract({ account, address: liquidator, abi: preLiquidatorAbi, functionName: "run", args });
+      let b: Awaited<ReturnType<typeof buildRun>> | null = null, sim: Awaited<ReturnType<typeof simulate>> | null = null, lastErr: unknown = null;
+      for (const slip of [100, 200, 300]) {
+        b = await buildRun(c, liquidator, 20, slip);
+        if (b.expectedProfit < b.minProfit) break;
+        try { sim = await simulate(b.args); break; }
+        catch (e) { lastErr = e; }
+      }
+      if (b && b.expectedProfit < b.minProfit) { results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: "unprofitable" }); continue; }
+      if (!sim) throw lastErr ?? new Error("simulation failed");
       if (!opts.send) { results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: "simulated", profit: String(sim.result) }); continue; }
       const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
       const hash = await wallet.writeContract(sim.request);
