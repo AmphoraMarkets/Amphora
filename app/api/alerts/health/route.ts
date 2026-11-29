@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { runHealth, runPrice } from "@/lib/alerts";
+import { indexStep } from "@/lib/borrowerIndex";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -10,5 +11,7 @@ export async function GET(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
   const health = await runHealth().catch((e) => ({ error: String(e).slice(0, 200) }));
   const price = await runPrice().catch((e) => ({ error: String(e).slice(0, 200) }));
-  return NextResponse.json({ ok: true, health, price });
+  // Borrower index for the liquidation radar: new blocks forward, older history backward, every run.
+  const index = await indexStep().catch((e) => ({ error: String(e).slice(0, 200) }));
+  return NextResponse.json({ ok: true, health, price, index });
 }
