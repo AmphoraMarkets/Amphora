@@ -3,14 +3,19 @@
  * Lenders live on HyperEVM today; Amphora routes the user to the cheapest one.
  */
 type Pool = { pool: string; chain: string; project: string; symbol: string; tvlUsd: number; apyBase: number | null };
-type LendBorrow = { pool: string; apyBaseBorrow: number | null; ltv: number | null; borrowable: boolean | null; totalBorrowUsd: number | null; totalSupplyUsd: number | null };
+type LendBorrow = { pool: string; apyBaseBorrow: number | null; ltv: number | null; borrowable: boolean | null; mintedCoin?: string | null; totalBorrowUsd: number | null; totalSupplyUsd: number | null };
 
-export type Lender = { id: string; name: string; logo: string; url: string; kind: "variable" | "cdp" };
+export type Lender = { id: string; name: string; logo: string; url: string; kind: "variable" | "cdp" | "isolated" | "vault" };
 export const LENDERS: Record<string, Lender> = {
   "hyperlend-pooled": { id: "hyperlend", name: "HyperLend", logo: "/logos/hyperlend.webp", url: "https://app.hyperlend.finance", kind: "variable" },
   "hypurrfi-pooled": { id: "hypurrfi", name: "HypurrFi", logo: "/logos/hypurrfi.webp", url: "https://app.hypurr.fi", kind: "variable" },
-  "felix-cdp": { id: "felix", name: "Felix", logo: "/logos/felix.webp", url: "https://www.usefelix.xyz", kind: "cdp" }
+  "felix-cdp": { id: "felix", name: "Felix", logo: "/logos/felix.webp", url: "https://www.usefelix.xyz", kind: "cdp" },
+  "morpho-blue": { id: "morpho", name: "Morpho", logo: "/logos/morpho.webp", url: "https://app.morpho.org/hyperevm/borrow", kind: "isolated" },
+  "euler-v2": { id: "euler", name: "Euler", logo: "/logos/euler.webp", url: "https://app.euler.finance/?network=hyperevm", kind: "vault" }
 };
+
+/** Smallest free liquidity a Morpho market needs before we quote it, so tiny markets with odd rates don't win. */
+const MIN_ISOLATED_LIQ = 50_000;
 
 export const COLLATERALS = { HYPE: "WHYPE", kHYPE: "KHYPE", BTC: "UBTC", ETH: "UETH" } as const;
 export const BORROWS = { USDC: "USDC", USDT0: "USD₮0", feUSD: "FEUSD" } as const;
@@ -26,6 +31,8 @@ export type Quote = {
   /** false when the lender has frozen or paused this market on-chain. */
   open?: boolean;
   status?: string;
+  /** Extra context shown with the quote (e.g. Morpho's LTV is the liquidation line). */
+  note?: string;
   /** true when Amphora can execute this borrow directly from the user's wallet. */
   direct?: boolean;
 };
@@ -86,6 +93,25 @@ export function quotesFor(rows: Row[], collateral: CollateralKey, borrow: Borrow
   const out: Quote[] = [];
   for (const project of Object.keys(LENDERS)) {
     const lender = LENDERS[project];
+    if (lender.kind === "isolated") {
+      // Morpho Blue: one row per market; symbol is the collateral, mintedCoin the loan asset, ltv the LLTV.
+      const best = rows
+        .filter((r) => r.project === project && r.symbol === colSym && r.lb?.mintedCoin === borSym && r.lb.borrowable !== false && r.lb.apyBaseBorrow != null && r.lb.ltv)
+        .map((r) => ({ r, liq: Math.max(0, (r.lb!.totalSupplyUsd ?? 0) - (r.lb!.totalBorrowUsd ?? 0)) }))
+        .filter((x) => x.liq >= MIN_ISOLATED_LIQ)
+        .sort((a, b) => (a.r.lb!.apyBaseBorrow as number) - (b.r.lb!.apyBaseBorrow as number))[0];
+      if (best) out.push({ lender, borrowApy: best.r.lb!.apyBaseBorrow as number, maxLtv: best.r.lb!.ltv as number, liquidityUsd: best.liq, borrowSymbol: borrow, note: `isolated market · liquidation at ${Math.round((best.r.lb!.ltv as number) * 100)}% LTV` });
+      continue;
+    }
+    if (lender.kind === "vault") {
+      // Euler v2: DefiLlama has the borrow vault's rate but not per-collateral LTVs, so quote only when an LTV is published.
+      const bor = rows.filter((r) => r.project === project && r.symbol === borSym && r.lb?.apyBaseBorrow != null).sort((a, b) => (b.tvlUsd ?? 0) - (a.tvlUsd ?? 0))[0];
+      const col = biggest(rows, project, colSym);
+      const ltv = col?.lb?.ltv || bor?.lb?.ltv;
+      if (!bor?.lb || !ltv) continue;
+      out.push({ lender, borrowApy: bor.lb.apyBaseBorrow as number, maxLtv: ltv, liquidityUsd: Math.max(0, (bor.lb.totalSupplyUsd ?? 0) - (bor.lb.totalBorrowUsd ?? 0)), borrowSymbol: borrow, note: "Euler vault" });
+      continue;
+    }
     const col = biggest(rows, project, colSym);
     if (!col?.lb?.ltv) continue;
     if (lender.kind === "cdp") {
@@ -104,7 +130,7 @@ export function quotesFor(rows: Row[], collateral: CollateralKey, borrow: Borrow
 /** Best supply APYs (for the market pulse). */
 export function supplyApys(rows: Row[]) {
   return rows
-    .filter((r) => r.apyBase != null && r.tvlUsd > 500_000)
+    .filter((r) => r.apyBase != null && r.tvlUsd > 500_000 && LENDERS[r.project].kind !== "isolated")
     .map((r) => ({ lender: LENDERS[r.project], symbol: r.symbol, apy: r.apyBase as number, tvlUsd: r.tvlUsd }))
     .sort((a, b) => b.apy - a.apy);
 }
