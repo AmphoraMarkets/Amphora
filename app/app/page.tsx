@@ -13,6 +13,8 @@ import WalletButton from "@/components/app/WalletButton";
 import LiquidationWatch from "@/components/app/LiquidationWatch";
 import LenderHealth from "@/components/app/LenderHealth";
 import type { LenderPosition } from "@/lib/aave";
+import type { FelixTrove } from "@/lib/felix";
+import FelixTroves from "@/components/app/FelixTroves";
 import Ticker from "@/components/app/Ticker";
 import { elysium, hyperEvm } from "@/lib/chains";
 import type { ClearinghouseState } from "@/lib/hl";
@@ -40,7 +42,7 @@ export default function Dashboard() {
   const loans = useQuery({
     queryKey: ["loans", address],
     enabled: !!address,
-    queryFn: async () => ((await (await fetch(`/api/lenders?user=${address}`)).json()) as { positions: LenderPosition[] }).positions ?? [],
+    queryFn: async () => (await (await fetch(`/api/lenders?user=${address}`)).json()) as { positions: LenderPosition[]; felix: FelixTrove[] },
     refetchInterval: 30_000
   });
   const hype = risk.data?.assets.find((a) => a.coin === "HYPE");
@@ -48,7 +50,7 @@ export default function Dashboard() {
   const hypeEly = balEly.data ? Number(formatUnits(balEly.data.value, balEly.data.decimals)) : 0;
   const hypeEvm = balEvm.data ? Number(formatUnits(balEvm.data.value, balEvm.data.decimals)) : 0;
   const perpValue = Number(acct.data?.marginSummary?.accountValue ?? 0);
-  const lendNet = (loans.data ?? []).reduce((a, p) => a + p.collateralUsd - p.debtUsd, 0);
+  const lendNet = (loans.data?.positions ?? []).reduce((a, p) => a + p.collateralUsd - p.debtUsd, 0) + (loans.data?.felix ?? []).reduce((a, t) => a + t.collUsd - t.debt, 0);
   const net = (hypeEly + hypeEvm) * px + perpValue + lendNet;
   const positions = acct.data?.assetPositions ?? [];
   const hypeShort = positions.find((p) => p.position.coin === "HYPE" && Number(p.position.szi) < 0);
@@ -112,8 +114,9 @@ export default function Dashboard() {
 
       {connected && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{loans.data?.length ?? 0} active</span></div>
-          <LenderHealth positions={loans.data} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{(loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0)} active</span></div>
+          {!!loans.data?.felix?.length && <FelixTroves troves={loans.data.felix} />}
+          <LenderHealth positions={loans.data?.positions} hideEmpty={!!loans.data?.felix?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
         </div>
       )}
 

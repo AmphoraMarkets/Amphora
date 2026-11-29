@@ -1,0 +1,46 @@
+"use client";
+import type { FelixTrove } from "@/lib/felix";
+import { pct, usd } from "@/lib/format";
+import { Logo } from "../Logo";
+import { Icon } from "../Icon";
+
+const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "#FDE7E2", "#9B2C16", "#E0704F"] : hf < 1.4 ? ["Careful", "#FFF1D6", "#7A4E00", "#F2B544"] : ["Safe", "#DDF5EF", "#0F6E5E", "#22B39A"]);
+
+/** Felix troves: fixed-rate feUSD loans with their own liquidation price. */
+export default function FelixTroves({ troves }: { troves: FelixTrove[] }) {
+  return (
+    <>
+      {troves.map((t) => {
+        const [lv, bg, fg, bar] = levelOf(t.healthFactor);
+        const fall = Math.max(0, 1 - t.liquidationPrice / t.price);
+        return (
+          <div key={t.id} className="card rise" style={{ display: "flex", flexDirection: "column", gap: 12, boxShadow: lv === "At risk" ? `inset 0 0 0 2px ${bar}` : undefined }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Logo name="Felix" size={36} />
+              <div style={{ flexGrow: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 600 }}>Felix · {t.branch} trove</div>
+                <div style={{ fontSize: 12, color: "var(--muted)" }}>Your rate {pct(t.rate, 1)} · health factor</div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div className="num" style={{ fontSize: 22, fontWeight: 600 }}>{Number.isFinite(t.healthFactor) ? t.healthFactor.toFixed(2) : "∞"}</div>
+                <span className="pill" style={{ background: bg, color: fg }}>{lv}</span>
+              </div>
+            </div>
+            <div>
+              <div className="bar-track" style={{ height: 8 }}><div style={{ height: 8, borderRadius: 4, width: `${Math.min(100, (1 / t.healthFactor) * 100)}%`, background: bar }} /></div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 12, color: "var(--muted)" }}>
+                <span>Liquidation at {usd(t.liquidationPrice)}</span><span>{t.branch} can fall ~{Math.round(fall * 100)}%</span>
+              </div>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+              {[["Collateral", `${t.coll.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${t.branch}`], ["Debt", `${usd(t.debt, true).replace("$", "")} feUSD`], ["Value", usd(t.collUsd, true)]].map(([l, v]) => (
+                <div key={l} style={{ background: "#F4F7F6", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontSize: 13, fontWeight: 600 }}>{v}</div></div>
+              ))}
+            </div>
+            <a href="https://www.usefelix.xyz" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, fontSize: 14 }}>Repay or adjust on Felix <Icon name="ext" size={14} /></a>
+          </div>
+        );
+      })}
+    </>
+  );
+}

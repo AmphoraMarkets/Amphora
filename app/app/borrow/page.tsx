@@ -8,6 +8,7 @@ import { Logo } from "@/components/Logo";
 import { pct, usd, num } from "@/lib/format";
 import Ticker from "@/components/app/Ticker";
 import DirectBorrow from "@/components/app/DirectBorrow";
+import FelixOpen from "@/components/app/FelixOpen";
 
 const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
@@ -41,7 +42,7 @@ function BorrowInner() {
   const risk = useRisk();
   const rates = useRates(collateral, borrow);
   const [racing, setRacing] = useState(true);
-  const [route, setRoute] = useState<{ id: string; qty: number; amount: number } | null>(null);
+  const [route, setRoute] = useState<{ id: string; qty: number; amount: number; apy: number } | null>(null);
   useEffect(() => { setRacing(true); const t = setTimeout(() => setRacing(false), 1100); return () => clearTimeout(t); }, [collateral, borrow, rates.dataUpdatedAt]);
 
   const rc = RISK_COIN[collateral];
@@ -137,7 +138,7 @@ function BorrowInner() {
               )}
               {open && (q.direct ? (
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button onClick={() => setRoute({ id: q.lender.id, qty, amount: borrowUsd })} disabled={!canDirect} className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ flexGrow: 1, minHeight: 46, fontSize: 15, opacity: canDirect ? 1 : 0.55 }}>
+                  <button onClick={() => setRoute({ id: q.lender.id, qty, amount: borrowUsd, apy: q.borrowApy })} disabled={!canDirect} className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ flexGrow: 1, minHeight: 46, fontSize: 15, opacity: canDirect ? 1 : 0.55 }}>
                     {!fits ? `Above ${q.lender.name} max LTV` : borrowUsd < 1 ? "Set an amount" : "Borrow here"}
                   </button>
                   <a href={q.lender.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${q.lender.name}`} className="btn btn-ghost" style={{ minHeight: 46, width: 46, padding: 0 }}><Icon name="ext" size={16} /></a>
@@ -157,7 +158,8 @@ function BorrowInner() {
         </div>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Rates: live lender data via DefiLlama, refreshed every few minutes. &ldquo;Borrow here&rdquo; signs supply and borrow from your wallet straight to the lender&apos;s contracts on HyperEVM. Amphora never holds your collateral.</p>
       </div>
-      {route && <DirectBorrow lenderId={route.id} collateral={collateral} borrow={borrow} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
+      {route && route.id === "felix" && <FelixOpen collateralAmount={route.qty} borrowAmount={route.amount} suggestedRate={route.apy} onClose={() => setRoute(null)} />}
+      {route && route.id !== "felix" && <DirectBorrow lenderId={route.id} collateral={collateral} borrow={borrow} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
     </div>
   );
 }

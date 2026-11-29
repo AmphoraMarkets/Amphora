@@ -117,7 +117,8 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
           <H id="borrow" n="04">Borrow routing</H>
           <P>Choose collateral (HYPE, kHYPE, BTC, ETH) and the asset to borrow (USDC, USDT0, feUSD). Amphora ranks live offers by borrow APY and shows each lender&apos;s own maximum LTV next to Amphora&apos;s safe limit. Routed loans settle on the lender&apos;s contracts; Amphora never takes custody of collateral on these routes.</P>
           <P><b>Borrow here</b> runs the whole route from your wallet on HyperEVM: wrap HYPE if needed, approve, supply to the lender&apos;s pool, then borrow. Before the last step Amphora reads the lender&apos;s own borrowing limit for your account. Lender markets that are frozen or paused on-chain are marked <i>Closed</i> and never shown as the best route.</P>
-          <P>The Dashboard reads your positions on HyperLend and HypurrFi directly from the chain and shows each health factor, how far collateral can fall before liquidation, and optional browser alerts.</P>
+          <P>For feUSD, Amphora opens a Felix trove for HYPE collateral: you pick your own interest rate (minimum 0.5%), the loan starts at 1,000 feUSD, and liquidation happens below 135% collateral.</P>
+          <P>The Dashboard reads your positions on HyperLend, HypurrFi and Felix directly from the chain and shows each health factor, how far collateral can fall before liquidation, and optional browser alerts. On HyperLend and HypurrFi you can repay, add collateral, withdraw, or move the loan to a cheaper lender without leaving Amphora.</P>
 
           <H id="earn" n="05">Earn</H>
           <P>The delta-neutral HYPE strategy holds spot HYPE and an equal 1× short perp on Hyperliquid. Price exposure cancels out, and while funding is positive, longs pay the short every hour. The planner uses the 7-day average funding on the hedged half of your size. Funding can turn negative, and both legs can be closed at any time.</P>

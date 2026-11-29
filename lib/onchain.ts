@@ -2,6 +2,7 @@ import { createPublicClient, formatUnits, http, type Address } from "viem";
 import { hyperEvm } from "./chains";
 import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, PORTFOLIO_TOKENS, dataProviderAbi, poolAbi, userReserveAbi, type LenderPosition } from "./aave";
 import { LENDERS } from "./rates";
+import { FELIX, borrowerOpsAbi, priceFeedAbi, troveManagerAbi, troveNftAbi, type FelixBranch, type FelixTrove } from "./felix";
 
 export const evm = createPublicClient({ chain: hyperEvm, transport: http() });
 
@@ -59,4 +60,27 @@ export async function lenderPositions(user: Address): Promise<LenderPosition[]> 
     } satisfies LenderPosition;
   }).map((p) => p.catch(() => null)));
   return out.filter((x): x is LenderPosition => !!x);
+}
+
+/** A wallet's open Felix troves across the HYPE, kHYPE and BTC branches. */
+export async function felixTroves(user: Address): Promise<FelixTrove[]> {
+  const out: FelixTrove[] = [];
+  await Promise.all((Object.entries(FELIX.branches) as [FelixBranch, (typeof FELIX.branches)[FelixBranch]][]).map(async ([branch, b]) => {
+    const n = await evm.readContract({ address: b.nft, abi: troveNftAbi, functionName: "balanceOf", args: [user] }).catch(() => 0n);
+    if (n === 0n) return;
+    const [price, mcr] = await Promise.all([
+      evm.readContract({ address: b.price, abi: priceFeedAbi, functionName: "lastGoodPrice" }),
+      evm.readContract({ address: b.bo, abi: borrowerOpsAbi, functionName: "MCR" })
+    ]);
+    for (let i = 0n; i < n && i < 20n; i++) {
+      const id = await evm.readContract({ address: b.nft, abi: troveNftAbi, functionName: "tokenOfOwnerByIndex", args: [user, i] });
+      const d = await evm.readContract({ address: b.tm, abi: troveManagerAbi, functionName: "getLatestTroveData", args: [id] });
+      const coll = Number(formatUnits(d.entireColl, 18)), debt = Number(formatUnits(d.entireDebt, 18));
+      const px = Number(formatUnits(price, 18)), m = Number(formatUnits(mcr, 18));
+      const collUsd = coll * px;
+      out.push({ branch, id: id.toString(), coll, debt, rate: Number(formatUnits(d.annualInterestRate, 18)), price: px, mcr: m, collUsd,
+        healthFactor: debt > 0 ? collUsd / debt / m : Infinity, liquidationPrice: coll > 0 ? (debt * m) / coll : 0 });
+    }
+  }));
+  return out;
 }

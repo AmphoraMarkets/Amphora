@@ -15,6 +15,7 @@ export async function GET(req: Request) {
   try {
     const [rows, st] = await Promise.all([loadLenderData(), reserveStatuses().catch(() => null)]);
     const quotes = quotesFor(rows, c, b).map((q) => {
+      if (q.lender.id === "felix") return { ...q, open: true, direct: c === "HYPE" && b === "feUSD" };
       if (!(q.lender.id in AAVE_MARKETS) || !st) return { ...q, open: true, direct: false };
       const col = st.get(`${q.lender.id}:collateral:${c}`), bor = st.get(`${q.lender.id}:borrow:${b}`);
       const open = !!col?.open && !!bor?.open;

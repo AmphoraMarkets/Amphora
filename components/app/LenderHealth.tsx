@@ -18,7 +18,7 @@ const levelOf = (hf: number | null): Level => (hf == null ? "No debt" : hf < 1.1
 const fmtAmt = (n: number) => (n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n >= 1 ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : n.toPrecision(3));
 
 /** Lending positions across every lender, with health factor and room before liquidation. */
-export default function LenderHealth({ positions, loading, mids = {}, onChange }: { positions?: LenderPosition[]; loading?: boolean; mids?: Record<string, number>; onChange?: () => void }) {
+export default function LenderHealth({ positions, loading, mids = {}, onChange, hideEmpty }: { positions?: LenderPosition[]; loading?: boolean; mids?: Record<string, number>; onChange?: () => void; hideEmpty?: boolean }) {
   const [notify, setNotify] = useState(false);
   const [manage, setManage] = useState<{ id: string; mode: "repay" | "add" | "withdraw" } | null>(null);
   const alerted = useRef<Set<string>>(new Set());
@@ -37,7 +37,8 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange }
 
   if (loading) return <div className="shim" style={{ height: 120, borderRadius: 18 }} />;
   if (!positions?.length) {
-    return <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No loans on HyperLend or HypurrFi. <a href="/app/borrow" style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>Find the cheapest route</a>.</div>;
+    if (hideEmpty) return null;
+    return <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No loans on HyperLend, HypurrFi or Felix. <a href="/app/borrow" style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>Find the cheapest route</a>.</div>;
   }
   const canNotify = hasNotify && positions.some((p) => p.healthFactor != null);
   return (
