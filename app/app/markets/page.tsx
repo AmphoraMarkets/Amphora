@@ -6,6 +6,7 @@ import { MiniVessel, PageTitle, Skeleton, TierPill } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { pct, usd } from "@/lib/format";
+import Ticker from "@/components/app/Ticker";
 
 export default function Markets() {
   const { data, isLoading, isError } = useRisk();
@@ -36,11 +37,11 @@ export default function Markets() {
                 <MiniVessel id={`mv-${r.coin}`} level={r.safeLtv / 0.7} color={color} />
                 <div style={{ flexGrow: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 17, fontWeight: 600 }}>{r.coin === "HYPE" && <Logo name="HYPE" size={20} />}{r.coin}</div>
-                  <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{usd(r.mid)} · <span style={{ color: r.change24h >= 0 ? "var(--aqua-deep)" : "#A8331B" }}>{r.change24h >= 0 ? "+" : ""}{pct(r.change24h)}</span></div>
+                  <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}><Ticker value={r.mid} format={(n) => usd(n)} /> · <span style={{ color: r.change24h >= 0 ? "var(--aqua-deep)" : "#A8331B" }}>{r.change24h >= 0 ? "+" : ""}{pct(r.change24h)}</span></div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
                   <TierPill tier={r.tier} />
-                  <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{r.safeLtv ? pct(r.safeLtv, 0) : "Not borrowable"}</span>
+                  <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{r.safeLtv ? <Ticker value={r.safeLtv} format={(n) => pct(n, 1)} /> : "Not borrowable"}</span>
                 </div>
               </button>
               {isOpen && (

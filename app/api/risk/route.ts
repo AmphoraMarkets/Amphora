@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { recordRisk } from "@/lib/history";
 import { loadRisk } from "@/lib/riskdata";
 import { MAX_LTV, MIN_DEPTH_USD, LIQ_BUFFER } from "@/lib/risk";
 
@@ -8,6 +9,7 @@ export const revalidate = 10;
 export async function GET() {
   try {
     const rows = await loadRisk();
+    after(() => recordRisk(rows).catch(() => {}));
     return NextResponse.json(
       {
         method: { source: "HyperCore L2 order book (bids)", depthBand: "-2% from mid", curve: "ltv = 0.30 + 0.12 * log10(depth2 / 50,000)", maxLtv: MAX_LTV, minDepthUsd: MIN_DEPTH_USD, liquidationBuffer: LIQ_BUFFER },

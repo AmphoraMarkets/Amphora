@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { Stat, TierPill } from "@/components/app/ui";
 import { pct, usd } from "@/lib/format";
 import DepthLadder from "@/components/app/DepthLadder";
+import LtvHistory from "@/components/app/LtvHistory";
 
 export const revalidate = 15;
 
@@ -46,6 +47,7 @@ export default async function CoinPage({ params }: { params: Promise<{ coin: str
             )}
           </div>
         </div>
+        <div className="card"><LtvHistory coin={r.coin} current={r.safeLtv} /></div>
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}><div className="label">Order-book depth</div><span style={{ fontSize: 12, color: "var(--muted)" }}>live</span></div>
           <DepthLadder coin={r.coin} initial={r.depth} />

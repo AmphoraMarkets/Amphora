@@ -6,6 +6,7 @@ import { PageTitle, Skeleton, Stat } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { pct, usd, num } from "@/lib/format";
+import Ticker from "@/components/app/Ticker";
 
 const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
@@ -119,7 +120,7 @@ function BorrowInner() {
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>HyperEVM · {q.lender.kind === "cdp" ? "mints feUSD" : "variable rate"}</div>
                 </div>
                 <div style={{ textAlign: "right" }}>
-                  <div className="num" style={{ fontSize: 18, fontWeight: 600 }}>{pct(q.borrowApy / 100, 2)}</div>
+                  <div className="num" style={{ fontSize: 18, fontWeight: 600 }}><Ticker value={q.borrowApy / 100} format={(n) => pct(n, 2)} /></div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>max LTV {pct(q.maxLtv, 0)}</div>
                 </div>
               </div>

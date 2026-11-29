@@ -10,6 +10,8 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Mark } from "@/components/Mark";
 import WalletButton from "@/components/app/WalletButton";
+import LiquidationWatch from "@/components/app/LiquidationWatch";
+import Ticker from "@/components/app/Ticker";
 import { elysium, hyperEvm } from "@/lib/chains";
 import type { ClearinghouseState } from "@/lib/hl";
 import { pct, usd, num } from "@/lib/format";
@@ -57,7 +59,7 @@ export default function Dashboard() {
           {connected ? (
             <div style={{ position: "relative", display: "flex", justifyContent: "space-between", gap: 12 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>Tracked value</div><div className="num" style={{ fontSize: 34, fontWeight: 600 }}>{px ? usd(net) : "—"}</div></div>
+                <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>Tracked value</div><div className="num" style={{ fontSize: 34, fontWeight: 600 }}>{px ? <Ticker value={net} format={(n) => usd(n)} /> : "—"}</div></div>
                 <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
                   <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>HYPE · Elysium</div><div className="num" style={{ fontSize: 16, fontWeight: 600 }}>{num(hypeEly, 3)}</div></div>
                   <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>HYPE · HyperEVM</div><div className="num" style={{ fontSize: 16, fontWeight: 600 }}>{num(hypeEvm, 3)}</div></div>
@@ -79,15 +81,17 @@ export default function Dashboard() {
           <div className="label">Market pulse · live</div>
           {risk.isLoading || rates.isLoading ? <Skeleton h={120} /> : (
             <>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, alignItems: "center" }}><span style={{ color: "var(--ink-2)", display: "flex", alignItems: "center", gap: 8 }}>{best && <Logo name={best.lender.name} size={20} />}Best USDC borrow vs HYPE</span><span className="num" style={{ fontWeight: 600 }}>{best ? pct(best.borrowApy / 100, 2) : "—"}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE funding now (APR)</span><span className="num" style={{ fontWeight: 600, color: "var(--aqua-deep)" }}>{hype ? pct(hype.fundingApr) : "—"}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE safe LTV</span><span className="num" style={{ fontWeight: 600 }}>{hype ? pct(hype.safeLtv, 0) : "—"}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE price</span><span className="num" style={{ fontWeight: 600 }}>{px ? usd(px) : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, alignItems: "center" }}><span style={{ color: "var(--ink-2)", display: "flex", alignItems: "center", gap: 8 }}>{best && <Logo name={best.lender.name} size={20} />}Best USDC borrow vs HYPE</span><span className="num" style={{ fontWeight: 600 }}>{best ? <Ticker value={best.borrowApy / 100} format={(n) => pct(n, 2)} /> : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE funding now (APR)</span><span className="num" style={{ fontWeight: 600, color: "var(--aqua-deep)" }}>{hype ? <Ticker value={hype.fundingApr} format={(n) => pct(n)} /> : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE safe LTV</span><span className="num" style={{ fontWeight: 600 }}>{hype ? <Ticker value={hype.safeLtv} format={(n) => pct(n, 1)} /> : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE price</span><span className="num" style={{ fontWeight: 600 }}>{px ? <Ticker value={px} format={(n) => usd(n)} /> : "—"}</span></div>
             </>
           )}
           <Link href="/app/markets" className="btn btn-ghost" style={{ minHeight: 46, fontSize: 15 }}>All markets <Icon name="arrow" size={16} /></Link>
         </div>
       </div>
+
+      {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, maxWidth: 560 }}>
         {[["/app/borrow", "Borrow", "borrow"], ["/app/earn", "Earn", "earn"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
