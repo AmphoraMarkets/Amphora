@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
+import { recordRates } from "@/lib/rateHistory";
 import { reserveStatuses } from "@/lib/onchain";
 import { AAVE_MARKETS, BORROW_TOKENS } from "@/lib/aave";
 import { BORROWS, COLLATERALS, loadLenderData, quotesFor, supplyApys, type BorrowKey, type CollateralKey } from "@/lib/rates";
@@ -14,6 +15,7 @@ export async function GET(req: Request) {
   }
   try {
     const [rows, st] = await Promise.all([loadLenderData(), reserveStatuses().catch(() => null)]);
+    after(() => recordRates(rows).catch(() => {}));
     const quotes = quotesFor(rows, c, b).map((q) => {
       if (q.lender.id === "felix") return { ...q, open: true, direct: (c === "HYPE" || c === "kHYPE" || c === "BTC") && b === "feUSD" };
       if (!(q.lender.id in AAVE_MARKETS) || !st) return { ...q, open: true, direct: false };

@@ -9,6 +9,7 @@ import { pct, usd, num } from "@/lib/format";
 import Ticker from "@/components/app/Ticker";
 import DirectBorrow from "@/components/app/DirectBorrow";
 import FelixOpen from "@/components/app/FelixOpen";
+import RateHistory from "@/components/app/RateHistory";
 
 const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
@@ -105,7 +106,7 @@ function BorrowInner() {
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, position: "sticky", top: 90 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div className="label">Route race · {borrow} vs {collateral}</div>
           <button onClick={() => rates.refetch()} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontSize: 14, fontWeight: 600, minHeight: 44, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}><Icon name="refresh" size={16} />Refresh</button>
@@ -156,6 +157,7 @@ function BorrowInner() {
           <div style={{ flexGrow: 1 }}><div style={{ fontSize: 15, fontWeight: 600 }}>Hock · fixed term on Elysium</div><div style={{ fontSize: 12, color: "var(--muted)" }}>Borrow HYPE against Elysium tokens. 1–14 days, no liquidations.</div></div>
           <a href="https://hock.markets" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, padding: "0 14px", fontSize: 14 }}>Quote <Icon name="ext" size={14} /></a>
         </div>
+        <RateHistory borrow={borrow} live={quotes.filter((q) => q.open !== false).map((q) => ({ id: q.lender.id, name: q.lender.name, apy: q.borrowApy }))} />
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Rates: live lender data via DefiLlama, refreshed every few minutes. &ldquo;Borrow here&rdquo; signs supply and borrow from your wallet straight to the lender&apos;s contracts on HyperEVM. Amphora never holds your collateral.</p>
       </div>
       {route && route.id === "felix" && <FelixOpen branch={collateral === "ETH" ? "HYPE" : collateral} collateralAmount={route.qty} borrowAmount={route.amount} suggestedRate={route.apy} onClose={() => setRoute(null)} />}
