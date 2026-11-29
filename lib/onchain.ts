@@ -2,7 +2,7 @@ import { createPublicClient, formatUnits, http, type Address } from "viem";
 import { hyperEvm } from "./chains";
 import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, PORTFOLIO_TOKENS, dataProviderAbi, poolAbi, userReserveAbi, type LenderPosition } from "./aave";
 import { LENDERS } from "./rates";
-import { FELIX, borrowerOpsAbi, priceFeedAbi, troveManagerAbi, troveNftAbi, type FelixBranch, type FelixTrove } from "./felix";
+import { FELIX, borrowerOpsAbi, felixPrice, troveManagerAbi, troveNftAbi, type FelixBranch, type FelixTrove } from "./felix";
 
 export const evm = createPublicClient({ chain: hyperEvm, transport: http() });
 
@@ -69,7 +69,7 @@ export async function felixTroves(user: Address): Promise<FelixTrove[]> {
     const n = await evm.readContract({ address: b.nft, abi: troveNftAbi, functionName: "balanceOf", args: [user] }).catch(() => 0n);
     if (n === 0n) return;
     const [price, mcr] = await Promise.all([
-      evm.readContract({ address: b.price, abi: priceFeedAbi, functionName: "lastGoodPrice" }),
+      felixPrice(evm as never, b.price),
       evm.readContract({ address: b.bo, abi: borrowerOpsAbi, functionName: "MCR" })
     ]);
     for (let i = 0n; i < n && i < 20n; i++) {

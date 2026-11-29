@@ -38,7 +38,19 @@ export const borrowerOpsManageAbi = parseAbi([
 /** Felix's BTC branch holds feUBTC, an 18-decimal wrapper of UBTC: deposit takes UBTC units, withdraw takes feUBTC units. */
 export const FEUBTC = { address: "0xefbd9cfe88235f0e648aefb52c8e8dc152a9ad6f" as Address, ubtc: "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463" as Address, scale: 10n ** 10n };
 export const wrapperAbi = parseAbi(["function deposit(uint256 amount)", "function withdraw(uint256 amount)"]);
-export const priceFeedAbi = parseAbi(["function lastGoodPrice() view returns (uint256)"]);
+export const priceFeedAbi = parseAbi(["function lastGoodPrice() view returns (uint256)", "function fetchPrice() returns (uint256, bool)"]);
+
+/**
+ * Current branch price as Felix itself would use it. `lastGoodPrice` only moves when someone calls `fetchPrice`, so it
+ * can be far stale (seen: kHYPE at $24 while HYPE was $64); simulating `fetchPrice` gives the live oracle value.
+ */
+export async function felixPrice(client: { simulateContract: (a: never) => Promise<{ result: readonly [bigint, boolean] }>; readContract: (a: never) => Promise<unknown> }, feed: Address): Promise<bigint> {
+  try {
+    const r = await client.simulateContract({ address: feed, abi: priceFeedAbi, functionName: "fetchPrice" } as never);
+    if (r.result[0] > 0n) return r.result[0];
+  } catch { /* fall back */ }
+  return (await client.readContract({ address: feed, abi: priceFeedAbi, functionName: "lastGoodPrice" } as never)) as bigint;
+}
 export const hintHelpersAbi = parseAbi([
   "function predictOpenTroveUpfrontFee(uint256 _collIndex, uint256 _borrowedAmount, uint256 _interestRate) view returns (uint256)",
   "function predictAdjustTroveUpfrontFee(uint256 _collIndex, uint256 _troveId, uint256 _debtIncrease) view returns (uint256)",
