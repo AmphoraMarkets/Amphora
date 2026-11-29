@@ -11,6 +11,7 @@ const TOC = [
   ["overview", "Overview"],
   ["risk", "Risk engine"],
   ["api", "Risk API"],
+  ["v1", "Public API & SDK"],
   ["borrow", "Borrow routing"],
   ["earn", "Earn"],
   ["contracts", "Contracts"],
@@ -122,6 +123,25 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
 }
 
 uint16 ltv = oracle.safeLtvBps(oracle.key("HYPE"), 1 hours);`}</Code>
+
+          <H id="v1" n="03b">Public API v1 &amp; SDK</H>
+          <P>Stable, versioned, read-only endpoints for wallets, bots and dashboards. No key, CORS open, cached for seconds. Shapes only gain fields within v1.</P>
+          <Code>{`GET /api/v1/risk                        all assets: safe LTV, liquidation threshold, depth
+GET /api/v1/risk/:coin                  one asset
+GET /api/v1/rates?collateral=HYPE&borrow=USDC   live quotes, cheapest open first
+GET /api/v1/yields?asset=USDC           supply rates: pools and curated Morpho vaults
+GET /api/v1/fixed-yield                 Pendle PT markets and fixed APY
+GET /api/v1/morpho                      Morpho markets and vaults on HyperEVM
+GET /api/v1/funding?coin=HYPE           Hyperliquid funding now and 7-day
+GET /api/v1/wallets/:address/loans      every loan of a wallet with health factors
+GET /api/v1/wallets/:address/interest   what a wallet earns and pays, per month`}</Code>
+          <P>TypeScript users can use the tiny client in the repo&apos;s <span className="num">sdk/</span> folder (no dependencies):</P>
+          <Code>{`import { Amphora } from "@amphora-markets/sdk";
+
+const amphora = new Amphora();
+const { quotes } = await amphora.rates("HYPE", "USDC");
+const loans = await amphora.loans("0xYourWallet");
+const unsafe = loans.morpho?.filter((l) => (l.healthFactor ?? 9) < 1.2);`}</Code>
 
           <H id="borrow" n="04">Borrow routing</H>
           <P>Choose collateral (HYPE, kHYPE, BTC, ETH) and the asset to borrow (USDC, USDT0, feUSD). Amphora ranks live offers by borrow APY and shows each lender&apos;s own maximum LTV next to Amphora&apos;s safe limit. Routed loans settle on the lender&apos;s contracts; Amphora never takes custody of collateral on these routes.</P>

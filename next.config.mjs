@@ -16,7 +16,21 @@ const nextConfig = {
       { source: "/((?!embed/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
       { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
+      // Public API v1: open to any origin, read-only.
+      { source: "/api/v1/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }, { key: "Access-Control-Allow-Methods", value: "GET, OPTIONS" }] },
       { source: "/widget.js", headers: [{ key: "Cache-Control", value: "public, max-age=3600" }, { key: "Access-Control-Allow-Origin", value: "*" }] }
+    ];
+  },
+  // Stable, versioned public paths for builders; each maps to the app's own read endpoint.
+  async rewrites() {
+    return [
+      { source: "/api/v1/risk", destination: "/api/risk" },
+      { source: "/api/v1/risk/:coin", destination: "/api/risk/:coin" },
+      { source: "/api/v1/rates", destination: "/api/rates" },
+      { source: "/api/v1/yields", destination: "/api/lend" },
+      { source: "/api/v1/fixed-yield", destination: "/api/pendle" },
+      { source: "/api/v1/morpho", destination: "/api/morpho" },
+      { source: "/api/v1/funding", destination: "/api/funding" }
     ];
   }
 };

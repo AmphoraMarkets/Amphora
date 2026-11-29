@@ -1,0 +1,14 @@
+{
+  "name": "@amphora-markets/sdk",
+  "version": "0.1.0",
+  "description": "Tiny typed client for the Amphora public API: depth-aware safe LTVs, best borrow routes on HyperEVM, yields and wallet loan health.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": { "build": "tsc -p ." },
+  "devDependencies": { "typescript": "^5.6.0" },
+  "license": "MIT",
+  "repository": "github:AmphoraMarkets/Amphora",
+  "keywords": ["hyperliquid", "hyperevm", "lending", "defi", "risk", "elysium"]
+}

@@ -10,3 +10,5 @@ contracts/out
 contracts/cache
 contracts/lib
 .sim.mjs
+sdk/dist
+sdk/node_modules
