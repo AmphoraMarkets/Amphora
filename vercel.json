@@ -11,6 +11,11 @@
       "schedule": "*/5 * * * *",
       "path": "/api/alerts/health",
       "requestMethod": "GET"
+    },
+    "weekly-digest": {
+      "schedule": "47 0 * * 1",
+      "path": "/api/alerts/digest",
+      "requestMethod": "GET"
     }
   }
 }

@@ -4,6 +4,7 @@ import { createHash } from "crypto";
 import { BORROWS, LENDERS, loadLenderData, quotesFor, type BorrowKey, type CollateralKey } from "./rates";
 import { felixTroves, lenderPositions, reserveStatuses } from "./onchain";
 import { morphoPositions } from "./morphoApi";
+import { netSummary } from "./net";
 import { AAVE_MARKETS } from "./aave";
 
 /**
@@ -14,7 +15,8 @@ export type Rule =
   | { id: string; type: "below"; borrow: BorrowKey; collateral: CollateralKey; apy: number }
   | { id: string; type: "above"; lender: string; borrow: BorrowKey; collateral: CollateralKey; apy: number }
   | { id: string; type: "cheaper"; lender: string; borrow: BorrowKey; collateral: CollateralKey; pp: number }
-  | { id: string; type: "health"; wallet: `0x${string}`; hf: number };
+  | { id: string; type: "health"; wallet: `0x${string}`; hf: number }
+  | { id: string; type: "digest"; wallet: `0x${string}` };
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 type Entry = { sub: PushSub; rules: Rule[]; created: number; last: Record<string, number> };
 type Store = Record<string, Entry>;
@@ -36,6 +38,7 @@ async function write(s: Store) {
 }
 
 const validRule = (r: Rule): boolean =>
+  r?.type === "digest" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) :
   r?.type === "health" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) && r.hf >= 1.05 && r.hf <= 3 :
   r && typeof r.id === "string" && r.id.length <= 40 && r.borrow in BORROWS && r.collateral in { HYPE: 1, kHYPE: 1, BTC: 1, ETH: 1 } &&
   (r.type === "below" ? r.apy > 0 && r.apy < 100 : r.type === "above" ? r.apy > 0 && r.apy < 100 && Object.values(LENDERS).some((l) => l.id === r.lender) : r.type === "cheaper" ? r.pp > 0 && r.pp < 50 && Object.values(LENDERS).some((l) => l.id === r.lender) : false);
@@ -83,7 +86,7 @@ export async function runAlerts() {
   for (const id of ids) {
     const e = store[id];
     for (const r of e.rules) {
-      if (r.type === "health") continue;
+      if (r.type === "health" || r.type === "digest") continue;
       if (now - (e.last[r.id] ?? 0) < COOLDOWN_MS) continue;
       const qs = quotes(r.collateral, r.borrow).filter((q) => q.open);
       const best = [...qs].sort((a, b) => a.apy - b.apy)[0];
@@ -152,4 +155,42 @@ export async function runHealth() {
   }
   if (sent || removed) await write(store);
   return { checked, wallets: memo.size, sent, removed };
+}
+
+const money = (n: number) => `${n >= 0 ? "+" : "−"}$${Math.abs(n) >= 100 ? Math.round(Math.abs(n)).toLocaleString("en-US") : Math.abs(n).toFixed(2)}`;
+
+/** Monday digest: net interest per month, lowest health factor, and the cheapest HYPE-backed stablecoin loan now. */
+export async function runDigest() {
+  vapid();
+  const store = await read();
+  const subs = Object.entries(store).filter(([, e]) => e.rules.some((r) => r.type === "digest"));
+  if (!subs.length) return { sent: 0, removed: 0 };
+  const [rows, st] = await Promise.all([loadLenderData(), reserveStatuses().catch(() => null)]);
+  const best = (["USDC", "USDT0"] as BorrowKey[]).flatMap((b) => quotesFor(rows, "HYPE", b).map((q) => ({ q, b })))
+    .filter(({ q, b }) => !(q.lender.id in AAVE_MARKETS) || !st || (!!st.get(`${q.lender.id}:collateral:HYPE`)?.open && !!st.get(`${q.lender.id}:borrow:${b}`)?.open))
+    .sort((x, y) => x.q.borrowApy - y.q.borrowApy)[0];
+  const memo = new Map<string, Promise<{ net: number; hf: number | null; lines: number }>>();
+  let sent = 0, removed = 0;
+  const now = Date.now();
+  for (const [id, e] of subs) {
+    for (const r of e.rules) {
+      if (r.type !== "digest" || now - (e.last[r.id] ?? 0) < 6 * 86400_000) continue;
+      if (!memo.has(r.wallet)) memo.set(r.wallet, Promise.all([netSummary(r.wallet).catch(() => null), loansOf(r.wallet)]).then(([n, l]) => ({ net: n?.netMonthUsd ?? 0, hf: l.length ? Math.min(...l.map((x) => x.hf)) : null, lines: n?.lines.length ?? 0 })));
+      const w = await memo.get(r.wallet)!;
+      const parts = [
+        w.lines ? `Net interest ${money(w.net)}/mo` : "No open positions",
+        w.hf != null ? `lowest health ${w.hf.toFixed(2)}` : null,
+        best ? `cheapest HYPE→${best.b} loan: ${best.q.lender.name} ${best.q.borrowApy.toFixed(2)}%` : null
+      ].filter(Boolean);
+      try {
+        await webpush.sendNotification(e.sub, JSON.stringify({ title: "Your Amphora week", body: parts.join(" · "), url: "/app" }), { TTL: 86400 });
+        e.last[r.id] = now; sent++;
+      } catch (err) {
+        const code = (err as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) { delete store[id]; removed++; break; }
+      }
+    }
+  }
+  if (sent || removed) await write(store);
+  return { sent, removed };
 }

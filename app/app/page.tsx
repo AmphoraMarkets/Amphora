@@ -132,7 +132,7 @@ export default function Dashboard() {
           <LenderHealth positions={loans.data?.positions} rescueId={rescue?.startsWith("aave:") ? rescue.slice(5) : null} hideEmpty={!!loans.data?.felix?.length || !!loans.data?.morpho?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
           {address && <NetInterest wallet={address} />}
           {address && loans.data && <StressTest positions={loans.data.positions} felix={loans.data.felix} morpho={loans.data.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
-          {address && ((loans.data?.positions ?? []).some((p) => p.debtUsd > 1) || !!loans.data?.felix?.length || !!loans.data?.morpho?.some((m) => m.debt > 0)) && <HealthAlerts wallet={address} />}
+          {address && <HealthAlerts wallet={address} hasDebt={(loans.data?.positions ?? []).some((p) => p.debtUsd > 1) || !!loans.data?.felix?.length || !!loans.data?.morpho?.some((m) => m.debt > 0)} />}
         </div>
       )}
 
