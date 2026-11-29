@@ -9,6 +9,7 @@ import { paramFeed } from "@/lib/paramWatch";
 import { readIndex } from "@/lib/borrowerIndex";
 import { EXPLORER } from "@/lib/chains";
 import type { Flag } from "@/lib/vaultFlags";
+import { badDebt } from "@/lib/badDebt";
 
 export const revalidate = 300;
 export const maxDuration = 60;
@@ -38,7 +39,8 @@ export default async function Lender({ params }: { params: Promise<{ id: string 
   const id = (await params).id as XrayLender;
   const name = XRAY_LENDERS[id];
   if (!name) notFound();
-  const [risk, feed, idx] = await Promise.all([loadRisk(14).catch(() => []), paramFeed().catch(() => ({ events: [] })), readIndex().catch(() => null)]);
+  const [risk, feed, idx, bd] = await Promise.all([loadRisk(14).catch(() => []), paramFeed().catch(() => ({ events: [] })), readIndex().catch(() => null), badDebt().catch(() => null)]);
+  const myBad = bd?.byProtocol.find((p) => p.protocolId === id);
   const mids = Object.fromEntries(risk.map((r) => [r.coin, r.mid])) as Record<string, number>;
   const changes = feed.events.filter((e) => e.protocolId === id).slice(0, 10);
   const liqs = (idx?.liqs ?? []).filter((l) => l.protocol === id).slice(-10).reverse();
@@ -71,7 +73,7 @@ export default async function Lender({ params }: { params: Promise<{ id: string 
     const rs = await aaveXray(id);
     flags = reserveFlags(rs, risk, mids);
     const sup = rs.reduce((a, r) => a + r.supplyUsd, 0), bor = rs.reduce((a, r) => a + r.borrowUsd, 0);
-    stats = [["Supplied", usd(sup)], ["Borrowed", usd(bor)], ["Utilization", sup > 0 ? pc(bor / sup) : "—"], ["Markets", String(rs.length)]];
+    stats = [["Supplied", usd(sup)], ["Borrowed", usd(bor)], ["Utilization", sup > 0 ? pc(bor / sup) : "—"], ["Markets", String(rs.length)], ["Bad debt", bd ? usd(myBad?.shortfallUsd ?? 0) : "—"]];
     body = (
       <div className="card" style={card}>
         <div className="label">Markets</div>

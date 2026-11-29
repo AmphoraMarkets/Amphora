@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAlerts, runLiquidity, runParamAlerts } from "@/lib/alerts";
 import { watchParams } from "@/lib/paramWatch";
+import { recordBadDebt } from "@/lib/badDebt";
 import { loadLenderData } from "@/lib/rates";
 import { recordRates } from "@/lib/rateHistory";
 import { postRisk } from "@/lib/riskOracle";
@@ -22,6 +23,7 @@ export async function GET(req: Request) {
   ]);
   // Lender and curator parameter changes: record them, then tell the wallets they touch.
   const params = await watchParams().then((ev) => runParamAlerts(ev)).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const badDebt = await recordBadDebt().catch((e) => ({ error: String(e).slice(0, 200) }));
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt });
 }
