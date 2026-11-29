@@ -84,7 +84,9 @@ button { font-family: inherit; }
 .pill-mod { background: #e3eaf7; color: var(--navy); }
 .pill-thin { background: #fff1d6; color: #7a4e00; }
 .pill-none { background: #fde7e2; color: #9b2c16; }
-.dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--aqua); animation: ping 1.6s infinite; }
+.dot-live { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--aqua); }
+.dot-live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(34,179,154,.55); animation: ping-x 1.6s infinite; will-change: transform, opacity; }
+@keyframes ping-x { from { transform: scale(1); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
 
 .bar-track { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .bar-fill { height: 100%; border-radius: 4px; background: var(--aqua); transform-origin: left; animation: breathe 3.2s ease-in-out infinite; }
@@ -98,10 +100,16 @@ button { font-family: inherit; }
 @keyframes glow { 0%,100% { box-shadow: inset 0 0 0 2px var(--aqua), 0 0 0 0 rgba(34,179,154,0); } 50% { box-shadow: inset 0 0 0 2px var(--aqua), 0 8px 26px rgba(34,179,154,.35); } }
 @keyframes bub { 0% { transform: translateY(0) scale(.6); opacity: 0; } 15% { opacity: .9; } 100% { transform: translateY(-460px) scale(1.1); opacity: 0; } }
 .rise { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
+.page-in { animation: page-in .3s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes page-in { from { transform: translateY(10px); } to { transform: none; } }
 .float { animation: float 6s ease-in-out infinite; }
-.shim { background: linear-gradient(90deg, #eef3f2 0%, #fff 50%, #eef3f2 100%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+/* Loading shimmer: a transform-animated highlight (compositor only, no repaint per frame). */
+.shim { position: relative; overflow: hidden; background: #eef3f2; }
+.shim::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent); animation: shimmer-x 1.4s linear infinite; will-change: transform; }
+@keyframes shimmer-x { to { transform: translateX(100%); } }
 .bub { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.95), rgba(201,243,239,.35) 60%, rgba(255,255,255,0)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.85); animation: bub 9s linear infinite; }
-.blob { position: absolute; border-radius: 50%; filter: blur(40px); pointer-events: none; }
+/* Blurred once into its own layer, then only composited. */
+.blob { position: absolute; border-radius: 50%; filter: blur(40px); pointer-events: none; will-change: transform; transform: translateZ(0); contain: strict; }
 
 @media (max-width: 700px) { .hide-sm { display: none !important; } }
 @media (min-width: 701px) { .show-sm { display: none !important; } }
@@ -141,7 +149,8 @@ html[data-theme="dark"] .pill-deep { background: var(--ok-bg); color: var(--ok-f
 html[data-theme="dark"] .pill-mod { background: rgba(140,130,255,0.18); color: #c9c3ff; }
 html[data-theme="dark"] .pill-thin { background: var(--warn-bg); color: var(--warn-fg); }
 html[data-theme="dark"] .pill-none { background: var(--err-bg); color: var(--err-fg); }
-html[data-theme="dark"] .shim { background: linear-gradient(90deg, #17253c 0%, #22334f 50%, #17253c 100%); background-size: 200% 100%; }
+html[data-theme="dark"] .shim { background: #17253c; }
+html[data-theme="dark"] .shim::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.07), transparent); }
 html[data-theme="dark"] .blob { opacity: 0.25; }
 html[data-theme="dark"] .lift:hover { box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
 html[data-theme="dark"] input, html[data-theme="dark"] select { color: var(--ink); }

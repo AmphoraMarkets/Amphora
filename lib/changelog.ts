@@ -3,6 +3,16 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 16, date: "2026-11-30", title: "Vault X-ray, withdrawal risk and a lighter app", tag: "New",
+    items: [
+      "Vault X-ray: where every Morpho vault lends, how much can be withdrawn now, caps, fees and risk notes.",
+      "Withdrawal-risk alerts and a Busy badge when a pool or vault you lend to is almost fully borrowed.",
+      "Rate history for lending too, with 7, 30 and 90-day views and a public API.",
+      "Amphora's own soft-liquidation keeper, ready to switch on.",
+      "Less JavaScript and fewer repaints: app pages load about twice as light."
+    ]
+  },
+  {
     id: 15, date: "2026-11-30", title: "Soft liquidation, carry scanner and a demo", tag: "New",
     items: [
       "Morpho soft liquidation: opt in per loan so liquidators repay a small slice early, instead of a full liquidation later.",

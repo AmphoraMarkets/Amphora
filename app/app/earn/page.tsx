@@ -77,7 +77,7 @@ function DeltaNeutral() {
         <li style={{ display: "flex", justifyContent: "space-between" }}><span>3 · Collect funding hourly</span><b className="num" style={{ color: "var(--aqua-deep)" }}>≈ {usd((s / 2) * apr)}/yr</b></li>
       </ol>
       <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Estimate uses the 7-day average on the hedged half of your size. Funding can turn negative; you can close both legs at any time. Orders fill at market with up to 1% slippage.</p>
-      <HedgeExecutor sizeUsd={s} />
+      <LazyMount h={120} margin="0px"><HedgeExecutor sizeUsd={s} /></LazyMount>
       <a href="https://app.hyperliquid.xyz/trade/HYPE" target="_blank" rel="noopener noreferrer" style={{ alignSelf: "center", fontSize: 13, color: "var(--aqua-deep)", display: "inline-flex", gap: 4, alignItems: "center", minHeight: 40 }}>View on Hyperliquid <Icon name="ext" size={13} /></a>
     </div>
   );
@@ -139,7 +139,7 @@ export default function Earn() {
         </div>
         <StrategyCalculator />
         <LazyMount h={220}><CarryScanner /></LazyMount>
-        <LazyMount h={420}>
+        <LazyMount h={420} margin="100px">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 14, alignItems: "start" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <DeltaNeutral />
