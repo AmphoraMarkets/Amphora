@@ -19,10 +19,15 @@ const levelOf = (hf: number | null): Level => (hf == null ? "No debt" : hf < 1.1
 const fmtAmt = (n: number) => (n >= 1000 ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : n >= 1 ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : n.toPrecision(3));
 
 /** Lending positions across every lender, with health factor and room before liquidation. */
-export default function LenderHealth({ positions, loading, mids = {}, onChange, hideEmpty }: { positions?: LenderPosition[]; loading?: boolean; mids?: Record<string, number>; onChange?: () => void; hideEmpty?: boolean }) {
+export default function LenderHealth({ positions, loading, mids = {}, onChange, hideEmpty, rescueId }: { positions?: LenderPosition[]; loading?: boolean; mids?: Record<string, number>; onChange?: () => void; hideEmpty?: boolean; rescueId?: string | null }) {
   const [notify, setNotify] = useState(false);
   const [manage, setManage] = useState<{ id: string; mode: "repay" | "add" | "withdraw" } | null>(null);
   const alerted = useRef<Set<string>>(new Set());
+  const rescued = useRef(false);
+  useEffect(() => {
+    if (rescued.current || !rescueId || !positions?.some((p) => p.id === rescueId)) return;
+    rescued.current = true; setManage({ id: rescueId, mode: "repay" });
+  }, [rescueId, positions]);
   const [hasNotify, setHasNotify] = useState(false);
   useEffect(() => setHasNotify("Notification" in window), []);
   useEffect(() => {

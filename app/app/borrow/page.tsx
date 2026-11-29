@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 const FelixOpen = dynamic(() => import("@/components/app/FelixOpen"), { ssr: false });
 const DirectBorrow = dynamic(() => import("@/components/app/DirectBorrow"), { ssr: false });
+const MorphoBorrow = dynamic(() => import("@/components/app/MorphoBorrow"), { ssr: false });
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useRates, useRisk } from "@/components/app/hooks";
@@ -58,6 +59,7 @@ function BorrowInner() {
   const borrowUsd = (collUsd * ltv) / 100;
   const liqPrice = liq && qty ? borrowUsd / (qty * liq) : 0;
   const quotes = rates.data?.quotes ?? [];
+  const morphoMarket = quotes.find((q) => q.lender.id === "morpho")?.market;
   const status = ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "var(--ok-fg)", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "var(--warn-fg)", fill: "#F2B544" } : { t: "Above safe limit", c: "var(--err-fg)", fill: "#E0704F" };
   const level = 70 + (ltv / 90) * 46;
   const maxSlider = 85;
@@ -164,7 +166,8 @@ function BorrowInner() {
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Rates: live lender data via DefiLlama, refreshed every few minutes. &ldquo;Borrow here&rdquo; signs supply and borrow from your wallet straight to the lender&apos;s contracts on HyperEVM. Amphora never holds your collateral.</p>
       </div>
       {route && route.id === "felix" && <FelixOpen branch={collateral === "ETH" ? "HYPE" : collateral} collateralAmount={route.qty} borrowAmount={route.amount} suggestedRate={route.apy} onClose={() => setRoute(null)} />}
-      {route && route.id !== "felix" && <DirectBorrow lenderId={route.id} collateral={collateral} borrow={borrow} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
+      {route && route.id === "morpho" && morphoMarket && <MorphoBorrow market={morphoMarket} collateral={collateral} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
+      {route && route.id !== "felix" && route.id !== "morpho" && <DirectBorrow lenderId={route.id} collateral={collateral} borrow={borrow} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
     </div>
   );
 }

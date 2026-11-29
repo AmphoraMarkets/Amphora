@@ -1,0 +1,48 @@
+import { parseAbi, type Address, type Hex } from "viem";
+
+/** Morpho Blue singleton on HyperEVM. Markets are isolated pairs keyed by id = keccak(MarketParams). */
+export const MORPHO: Address = "0x68e37dE8d93d3496ae143F2E900490f6280C57cD";
+
+export type MarketParams = { loanToken: Address; collateralToken: Address; oracle: Address; irm: Address; lltv: bigint };
+export type MorphoToken = { symbol: string; address: Address; decimals: number; priceUsd: number };
+export type MorphoMarket = {
+  id: Hex; lltv: number; borrowApy: number; supplyApy: number; liquidityUsd: number;
+  loan: MorphoToken; collateral: MorphoToken;
+  /** lltv as an 18-decimal string so the object survives JSON. */
+  params: { loanToken: Address; collateralToken: Address; oracle: Address; irm: Address; lltv: string };
+};
+export type MorphoVault = { address: Address; symbol: string; name: string; curator: string; apy: number; tvlUsd: number; asset: MorphoToken };
+export type MorphoPosition = {
+  market: MorphoMarket;
+  collateral: number; debt: number; borrowShares: string;
+  collateralUsd: number; debtUsd: number; healthFactor: number | null; liqPrice: number | null;
+};
+export type VaultPosition = { vault: MorphoVault; shares: string; assets: number; usd: number };
+
+export const toParams = (p: MorphoMarket["params"]): MarketParams => ({ ...p, lltv: BigInt(p.lltv) });
+
+const MP = "(address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)";
+export const morphoAbi = parseAbi([
+  `function supplyCollateral(${MP} marketParams, uint256 assets, address onBehalf, bytes data)`,
+  `function withdrawCollateral(${MP} marketParams, uint256 assets, address onBehalf, address receiver)`,
+  `function borrow(${MP} marketParams, uint256 assets, uint256 shares, address onBehalf, address receiver) returns (uint256, uint256)`,
+  `function repay(${MP} marketParams, uint256 assets, uint256 shares, address onBehalf, bytes data) returns (uint256, uint256)`,
+  "function position(bytes32 id, address user) view returns (uint256 supplyShares, uint128 borrowShares, uint128 collateral)",
+  "function market(bytes32 id) view returns (uint128 totalSupplyAssets, uint128 totalSupplyShares, uint128 totalBorrowAssets, uint128 totalBorrowShares, uint128 lastUpdate, uint128 fee)"
+]);
+export const oracleAbi = parseAbi(["function price() view returns (uint256)"]);
+export const vaultAbi = parseAbi([
+  "function deposit(uint256 assets, address receiver) returns (uint256)",
+  "function redeem(uint256 shares, address receiver, address owner) returns (uint256)",
+  "function withdraw(uint256 assets, address receiver, address owner) returns (uint256)",
+  "function convertToShares(uint256 assets) view returns (uint256)",
+  "function balanceOf(address) view returns (uint256)",
+  "function convertToAssets(uint256 shares) view returns (uint256)",
+  "function maxRedeem(address owner) view returns (uint256)",
+  "function asset() view returns (address)"
+]);
+
+/** Debt in loan-token units from borrow shares, rounded up like Morpho does. */
+export function sharesToAssets(shares: bigint, totalAssets: bigint, totalShares: bigint) {
+  return (shares * (totalAssets + 1n) + (totalShares + 1_000_000n) - 1n) / (totalShares + 1_000_000n);
+}

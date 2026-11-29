@@ -2,6 +2,8 @@
  * Live lender rates for the Hyperliquid stack, from the public DefiLlama yields API.
  * Lenders live on HyperEVM today; Amphora routes the user to the cheapest one.
  */
+import type { MorphoMarket } from "./morpho";
+
 type Pool = { pool: string; chain: string; project: string; symbol: string; tvlUsd: number; apyBase: number | null };
 type LendBorrow = { pool: string; apyBaseBorrow: number | null; ltv: number | null; borrowable: boolean | null; mintedCoin?: string | null; totalBorrowUsd: number | null; totalSupplyUsd: number | null };
 
@@ -33,6 +35,8 @@ export type Quote = {
   status?: string;
   /** Extra context shown with the quote (e.g. Morpho's LTV is the liquidation line). */
   note?: string;
+  /** The exact Morpho market, so the borrow can be executed directly. */
+  market?: MorphoMarket;
   /** true when Amphora can execute this borrow directly from the user's wallet. */
   direct?: boolean;
 };

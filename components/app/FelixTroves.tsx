@@ -10,8 +10,8 @@ import { Icon } from "../Icon";
 const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "var(--err-bg)", "var(--err-fg)", "#E0704F"] : hf < 1.4 ? ["Careful", "var(--warn-bg)", "var(--warn-fg)", "#F2B544"] : ["Safe", "var(--ok-bg)", "var(--ok-fg)", "#22B39A"]);
 
 /** Felix troves: fixed-rate feUSD loans with their own liquidation price. */
-export default function FelixTroves({ troves, onChange }: { troves: FelixTrove[]; onChange?: () => void }) {
-  const [open, setOpen] = useState<{ id: string; mode: "repay" | "borrow" | "add" | "withdraw" | "rate" | "close" } | null>(null);
+export default function FelixTroves({ troves, onChange, rescueId }: { troves: FelixTrove[]; onChange?: () => void; rescueId?: string | null }) {
+  const [open, setOpen] = useState<{ id: string; mode: "repay" | "borrow" | "add" | "withdraw" | "rate" | "close" } | null>(rescueId && troves.some((t) => t.id === rescueId) ? { id: rescueId, mode: "repay" } : null);
   const sel = troves.find((t) => t.id === open?.id);
   return (
     <>

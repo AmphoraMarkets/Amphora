@@ -17,6 +17,8 @@ import LenderHealth from "@/components/app/LenderHealth";
 import type { LenderPosition } from "@/lib/aave";
 import type { FelixTrove } from "@/lib/felix";
 import FelixTroves from "@/components/app/FelixTroves";
+import MorphoLoans from "@/components/app/MorphoLoans";
+import type { MorphoPosition } from "@/lib/morpho";
 import Ticker from "@/components/app/Ticker";
 import { elysium, hyperEvm } from "@/lib/chains";
 import type { ClearinghouseState } from "@/lib/hl";
@@ -28,6 +30,9 @@ function greeting() {
 }
 
 export default function Dashboard() {
+  // Deep link from a health alert: /app?rescue=morpho:<marketId> | aave:<lenderId> | felix:<troveId>
+  const [rescue, setRescue] = useState<string | null>(null);
+  useEffect(() => { setRescue(new URLSearchParams(window.location.search).get("rescue")); }, []);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const { address, isConnected } = useAccount();
@@ -44,7 +49,7 @@ export default function Dashboard() {
   const loans = useQuery({
     queryKey: ["loans", address],
     enabled: !!address,
-    queryFn: async () => (await (await fetch(`/api/lenders?user=${address}`)).json()) as { positions: LenderPosition[]; felix: FelixTrove[] },
+    queryFn: async () => (await (await fetch(`/api/lenders?user=${address}`)).json()) as { positions: LenderPosition[]; felix: FelixTrove[]; morpho?: MorphoPosition[] },
     refetchInterval: 30_000
   });
   const hype = risk.data?.assets.find((a) => a.coin === "HYPE");
@@ -52,7 +57,7 @@ export default function Dashboard() {
   const hypeEly = balEly.data ? Number(formatUnits(balEly.data.value, balEly.data.decimals)) : 0;
   const hypeEvm = balEvm.data ? Number(formatUnits(balEvm.data.value, balEvm.data.decimals)) : 0;
   const perpValue = Number(acct.data?.marginSummary?.accountValue ?? 0);
-  const lendNet = (loans.data?.positions ?? []).reduce((a, p) => a + p.collateralUsd - p.debtUsd, 0) + (loans.data?.felix ?? []).reduce((a, t) => a + t.collUsd - t.debt, 0);
+  const lendNet = (loans.data?.positions ?? []).reduce((a, p) => a + p.collateralUsd - p.debtUsd, 0) + (loans.data?.felix ?? []).reduce((a, t) => a + t.collUsd - t.debt, 0) + (loans.data?.morpho ?? []).reduce((a, l) => a + l.collateralUsd - l.debtUsd, 0);
   const net = (hypeEly + hypeEvm) * px + perpValue + lendNet;
   const positions = acct.data?.assetPositions ?? [];
   const hypeShort = positions.find((p) => p.position.coin === "HYPE" && Number(p.position.szi) < 0);
@@ -118,9 +123,10 @@ export default function Dashboard() {
 
       {connected && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{(loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0)} active</span></div>
-          {!!loans.data?.felix?.length && <FelixTroves troves={loans.data.felix} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
-          <LenderHealth positions={loans.data?.positions} hideEmpty={!!loans.data?.felix?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{(loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0) + (loans.data?.morpho?.length ?? 0)} active</span></div>
+          {!!loans.data?.felix?.length && <FelixTroves troves={loans.data.felix} rescueId={rescue?.startsWith("felix:") ? rescue.slice(6) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
+          {!!loans.data?.morpho?.length && <MorphoLoans loans={loans.data.morpho} rescueId={rescue?.startsWith("morpho:") ? rescue.slice(7) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
+          <LenderHealth positions={loans.data?.positions} rescueId={rescue?.startsWith("aave:") ? rescue.slice(5) : null} hideEmpty={!!loans.data?.felix?.length || !!loans.data?.morpho?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
         </div>
       )}
 

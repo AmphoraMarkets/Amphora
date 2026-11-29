@@ -2,6 +2,7 @@ import type { Address } from "viem";
 import { AAVE_MARKETS, dataProviderAbi } from "./aave";
 import { LENDERS, loadLenderData } from "./rates";
 import { evm } from "./onchain";
+import { morphoVaults } from "./morphoApi";
 
 /** Assets a user can supply through Amphora, with their DefiLlama symbol and HyperEVM token. */
 export const LEND_ASSETS = {
@@ -13,7 +14,11 @@ export const LEND_ASSETS = {
   ETH: { llama: "UETH", address: "0xBe6727B535545C67d5cAa73dEa54865B92CF7907" as Address, decimals: 18, native: false }
 } as const;
 export type LendAsset = keyof typeof LEND_ASSETS;
-export type LendOffer = { lenderId: string; name: string; apy: number; tvlUsd: number; open: boolean; reason?: string };
+export type LendOffer = {
+  lenderId: string; name: string; apy: number; tvlUsd: number; open: boolean; reason?: string;
+  /** "pool" = HyperLend/HypurrFi supply; "vault" = a curated Morpho vault (ERC-4626). */
+  kind: "pool" | "vault"; vault?: Address; logo?: string;
+};
 
 const statusMemo = new Map<string, { at: number; open: boolean; reason?: string }>();
 async function reserveOpen(lenderId: string, asset: Address) {
@@ -44,7 +49,13 @@ export async function lendOffers(asset: LendAsset): Promise<LendOffer[]> {
     const r = rows.filter((x) => x.project === project && x.symbol === a.llama).sort((x, y) => y.tvlUsd - x.tvlUsd)[0];
     if (!r || r.apyBase == null) continue;
     const st = await reserveOpen(lender.id, a.address);
-    out.push({ lenderId: lender.id, name: lender.name, apy: r.apyBase, tvlUsd: r.tvlUsd, open: st.open, reason: st.reason });
+    out.push({ lenderId: lender.id, name: lender.name, apy: r.apyBase, tvlUsd: r.tvlUsd, open: st.open, reason: st.reason, kind: "pool" });
+  }
+  // Curated Morpho vaults that take this exact token (Felix, Gauntlet, MEV Capital…).
+  const vaults = await morphoVaults().catch(() => []);
+  for (const v of vaults) {
+    if (v.asset.address.toLowerCase() !== a.address.toLowerCase() || v.tvlUsd < 100_000 || v.apy <= 0) continue;
+    out.push({ lenderId: `vault:${v.address}`, name: v.name, apy: v.apy, tvlUsd: v.tvlUsd, open: true, kind: "vault", vault: v.address, logo: /felix/i.test(v.name) ? "Felix" : "Morpho" });
   }
   return out.sort((x, y) => Number(y.open) - Number(x.open) || y.apy - x.apy);
 }

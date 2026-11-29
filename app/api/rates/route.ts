@@ -1,8 +1,9 @@
 import { NextResponse, after } from "next/server";
 import { recordRates } from "@/lib/rateHistory";
 import { reserveStatuses } from "@/lib/onchain";
-import { AAVE_MARKETS, BORROW_TOKENS } from "@/lib/aave";
-import { BORROWS, COLLATERALS, loadLenderData, quotesFor, supplyApys, type BorrowKey, type CollateralKey } from "@/lib/rates";
+import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS } from "@/lib/aave";
+import { morphoMarkets } from "@/lib/morphoApi";
+import { BORROWS, COLLATERALS, LENDERS, loadLenderData, quotesFor, supplyApys, type BorrowKey, type CollateralKey } from "@/lib/rates";
 
 export const revalidate = 300;
 
@@ -14,9 +15,19 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "Unsupported collateral or borrow asset" }, { status: 400 });
   }
   try {
-    const [rows, st] = await Promise.all([loadLenderData(), reserveStatuses().catch(() => null)]);
+    const [rows, st, mm] = await Promise.all([loadLenderData(), reserveStatuses().catch(() => null), morphoMarkets().catch(() => null)]);
+    // Live Morpho market (on-chain rate and liquidity) for this exact pair, so the borrow can run from the wallet.
+    const col = COLLATERAL_TOKENS[c], bor = BORROW_TOKENS[b];
+    const morpho = mm && col && bor ? mm
+      .filter((m) => m.collateral.address.toLowerCase() === col.address.toLowerCase() && m.loan.address.toLowerCase() === bor.address.toLowerCase() && m.liquidityUsd >= 50_000)
+      .sort((x, y) => x.borrowApy - y.borrowApy)[0] : undefined;
     after(() => recordRates(rows).catch(() => {}));
-    const quotes = quotesFor(rows, c, b).map((q) => {
+    const base = quotesFor(rows, c, b);
+    if (morpho && !base.some((q) => q.lender.id === "morpho")) base.push({ lender: LENDERS["morpho-blue"], borrowApy: morpho.borrowApy, maxLtv: morpho.lltv, liquidityUsd: morpho.liquidityUsd, borrowSymbol: b });
+    const quotes = base.map((q) => {
+      if (q.lender.id === "morpho") return morpho
+        ? { ...q, borrowApy: morpho.borrowApy, maxLtv: morpho.lltv, liquidityUsd: morpho.liquidityUsd, note: `isolated market · liquidation at ${Math.round(morpho.lltv * 100)}% LTV`, market: morpho, open: true, direct: true }
+        : { ...q, open: true, direct: false };
       if (q.lender.id === "felix") return { ...q, open: true, direct: (c === "HYPE" || c === "kHYPE" || c === "BTC") && b === "feUSD" };
       if (!(q.lender.id in AAVE_MARKETS) || !st) return { ...q, open: true, direct: false };
       const col = st.get(`${q.lender.id}:collateral:${c}`), bor = st.get(`${q.lender.id}:borrow:${b}`);

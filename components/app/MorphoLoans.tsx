@@ -1,0 +1,59 @@
+"use client";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import type { MorphoPosition } from "@/lib/morpho";
+import { pct, usd } from "@/lib/format";
+import { Logo } from "../Logo";
+import { Icon } from "../Icon";
+const MorphoManage = dynamic(() => import("./MorphoManage"), { ssr: false });
+
+const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "var(--err-bg)", "var(--err-fg)", "#E0704F"] : hf < 1.4 ? ["Careful", "var(--warn-bg)", "var(--warn-fg)", "#F2B544"] : ["Safe", "var(--ok-bg)", "var(--ok-fg)", "#22B39A"]);
+
+/** Open Morpho Blue borrows: health, liquidation price and wallet actions. */
+export default function MorphoLoans({ loans, onChange, rescueId }: { loans: MorphoPosition[]; onChange?: () => void; rescueId?: string | null }) {
+  const [open, setOpen] = useState<{ id: string; mode: "repay" | "add" | "withdraw" | "rescue" } | null>(rescueId ? { id: rescueId, mode: "rescue" } : null);
+  const sel = loans.find((l) => l.market.id === open?.id);
+  return (
+    <>
+      {loans.map((l) => {
+        const hf = l.healthFactor ?? Infinity;
+        const [lv, bg, fg, bar] = levelOf(hf);
+        return (
+          <div key={l.market.id} className="card rise" style={{ display: "flex", flexDirection: "column", gap: 12, boxShadow: lv === "At risk" ? `inset 0 0 0 2px ${bar}` : undefined }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Logo name="Morpho" size={36} />
+              <div style={{ flexGrow: 1 }}>
+                <div style={{ fontSize: 16, fontWeight: 600 }}>Morpho · {l.market.collateral.symbol}/{l.market.loan.symbol}</div>
+                <div style={{ fontSize: 12, color: "var(--muted)" }}>{pct(l.market.borrowApy / 100, 2)} APY · liquidation at {pct(l.market.lltv, 0)} LTV</div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div className="num" style={{ fontSize: 22, fontWeight: 600 }}>{Number.isFinite(hf) ? hf.toFixed(2) : "∞"}</div>
+                <span className="pill" style={{ background: bg, color: fg }}>{lv}</span>
+              </div>
+            </div>
+            {l.debt > 0 && (
+              <div>
+                <div className="bar-track" style={{ height: 8 }}><div style={{ height: 8, borderRadius: 4, width: `${Math.min(100, (1 / hf) * 100)}%`, background: bar }} /></div>
+                {l.liqPrice && <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 12, color: "var(--muted)" }}>
+                  <span>Liquidation at {usd(l.liqPrice)}</span><span>{l.market.collateral.symbol} can fall ~{Math.max(0, Math.round((1 - l.liqPrice / Math.max(1e-9, l.market.collateral.priceUsd)) * 100))}%</span>
+                </div>}
+              </div>
+            )}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+              {[["Collateral", `${l.collateral.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${l.market.collateral.symbol}`], ["Debt", `${l.debt.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${l.market.loan.symbol}`], ["Value", usd(l.collateralUsd, true)]].map(([k, v]) => (
+                <div key={k} style={{ background: "var(--surface-2)", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{k}</div><div className="num" style={{ fontSize: 13, fontWeight: 600 }}>{v}</div></div>
+              ))}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
+              <button onClick={() => setOpen({ id: l.market.id, mode: "repay" })} className="btn btn-dark" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Repay</button>
+              <button onClick={() => setOpen({ id: l.market.id, mode: "add" })} className="btn btn-ghost" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Add</button>
+              <button onClick={() => setOpen({ id: l.market.id, mode: "withdraw" })} className="btn btn-ghost" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Withdraw</button>
+              <a href={`https://app.morpho.org/hyperevm/market/${l.market.id}`} target="_blank" rel="noopener noreferrer" aria-label="Open on Morpho" className="btn btn-ghost" style={{ minHeight: 44, width: 44, padding: 0 }}><Icon name="ext" size={14} /></a>
+            </div>
+          </div>
+        );
+      })}
+      {sel && open && <MorphoManage pos={sel} initial={open.mode} onClose={() => setOpen(null)} onDone={() => onChange?.()} />}
+    </>
+  );
+}

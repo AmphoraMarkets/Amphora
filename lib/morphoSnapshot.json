@@ -1,0 +1,501 @@
+{
+ "markets": [
+  {
+   "id": "0x96c47d3797394dd25e33f814216793a89d2e6edcc54d1dac3ab4c2b2d82a73b9",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x3939328B1Ca39683eF2C5EFBbEd14798F58c5283",
+   "loan": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "kHYPE",
+    "address": "0xfD739d4e423301CE9385c1fb8850539D657C296D",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xd7d38220652d19c87099c3b23de9a70a1893620a050c635d1a94bd947c9c59a8",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x194FFF37872BAC3531a41fA5C426090ff84f4f31",
+   "loan": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xe7aa046832007a975d4619260d221229e99cc27da2e6ef162881202b4cd2349b",
+   "lltv": "625000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0xe876bfaBaD8D78e5EfDb4AB4bED3a40f1aca8469",
+   "loan": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "kHYPE",
+    "address": "0xfD739d4e423301CE9385c1fb8850539D657C296D",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xace279b5c6eff0a1ce7287249369fa6f4d3d32225e1629b04ef308e0eb568fb0",
+   "lltv": "625000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x8f36DF5a5a9Fc1238d03401b96Aa411D6eBcA973",
+   "loan": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0x64e7db7f042812d4335947a7cdf6af1093d29478aff5f1ccd93cc67f8aadfddc",
+   "lltv": "860000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x3cD172D59A71D0e4AD41C76dab1fa2Bf8dee97Cb",
+   "loan": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   },
+   "collateral": {
+    "symbol": "kHYPE",
+    "address": "0xfD739d4e423301CE9385c1fb8850539D657C296D",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0x0606cd9285915040792139f009e535152f0e2bf65601caea3310e414e7f9d454",
+   "lltv": "860000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0xcE9ce1fBa8598fE8dA69Bfb018C425c3E496B395",
+   "loan": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "limUSD",
+    "address": "0x1822bd335489d84abdd0779a7dCAeDa0625e83c8",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0x78f6b57d825ef01a5dc496ad1f426a6375c685047d07a30cd07ac5107ffc7976",
+   "lltv": "625000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x5f5272eCaf3C9ef83697c7A0f560a8B8286108C7",
+   "loan": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "kHYPE",
+    "address": "0xfD739d4e423301CE9385c1fb8850539D657C296D",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0x0e5172eeb1bbf076fccc101f4a47e6f2db42eb7c39e44bd015c64b5e63e3da3d",
+   "lltv": "915000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x88C0acb09175A4A7EA661B0b58F6c8563Ac33263",
+   "loan": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   },
+   "collateral": {
+    "symbol": "lstHYPE",
+    "address": "0x81e064d0eB539de7c3170EDF38C1A42CBd752A76",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0x707dddc200e95dc984feb185abf1321cabec8486dca5a9a96fb5202184106e54",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0xcE5B111739B8b6A10fd7E9dD6a1C7DF9b653317f",
+   "loan": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "UBTC",
+    "address": "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463",
+    "decimals": 8
+   }
+  },
+  {
+   "id": "0x45af9c72aa97978e143a646498c8922058b7c6f18b6f7b05d7316c8cf7ab942f",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x6df6a121e2bf25F0BCBB08117594a0E87Bed1c29",
+   "loan": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "UBTC",
+    "address": "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463",
+    "decimals": 8
+   }
+  },
+  {
+   "id": "0xd13b1bad542045a8dc729fa0ffcc4f538b9771592c2666e1f09667dcf85804fc",
+   "lltv": "625000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x194FFF37872BAC3531a41fA5C426090ff84f4f31",
+   "loan": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xd2e8f6fd195556222d7a0314d4fb93fdf84ae920faaebba6dbcf584ac865e1f5",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x559aFCE660127BFA34f7Abc899b4E2163BEfE3Ec",
+   "loan": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "kHYPE",
+    "address": "0xfD739d4e423301CE9385c1fb8850539D657C296D",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0x5fe3ac84f3a2c4e3102c3e6e9accb1ec90c30f6ee87ab1fcafc197b8addeb94c",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x6254E080263CeD51A82d6471CD49996765F84bB8",
+   "loan": {
+    "symbol": "USDe",
+    "address": "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
+    "decimals": 18
+   },
+   "collateral": {
+    "symbol": "UBTC",
+    "address": "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463",
+    "decimals": 8
+   }
+  },
+  {
+   "id": "0xae019cf2bf3d650ab4037986405c80ebb83fec18fb120c71bf8889d327caef0f",
+   "lltv": "860000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x49F8C967Cd2eE5EAc2cb3c2D05f7d753649593Fc",
+   "loan": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   },
+   "collateral": {
+    "symbol": "beHYPE",
+    "address": "0xd8FC8F0b03eBA61F64D08B0bef69d80916E5DdA9",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xcac72237bf1391fd999e993cb8824dc38d4ef941856fc9c2680b96b8961b133b",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0xF2cB09EDF4D07b2E867919d2cF5Cac0486F6Eb61",
+   "loan": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "wstHYPE",
+    "address": "0x94e8396e0869c9F2200760aF0621aFd240E1CF38",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xf1c3d487f417d00952e037e551fa01ec663092139d90e31fc901b3cd83f84ebb",
+   "lltv": "860000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0xA6eCdF8CB132BFa50916A421d06bE41A57179dD9",
+   "loan": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0x292f0a3ddfb642fbaadf258ebcccf9e4b0048a9dc5af93036288502bde1a71b1",
+   "lltv": "625000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x754d069baccB22F80eD46E5B4aFEC08c3B891a69",
+   "loan": {
+    "symbol": "USDe",
+    "address": "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
+    "decimals": 18
+   },
+   "collateral": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xd5a9fba2309a0b85972a96f2cc45f9784e786d712944d8fc0b31a6d9cb4f21d3",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0xb294a499aE25D3829cFFC84A7AA66308695789eD",
+   "loan": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0x6eb4ce92dc1d89abd40f9634249ec28e8ab4e3f9bef0ab47ea784773c140d4ef",
+   "lltv": "860000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0xcE5B111739B8b6A10fd7E9dD6a1C7DF9b653317f",
+   "loan": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "UBTC",
+    "address": "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463",
+    "decimals": 8
+   }
+  },
+  {
+   "id": "0xb39e45107152f02502c001a46e2d3513f429d2363323cdaffbc55a951a69b998",
+   "lltv": "625000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x10E8707F41fd04622EB42b6bcE857690313f5D78",
+   "loan": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "wstHYPE",
+    "address": "0x94e8396e0869c9F2200760aF0621aFd240E1CF38",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xf9f0473b23ebeb82c83078f0f0f77f27ac534c9fb227cb4366e6057b6163ffbf",
+   "lltv": "770000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x6Bfa2792efA52c2ffe61eD6d5d56fFA35cc4dD67",
+   "loan": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   },
+   "collateral": {
+    "symbol": "UETH",
+    "address": "0xBe6727B535545C67d5cAa73dEa54865B92CF7907",
+    "decimals": 18
+   }
+  },
+  {
+   "id": "0xbcae0d8e381f600b2919194434a0733899697a4c3b6715a5fa75acf8b84bd755",
+   "lltv": "860000000000000000",
+   "irm": "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483",
+   "oracle": "0x9bEE49391A613add96Dc0dc21446C1540a7fFfCC",
+   "loan": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   },
+   "collateral": {
+    "symbol": "wstHYPE",
+    "address": "0x94e8396e0869c9F2200760aF0621aFd240E1CF38",
+    "decimals": 18
+   }
+  }
+ ],
+ "vaults": [
+  {
+   "address": "0x8A862fD6c12f9ad34C9c2ff45AB2b6712e8CEa27",
+   "symbol": "feUSDC",
+   "name": "Felix USDC",
+   "curator": "0x18e4961454B3E487B3f47c70b703684D894Ff979",
+   "asset": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0xFc5126377F0efc0041C0969Ef9BA903Ce67d151e",
+   "symbol": "feUSDT0",
+   "name": "Felix USDT0",
+   "curator": "0x18e4961454B3E487B3f47c70b703684D894Ff979",
+   "asset": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0x2900ABd73631b2f60747e687095537B673c06A76",
+   "symbol": "feHYPE",
+   "name": "Felix HYPE",
+   "curator": "0x18e4961454B3E487B3f47c70b703684D894Ff979",
+   "asset": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  },
+  {
+   "address": "0x08C00F8279dFF5B0CB5a04d349E7d79708Ceadf3",
+   "symbol": "gtUSDCc",
+   "name": "Gauntlet USDC",
+   "curator": "0xe3ea927a0f41B4a84fA9900812E52F8BcB84f396",
+   "asset": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0xd19e3d00f8547f7d108abFD4bbb015486437B487",
+   "symbol": "mcHYPE",
+   "name": "MEV Capital HYPE",
+   "curator": "0xb830B8B1A41c38603dBC6E4b562Ff599eDB415C4",
+   "asset": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  },
+  {
+   "address": "0x53A333e51E96FE288bC9aDd7cdC4B1EAD2CD2FfA",
+   "symbol": "gtUSDT0",
+   "name": "Gauntlet USDT0 Vault",
+   "curator": "0xe3ea927a0f41B4a84fA9900812E52F8BcB84f396",
+   "asset": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0x9896a8605763106e57A51aa0a97Fe8099E806bb3",
+   "symbol": "feUSDT02",
+   "name": "Felix USDT0 (Frontier)",
+   "curator": "0x18e4961454B3E487B3f47c70b703684D894Ff979",
+   "asset": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0x9c59a9389D8f72DE2CdAf1126F36EA4790E2275e",
+   "symbol": "feUSDhl",
+   "name": "Felix USDhl",
+   "curator": "0x18e4961454B3E487B3f47c70b703684D894Ff979",
+   "asset": {
+    "symbol": "USDHL",
+    "address": "0xb50A96253aBDF803D85efcDce07Ad8becBc52BD5",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0x51254785367d73A10a2Ea7d44B8e97b749BfbE8b",
+   "symbol": "feUSDCv2",
+   "name": "Felix USDC V2",
+   "curator": "Felix",
+   "asset": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0x589a57196c16d0CfAB3Ed229Fcfa959f65cA00bf",
+   "symbol": "K3USDC",
+   "name": "K3 USDC",
+   "curator": "K3",
+   "asset": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0x6fF35ae1BAD0Edc0Cf354E0cd64f10e4D1726f57",
+   "symbol": "feUSDT0v2",
+   "name": "Felix USDT0 V2",
+   "curator": "Felix",
+   "asset": {
+    "symbol": "USD₮0",
+    "address": "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0x83107E84F9C5EAAf31F6D2e2B06e0aa14121370e",
+   "symbol": "roxLIM",
+   "name": "RockawayX Liminal USDC",
+   "curator": "RockawayX",
+   "asset": {
+    "symbol": "USDC",
+    "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+    "decimals": 6
+   }
+  },
+  {
+   "address": "0xbD3163135ca16c088B92b000ebc8C20A449c349e",
+   "symbol": "feHYPEv2",
+   "name": "Felix HYPE V2",
+   "curator": "Felix",
+   "asset": {
+    "symbol": "WHYPE",
+    "address": "0x5555555555555555555555555555555555555555",
+    "decimals": 18
+   }
+  }
+ ]
+}
