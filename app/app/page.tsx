@@ -25,6 +25,7 @@ const StressTest = dynamic(() => import("@/components/app/StressTest"), { ssr: f
 const GasTopUp = dynamic(() => import("@/components/app/GasTopUp"), { ssr: false });
 const CombinedRisk = dynamic(() => import("@/components/app/CombinedRisk"), { ssr: false });
 const ToHyperliquid = dynamic(() => import("@/components/app/ToHyperliquid"), { ssr: false });
+const KeeperLog = dynamic(() => import("@/components/app/KeeperLog"), { ssr: false });
 const Tour = dynamic(() => import("@/components/app/Tour"), { ssr: false });
 const EmergencyClose = dynamic(() => import("@/components/app/EmergencyClose"), { ssr: false });
 const LoanHedge = dynamic(() => import("@/components/app/LoanHedge"), { ssr: false });
@@ -139,6 +140,7 @@ export default function Dashboard() {
 
       <StartBanner />
       {mounted && <Tour />}
+      {mounted && <KeeperLog />}
       <InstallApp />
       {connected && <CombinedRisk perps={acct.data} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} positions={loans.data?.positions} felix={loans.data?.felix} morpho={loans.data?.morpho} />}
       {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}

@@ -133,7 +133,11 @@ export const DOCS: DocPage[] = [
         <li><b>Credit delegation</b> (borrowing in your name on HyperLend / HypurrFi): capped at your debt plus 10%.</li>
         <li><b>Felix managers</b>: turning a Felix guard off hands both roles back to you.</li>
       </UL>
-      <P>Every action the keeper takes shows up on the <A href="/status">status page</A> totals and in your wallet&apos;s history.</P>
+      <H2>Watching the keepers</H2>
+      <UL>
+        <li><b>Status page</b>: every keeper&apos;s last run (checked, acted, failed) and the keeper gas balance live on <A href="/status">/status</A>. Subscribers get a push when gas runs low or a keeper stops.</li>
+        <li><b>Your log</b>: the Dashboard shows &quot;Done for you by Amphora&quot;, each automated action on your wallet with its transaction. Also at <C>/api/keeper-log?user=0x…</C>.</li>
+      </UL>
     </>)
   },
   // ---------------------------------------------------------------- Earn
