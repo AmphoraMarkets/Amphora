@@ -69,3 +69,16 @@ test.describe("dark mode", () => {
     });
   }
 });
+
+test("quick search opens a market and a page @mobile", async ({ page }) => {
+  await settle(page, "/app/borrow");
+  await page.getByRole("button", { name: /Search/ }).click();
+  await page.getByRole("combobox", { name: "Search pages and markets" }).fill("revoke");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/app\/permissions/);
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Search pages and markets" }).fill("hype");
+  await expect(page.getByRole("option").first()).toContainText("HYPE");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/app\/markets\/HYPE/);
+});

@@ -7,6 +7,7 @@ import { Icon } from "../Icon";
 import WalletButton from "./WalletButton";
 import ThemeToggle from "./ThemeToggle";
 import { WhatsNew } from "./SeenRelease";
+import QuickSearch from "./QuickSearch";
 
 const TABS = [
   { href: "/app", label: "Dashboard", icon: "home" },
@@ -51,7 +52,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span className="hide-sm" style={{ display: "contents" }}><WhatsNew /></span><Link prefetch={false} href="/help" aria-label="Help center" title="Help center" style={{ display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: 999, textDecoration: "none", fontWeight: 700, fontSize: 16, color: "var(--ink-2)", boxShadow: "inset 0 0 0 1.5px var(--line-2)" }}>?</Link><ThemeToggle /><WalletButton /></div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span className="hide-sm" style={{ display: "contents" }}><WhatsNew /></span><QuickSearch /><Link prefetch={false} className="hide-sm" href="/help" aria-label="Help center" title="Help center" style={{ display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: 999, textDecoration: "none", fontWeight: 700, fontSize: 16, color: "var(--ink-2)", boxShadow: "inset 0 0 0 1.5px var(--line-2)" }}>?</Link><ThemeToggle /><WalletButton /></div>
         </div>
       </header>
       <main style={{ position: "relative", maxWidth: 1080, margin: "0 auto", padding: "28px 20px 130px" }}>{children}</main>
