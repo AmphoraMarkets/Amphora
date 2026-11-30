@@ -5,6 +5,7 @@ import { runRefinancer } from "@/lib/refinancer";
 import { runCurator } from "@/lib/curator";
 import { watchPending } from "@/lib/pending";
 import { runTreasuries } from "@/lib/treasury";
+import { runAutoRate } from "@/lib/felixRedemption";
 import { watchParams } from "@/lib/paramWatch";
 import { recordBadDebt } from "@/lib/badDebt";
 import { recordGrades } from "@/lib/grades";
@@ -53,7 +54,9 @@ export async function GET(req: Request) {
   })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Treasury mode: policy checks for every treasury with alerts on.
   const treasuries = await runTreasuries().catch((e) => ({ error: String(e).slice(0, 200) }));
+  // Felix auto-rate: troves whose owners made Amphora their interest delegate.
+  const autoRate = await runAutoRate({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, curator, pending, treasuries });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, curator, pending, treasuries, autoRate });
 }

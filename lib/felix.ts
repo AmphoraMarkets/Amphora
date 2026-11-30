@@ -63,3 +63,11 @@ export type FelixTrove = {
   branch: FelixBranch; id: string; coll: number; debt: number; rate: number; price: number; mcr: number;
   collUsd: number; healthFactor: number; liquidationPrice: number;
 };
+
+/** Liquity V2 individual interest delegate (lets a chosen address change a trove's rate within set bounds). */
+export const delegateAbi = parseAbi([
+  "function setInterestIndividualDelegate(uint256 _troveId, address _delegate, uint128 _minInterestRate, uint128 _maxInterestRate, uint256 _newAnnualInterestRate, uint256 _upperHint, uint256 _lowerHint, uint256 _maxUpfrontFee, uint256 _minInterestRateChangePeriod)",
+  "function removeInterestIndividualDelegate(uint256 _troveId)",
+  "function getInterestIndividualDelegateOf(uint256 _troveId) view returns ((address account, uint128 minInterestRate, uint128 maxInterestRate, uint256 minInterestRateChangePeriod))",
+  "function adjustTroveInterestRate(uint256 _troveId, uint256 _newAnnualInterestRate, uint256 _upperHint, uint256 _lowerHint, uint256 _maxUpfrontFee)"
+]);
