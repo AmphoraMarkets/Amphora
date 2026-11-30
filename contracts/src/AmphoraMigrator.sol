@@ -11,6 +11,7 @@ interface IAaveLendingPool {
 interface IFelixOpen {
     function openTrove(address owner, uint256 ownerIndex, uint256 collAmount, uint256 boldAmount, uint256 upperHint, uint256 lowerHint, uint256 annualInterestRate, uint256 maxUpfrontFee, address addManager, address removeManager, address receiver) external returns (uint256);
 }
+interface IAaveSupply { function supply(address asset, uint256 amount, address onBehalfOf, uint16 referralCode) external; }
 interface IAaveDataProvider { function getReserveTokensAddresses(address asset) external view returns (address aToken, address stableDebt, address variableDebt); }
 
 /// @title AmphoraMigrator
@@ -20,6 +21,8 @@ interface IAaveDataProvider { function getReserveTokensAddresses(address asset) 
 ///    Morpho market with the same collateral and another loan token;
 ///  - `aaveDebtSwap`: the same inside one HyperLend / HypurrFi pool (repay the old debt, borrow the new one);
 ///  - `aaveToMorpho`: move a whole HyperLend / HypurrFi loan (one collateral, one debt asset) into a Morpho market;
+///  - `transferMorpho` / `transferAave`: hand a whole loan to another wallet that accepted it (e.g. a Safe);
+///  - `closeAave`: close a HyperLend / HypurrFi loan with its own collateral (the emergency button's Aave leg);
 ///  - `morphoToFelix` / `aaveToFelix`: move a Morpho or HyperLend / HypurrFi loan into a new Felix trove owned by the
 ///    caller, at the interest rate they pick, borrowing feUSD and swapping it to repay the old debt.
 /// @dev Approvals the caller gives first, all revocable: `Morpho.setAuthorization(this, true)` for Morpho legs,
@@ -41,8 +44,8 @@ contract AmphoraMigrator {
     struct FelixParams { uint256 branch; uint256 ownerIndex; uint256 bold; uint256 rate; uint256 maxFee; }
     FelixParams private fp_;
 
-    enum Op { MorphoDebt, AaveDebt, AaveToMorpho, MorphoToFelix, AaveToFelix }
-    struct Run { address user; Op op; address pool; address oldDebt; address newDebt; address coll; uint256 maxBorrow; uint256 shares; }
+    enum Op { MorphoDebt, AaveDebt, AaveToMorpho, MorphoToFelix, AaveToFelix, MorphoTransfer, AaveTransfer, AaveClose }
+    struct Run { address user; Op op; address pool; address oldDebt; address newDebt; address coll; uint256 maxBorrow; uint256 shares; address to; }
     Run private run_;
     MarketParams private srcM;
     MarketParams private dstM;
@@ -59,10 +62,14 @@ contract AmphoraMigrator {
     error SwapFailed();
     error Shortfall(uint256 got, uint256 owed);
     error BranchNotAllowed();
+    error NotAccepted();
+    error TooLittleOut(uint256 got, uint256 min);
 
     event DebtSwapped(address indexed user, address indexed venue, address oldDebt, address newDebt, uint256 repaid, uint256 borrowed);
     event Migrated(address indexed user, address indexed pool, bytes32 indexed toMarket, uint256 collateral, uint256 debt);
     event PoolAllowed(address indexed pool, address dataProvider);
+    event Transferred(address indexed from, address indexed to, address indexed venue, uint256 collateral, uint256 debt);
+    event ClosedAave(address indexed user, address indexed pool, uint256 collateralSold, uint256 debtRepaid, uint256 returned);
     event MovedToFelix(address indexed user, address indexed from, uint256 indexed troveId, uint256 collateral, uint256 bold, uint256 repaid);
 
     constructor(IMorpho morpho, address router) {
@@ -198,6 +205,66 @@ contract AmphoraMigrator {
     address public feUsd;
     function setFeUsd(address t) external { if (msg.sender != owner) revert NotOwner(); feUsd = t; }
 
+    /// @notice A wallet that will receive loans moved from `from` (e.g. a Safe or a hardware wallet) says yes first.
+    mapping(address => mapping(address => bool)) public acceptsFrom;
+    function setAcceptFrom(address from, bool ok) external { acceptsFrom[msg.sender][from] = ok; }
+
+    /// @notice Move the caller's whole Morpho loan in market `m` to wallet `to` (which accepted the caller and
+    /// authorized this contract on Morpho): same market, same collateral, same debt, now owned by `to`.
+    function transferMorpho(MarketParams calldata m, address to) external {
+        if (run_.user != address(0)) revert Busy();
+        if (!acceptsFrom[to][msg.sender] || to == msg.sender) revert NotAccepted();
+        run_.user = msg.sender;
+        MORPHO.accrueInterest(m);
+        (, uint128 shares, ) = MORPHO.position(id(m), msg.sender);
+        if (shares == 0) revert NoDebt();
+        (, , uint128 tba, uint128 tbs, , ) = MORPHO.market(id(m));
+        uint256 debt = (uint256(shares) * (uint256(tba) + 1) + (uint256(tbs) + 1e6) - 1) / (uint256(tbs) + 1e6);
+        run_.op = Op.MorphoTransfer;
+        run_.shares = shares;
+        run_.to = to;
+        srcM = m;
+        MORPHO.flashLoan(m.loanToken, debt, "");
+        _end(m.loanToken, m.collateralToken, address(0));
+    }
+
+    /// @notice Move the caller's `coll` collateral and `debt` variable debt on a whitelisted pool to wallet `to`
+    /// (which accepted the caller and gave this contract credit delegation for `debt` on that pool).
+    function transferAave(address pool, address coll, address debtToken, address to) external {
+        if (run_.user != address(0)) revert Busy();
+        if (!acceptsFrom[to][msg.sender] || to == msg.sender) revert NotAccepted();
+        address dp = dataProvider[pool];
+        if (dp == address(0)) revert PoolNotAllowed();
+        run_.user = msg.sender;
+        (, , address vDebt) = IAaveDataProvider(dp).getReserveTokensAddresses(debtToken);
+        uint256 debt = IERC20(vDebt).balanceOf(msg.sender);
+        if (debt == 0) revert NoDebt();
+        run_.op = Op.AaveTransfer;
+        run_.pool = pool; run_.oldDebt = debtToken; run_.coll = coll; run_.to = to;
+        MORPHO.flashLoan(debtToken, debt, "");
+        _end(debtToken, coll, address(0));
+    }
+
+    /// @notice Close the caller's `debtToken` loan on a whitelisted pool with its `coll` collateral in one transaction:
+    /// flash-repay, take the collateral out, sell it (router calldata selling it for `debtToken`), pay the flash loan
+    /// back and return the rest. `minOut` is the caller's slippage guard on the sale.
+    function closeAave(address pool, address coll, address debtToken, bytes calldata swapData, uint256 minOut) external {
+        if (run_.user != address(0)) revert Busy();
+        address dp = dataProvider[pool];
+        if (dp == address(0)) revert PoolNotAllowed();
+        run_.user = msg.sender;
+        (, , address vDebt) = IAaveDataProvider(dp).getReserveTokensAddresses(debtToken);
+        uint256 debt = IERC20(vDebt).balanceOf(msg.sender);
+        if (debt == 0) revert NoDebt();
+        run_.op = Op.AaveClose;
+        run_.pool = pool; run_.oldDebt = debtToken; run_.coll = coll; run_.maxBorrow = minOut;
+        route = swapData;
+        uint256 before = IERC20(debtToken).balanceOf(msg.sender);
+        MORPHO.flashLoan(debtToken, debt, "");
+        _end(debtToken, coll, address(0));
+        emit ClosedAave(msg.sender, pool, 0, debt, IERC20(debtToken).balanceOf(msg.sender) - before);
+    }
+
     // ---- flash callback ---------------------------------------------------------------------------------------
     function onMorphoFlashLoan(uint256 assets, bytes calldata) external {
         if (msg.sender != address(MORPHO)) revert NotMorpho();
@@ -206,6 +273,9 @@ contract AmphoraMigrator {
         if (r.op == Op.MorphoDebt) _morphoDebt(r, assets);
         else if (r.op == Op.AaveDebt) _aaveDebt(r, assets);
         else if (r.op == Op.AaveToMorpho) _aaveToMorpho(r, assets);
+        else if (r.op == Op.MorphoTransfer) _transferMorpho(r, assets);
+        else if (r.op == Op.AaveTransfer) _transferAave(r, assets);
+        else if (r.op == Op.AaveClose) _closeAaveCb(r, assets);
         else _toFelix(r, assets);
     }
 
@@ -246,6 +316,52 @@ contract AmphoraMigrator {
         MORPHO.borrow(dst, assets, 0, r.user, address(this));
         _approve(r.oldDebt, address(MORPHO), assets);
         emit Migrated(r.user, r.pool, id(dst), got, assets);
+    }
+
+    function _transferMorpho(Run memory r, uint256 assets) private {
+        MarketParams memory m = srcM;
+        _approve(m.loanToken, address(MORPHO), assets);
+        MORPHO.repay(m, 0, r.shares, r.user, "");
+        (, , uint128 coll) = MORPHO.position(id(m), r.user);
+        MORPHO.withdrawCollateral(m, coll, r.user, address(this));
+        _approve(m.collateralToken, address(MORPHO), coll);
+        MORPHO.supplyCollateral(m, coll, r.to, "");
+        MORPHO.borrow(m, assets, 0, r.to, address(this));
+        _approve(m.loanToken, address(MORPHO), assets);
+        emit Transferred(r.user, r.to, address(MORPHO), coll, assets);
+    }
+
+    function _withdrawAave(Run memory r, uint256 assets) private returns (uint256 c) {
+        _approve(r.oldDebt, r.pool, assets);
+        IAaveLendingPool(r.pool).repay(r.oldDebt, assets, 2, r.user);
+        _approve(r.oldDebt, r.pool, 0);
+        (address aToken, , ) = IAaveDataProvider(dataProvider[r.pool]).getReserveTokensAddresses(r.coll);
+        _pull(aToken, r.user, IERC20(aToken).balanceOf(r.user));
+        c = IAaveLendingPool(r.pool).withdraw(r.coll, IERC20(aToken).balanceOf(address(this)), address(this));
+    }
+
+    function _transferAave(Run memory r, uint256 assets) private {
+        uint256 c = _withdrawAave(r, assets);
+        _approve(r.coll, r.pool, c);
+        IAaveSupply(r.pool).supply(r.coll, c, r.to, 0);
+        _approve(r.coll, r.pool, 0);
+        IAaveLendingPool(r.pool).borrow(r.oldDebt, assets, 2, 0, r.to);
+        _approve(r.oldDebt, address(MORPHO), assets);
+        emit Transferred(r.user, r.to, r.pool, c, assets);
+    }
+
+    function _closeAaveCb(Run memory r, uint256 assets) private {
+        uint256 c = _withdrawAave(r, assets);
+        uint256 b0 = IERC20(r.oldDebt).balanceOf(address(this));
+        _approve(r.coll, ROUTER, c);
+        (bool ok, ) = ROUTER.call(route);
+        if (!ok) revert SwapFailed();
+        _approve(r.coll, ROUTER, 0);
+        uint256 got = IERC20(r.oldDebt).balanceOf(address(this)) - b0;
+        if (got < r.maxBorrow) revert TooLittleOut(got, r.maxBorrow);
+        uint256 bal = IERC20(r.oldDebt).balanceOf(address(this));
+        if (bal < assets) revert Shortfall(bal, assets);
+        _approve(r.oldDebt, address(MORPHO), assets);
     }
 
     /// @dev Close the old loan, put its collateral into a new Felix trove for the user, sell the feUSD for the old debt.

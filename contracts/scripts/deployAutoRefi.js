@@ -1,4 +1,5 @@
-// Deploy AmphoraAutoRefi (cross-lender auto-refinance) and AmphoraAutoYield (auto-yield + auto-repay) to HyperEVM.
+// Deploy AmphoraAutoRefi (cross-lender auto-refinance), AmphoraAutoYield (auto-yield + auto-repay) and
+// AmphoraRateOrder (borrow limit orders) to HyperEVM.
 // DEPLOYER_KEY=0x… KEEPER=0x… npx hardhat run scripts/deployAutoRefi.js --network hyperevm
 // Then set NEXT_PUBLIC_AUTO_REFI and NEXT_PUBLIC_AUTO_YIELD in Vercel.
 const { ethers, network } = require("hardhat");
@@ -22,5 +23,9 @@ async function main() {
   await y.waitForDeployment();
   for (const [name, pool] of POOLS) { await (await y.allowPool(pool, true)).wait(); console.log("yield: allowed", name); }
   console.log("AmphoraAutoYield", await y.getAddress());
+  const o = await (await ethers.getContractFactory("AmphoraRateOrder")).deploy(MORPHO, keeper);
+  await o.waitForDeployment();
+  for (const [name, pool, dp] of POOLS) { await (await o.allowPool(pool, dp)).wait(); console.log("orders: allowed", name); }
+  console.log("AmphoraRateOrder", await o.getAddress(), "→ NEXT_PUBLIC_RATE_ORDER");
 }
 main().catch((e) => { console.error(e); process.exit(1); });

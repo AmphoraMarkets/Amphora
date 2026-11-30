@@ -382,3 +382,22 @@ set only after an independent review of the market and price feed contracts.
   (whitelisted pools) in the same token; anything left goes back to them.
 - **Tests:** 10 unit tests (`test/AutoYield.test.js`) and a fork test (`scripts/forkAutoYield.mts`): 1,000 USDC moved
   from Felix USDC (3.93%) to K3 USDC (4.21%), then 5.11 USDC of yield repaid the lender's Morpho WHYPE/USDC loan.
+
+## AmphoraRateOrder self-review
+
+- **What it does:** borrow limit orders. A borrower places an order (lender, collateral amount, borrow amount, max
+  APR, expiry); the keeper fills it once. Collateral is pulled from the borrower only at fill, supplied for them, and
+  exactly the order's amount is borrowed to them.
+- **Enforced on-chain:** the lender's rate *after* the borrow (from its own rate model) must be ≤ the cap; the new
+  loan keeps a margin (Aave health ≥ 1.25, Morpho debt ≤ 90% of LLTV); expiry; one fill; cancel by the owner only;
+  whitelisted pools; keeper-only fills. Anything the pool sends to the contract goes to the borrower.
+- **Tests:** 3 unit tests (`test/RateOrder.test.js`) and the fork test `scripts/forkLoanTools.mts` (a real HyperLend
+  order filled by the keeper).
+
+## AmphoraMigrator: loan transfer and Aave close
+
+- `transferMorpho` / `transferAave` need the receiving wallet's own `setAcceptFrom(sender)` plus its Morpho
+  authorization or credit delegation; the sender's loan is closed and the same loan opened in the receiver's name in one
+  transaction. `closeAave` closes the caller's own loan with its collateral (router sale, caller's `minOut`).
+- Tests: 3 more unit tests (`test/Migrator.test.js`, 22 total); fork: a 1,000 USDC HyperLend loan moved from wallet A to
+  wallet B, then closed by B with its WHYPE, 5,632 USDC returned.

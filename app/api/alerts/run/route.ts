@@ -4,6 +4,7 @@ import { watchSystem } from "@/lib/systemRisk";
 import { runRefinancer } from "@/lib/refinancer";
 import { runAutoRefi } from "@/lib/autoRefi";
 import { runAutoYield } from "@/lib/autoYield";
+import { runRateOrders } from "@/lib/rateOrders";
 import { runCurator } from "@/lib/curator";
 import { watchPending } from "@/lib/pending";
 import { runTreasuries } from "@/lib/treasury";
@@ -51,6 +52,8 @@ export async function GET(req: Request) {
   const crossRefi = await runAutoRefi({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Lenders: auto-yield between their own listed vaults, and auto-repay of their loan from vault yield.
   const autoYield = await runAutoYield({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  // Borrow limit orders: fill the ones whose rate is now at or under their cap.
+  const rateOrders = await runRateOrders({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Amphora USDC vault: caps and allocation follow the published rules (no-op until the vault exists).
   const curator = await runCurator({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Pending vault changes (timelocked caps, new markets, removals, timelock or guardian): tell holders and webhooks once.
@@ -64,5 +67,5 @@ export async function GET(req: Request) {
   const autoRate = await runAutoRate({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, crossRefi, autoYield, curator, pending, treasuries, autoRate });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, crossRefi, autoYield, rateOrders, curator, pending, treasuries, autoRate });
 }

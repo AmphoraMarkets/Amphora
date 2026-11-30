@@ -185,4 +185,47 @@ describe("AmphoraMigrator", () => {
       await rv(mg.connect(mallory).setFeUsd(mallory.address), "NotOwner");
     });
   });
+
+  describe("Transfer a loan and close an Aave loan", () => {
+    let bob;
+    beforeEach(async () => { [, , , bob] = await ethers.getSigners(); });
+    it("Morpho: the whole loan moves to a wallet that accepted it", async () => {
+      await morpho.connect(alice).supplyCollateral(mA, E(100), alice.address, "0x");
+      await morpho.connect(alice).borrow(mA, U(1500), 0, alice.address, alice.address);
+      await morpho.connect(alice).setAuthorization(mg.target, true);
+      await rv(mg.connect(alice).transferMorpho(mA, bob.address), "NotAccepted");
+      await mg.connect(bob).setAcceptFrom(alice.address, true);
+      await morpho.connect(bob).setAuthorization(mg.target, true);
+      const d = await debtOf(mA, alice.address);
+      await mg.connect(alice).transferMorpho(mA, bob.address);
+      expect((await posOf(mA, alice.address)).shares).to.equal(0n);
+      expect((await posOf(mA, bob.address)).coll).to.equal(E(100));
+      expect((await debtOf(mA, bob.address)) >= d).to.equal(true);
+      await empty();
+    });
+    it("Aave: moves to a wallet that accepted it and delegated credit", async () => {
+      await pool.connect(alice).supply(hype.target, E(100), alice.address, 0);
+      await pool.connect(alice).borrow(usdc.target, U(1500), 2, 0, alice.address);
+      await (await aHype()).connect(alice).approve(mg.target, ethers.MaxUint256);
+      await mg.connect(bob).setAcceptFrom(alice.address, true);
+      await rv(mg.connect(alice).transferAave(pool.target, hype.target, usdc.target, bob.address), "delegation");
+      await (await vDebt(usdc.target)).connect(bob).approveDelegation(mg.target, U(1600));
+      await mg.connect(alice).transferAave(pool.target, hype.target, usdc.target, bob.address);
+      expect(await (await vDebt(usdc.target)).balanceOf(alice.address)).to.equal(0n);
+      expect(await (await vDebt(usdc.target)).balanceOf(bob.address)).to.equal(U(1500));
+      expect(await (await aHype()).balanceOf(bob.address)).to.equal(E(100));
+      await empty();
+    });
+    it("closeAave: repays with the collateral and returns the rest", async () => {
+      await pool.connect(alice).supply(hype.target, E(100), alice.address, 0);
+      await pool.connect(alice).borrow(usdc.target, U(1500), 2, 0, alice.address);
+      await (await aHype()).connect(alice).approve(mg.target, ethers.MaxUint256);
+      const before = await usdc.balanceOf(alice.address);
+      await rv(mg.connect(alice).closeAave(pool.target, hype.target, usdc.target, swap(hype.target, usdc.target, E(100), U(2900)), U(2950)), "TooLittleOut");
+      await mg.connect(alice).closeAave(pool.target, hype.target, usdc.target, swap(hype.target, usdc.target, E(100), U(2990)), U(2950));
+      expect(await (await vDebt(usdc.target)).balanceOf(alice.address)).to.equal(0n);
+      expect((await usdc.balanceOf(alice.address)) - before).to.equal(U(1490));
+      await empty();
+    });
+  });
 });

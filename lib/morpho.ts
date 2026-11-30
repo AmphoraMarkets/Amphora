@@ -141,3 +141,24 @@ export const autoYieldAbi = parseAbi([
   "function harvestToRepay(address user)",
   "function allowPool(address pool, bool ok)"
 ]);
+
+/** AmphoraRateOrder (borrow limit orders filled by the keeper when the rate is at or under the cap). Unset until deployed. */
+export const RATE_ORDER = (process.env.NEXT_PUBLIC_RATE_ORDER || "") as Address | "";
+export const rateOrderAbi = parseAbi([
+  `function placeMorpho(${MP} m, uint256 collAmount, uint256 borrowAmount, uint256 maxRate, uint64 expiry) returns (uint256)`,
+  "function placeAave(address pool, address coll, address debt, uint256 collAmount, uint256 borrowAmount, uint256 maxRate, uint64 expiry) returns (uint256)",
+  "function cancel(uint256 id)",
+  "function count() view returns (uint256)",
+  "function orders(uint256) view returns (address user, bool morpho, bool open, uint64 expiry, address pool, address coll, address debt, uint256 collAmount, uint256 borrowAmount, uint256 maxRate)",
+  "function rateOf(uint256 id) view returns (uint256)",
+  "function fill(uint256 id)",
+  "function allowPool(address pool, address dp)"
+]);
+/** AmphoraMigrator additions: hand a loan to another wallet, close an Aave loan with its collateral. */
+export const migratorExtraAbi = parseAbi([
+  "function setAcceptFrom(address from, bool ok)",
+  "function acceptsFrom(address to, address from) view returns (bool)",
+  `function transferMorpho(${MP} m, address to)`,
+  "function transferAave(address pool, address coll, address debtToken, address to)",
+  "function closeAave(address pool, address coll, address debtToken, bytes swapData, uint256 minOut)"
+]);
