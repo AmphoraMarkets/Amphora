@@ -8,6 +8,8 @@ const SRC: Record<string, string> = {
   Kinetiq: "/logos/kinetiq.webp",
   Hyperliquid: "/logos/hyperliquid.webp",
   HYPE: "/logos/hyperliquid.webp",
+  BTC: "/logos/btc.svg",
+  ETH: "/logos/eth.svg",
   HyperEVM: "/logos/hyperevm.webp",
   Derive: "/logos/derive.webp",
   Pendle: "/logos/pendle.webp",
@@ -26,7 +28,7 @@ export function Logo({ name, size = 32 }: { name: string; size?: number }) {
     );
   }
   if (src) {
-    return <Image src={src} alt={`${name} logo`} width={size} height={size} style={{ borderRadius: "50%", flexShrink: 0, boxShadow: "0 0 0 2px #fff", objectFit: "cover" }} />;
+    return <Image src={src} unoptimized={src.endsWith(".svg")} alt={`${name} logo`} width={size} height={size} style={{ borderRadius: "50%", flexShrink: 0, boxShadow: "0 0 0 2px #fff", objectFit: "cover" }} />;
   }
   const letters = name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
   return (
