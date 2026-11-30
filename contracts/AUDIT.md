@@ -401,3 +401,31 @@ set only after an independent review of the market and price feed contracts.
   transaction. `closeAave` closes the caller's own loan with its collateral (router sale, caller's `minOut`).
 - Tests: 3 more unit tests (`test/Migrator.test.js`, 22 total); fork: a 1,000 USDC HyperLend loan moved from wallet A to
   wallet B, then closed by B with its WHYPE, 5,632 USDC returned.
+
+## Internal review of the newer contracts (30 Nov 2026)
+
+Scope: AmphoraMigrator, AmphoraAaveGuard, AmphoraFelixGuard, AmphoraAutoRefi, AmphoraAutoYield, AmphoraRateOrder.
+Method: line-by-line read against a checklist, unit tests, randomized campaigns (`test/FuzzNew.test.js`), and fork
+tests on real HyperLend / HypurrFi / Morpho / Felix state.
+
+| Check | Result |
+|---|---|
+| Reentrancy | Every flash-loan path sets a run lock before any external call and clears it after; callbacks accept only Morpho during an active run. A reentering router is tested and fails. |
+| Acting for others | Every function acts for `msg.sender`, or (keeper contracts) for a user who opted in on-chain; transfers need the receiving wallet's own `setAcceptFrom`. No function can move a third party's position. |
+| Router calldata | Only ever sent to the fixed KyberSwap router; allowances to it reset to 0; outputs checked by balance difference, not by router return values. |
+| Price / slippage | Sales checked against the lender's own oracle (Aave pool oracle, Felix `fetchPrice`, Morpho oracle) minus the user's slippage, capped at 5%. |
+| Rate checks | AutoRefi and RateOrder read the lender's rate after the action from its own rate model. |
+| Leftovers | Every entry point sweeps all touched tokens back to the user; tests assert the contracts end empty. |
+| Admin power | Owners can only whitelist pools / branches and set the keeper. No owner path touches user funds or positions. |
+| Keepers | Keeper-only functions can only act inside the user's stored rules; a compromised keeper can at worst act at the user's own triggers or stay idle. |
+
+Findings and what was changed:
+1. **Aave flash premium avoided:** Felix and Aave flows use Morpho's free flash loan instead of the pool's, so no fee leaks on partial repays.
+2. **Morpho partial repay by shares** (AutoYield): repaying by assets could ask for more than the yield after rounding; it now repays by shares rounded down.
+3. **Felix managers re-checked at run time** (FelixGuard): a guard is void if the trove changed hands or its managers changed.
+4. **Gas:** guard and close transactions use 8–15M gas; the keeper must use HyperEVM big blocks (`scripts/bigBlocks.mts`).
+
+Residual risks and recommendations:
+- Users grant several long-lived permissions (Morpho authorization, aToken approvals, credit delegation). The UI revokes Morpho authorization at the end of one-shot flows; keeper features need them while on. A "permissions" page listing and revoking all of them is recommended.
+- feUSD liquidity is thin; Felix closes can be impossible within the user's slippage.
+- These contracts are self-reviewed only. Before meaningful TVL, get an independent audit and start with deposit caps.
