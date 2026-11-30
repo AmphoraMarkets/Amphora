@@ -5,6 +5,7 @@ import { hyperEvm } from "./chains";
 import { evm } from "./onchain";
 import { AUTO_YIELD, autoYieldAbi, type MorphoVault } from "./morpho";
 import { morphoVaults } from "./morphoApi";
+import { logAction } from "./keeperLog";
 
 /**
  * Keeper for AmphoraAutoYield.
@@ -62,6 +63,7 @@ export async function runAutoYield(opts: { client?: PublicClient; send?: boolean
           let st: string;
           try { st = await send("rebalance", [it.user, from.v.address, best.address, 0n]); } catch (e) { st = `not now: ${String((e as Error).message).slice(0, 80)}`; }
           results.push({ user: it.user, job: `move ${from.v.name} (${from.v.apy.toFixed(2)}%) → ${best.name} (${best.apy.toFixed(2)}%)`, status: st });
+          if (opts.send) await logAction(it.user, "autoYield", `Auto-yield: moved your deposit from ${from.v.name} to ${best.name}`, st);
         }
       }
       // 2. Auto-repay.
@@ -72,6 +74,7 @@ export async function runAutoYield(opts: { client?: PublicClient; send?: boolean
           let st: string;
           try { st = await send("harvestToRepay", [it.user]); } catch (e) { st = `not now: ${String((e as Error).message).slice(0, 80)}`; }
           results.push({ user: it.user, job: `repay with ${h} of yield`, status: st });
+          if (opts.send) await logAction(it.user, "autoYield", "Auto-repay: used your vault's yield to repay your loan", st);
         }
       }
     } catch (e) { results.push({ user: it.user, job: "check", status: `error: ${String((e as Error).message).slice(0, 80)}` }); }

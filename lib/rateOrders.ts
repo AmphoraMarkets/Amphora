@@ -3,6 +3,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { hyperEvm } from "./chains";
 import { evm } from "./onchain";
 import { RATE_ORDER, rateOrderAbi } from "./morpho";
+import { logAction } from "./keeperLog";
 
 /**
  * Keeper for AmphoraRateOrder. Orders live on-chain; every 30 minutes each open, unexpired order is simulated and
@@ -27,7 +28,9 @@ export async function runRateOrders(opts: { client?: PublicClient; send?: boolea
       const est = await client.estimateContractGas({ account, address: ro, abi: rateOrderAbi, functionName: "fill", args: [BigInt(id)] });
       const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
       const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
-      results.push({ id, status: `${(await client.waitForTransactionReceipt({ hash })).status} ${hash}` });
+      const st = `${(await client.waitForTransactionReceipt({ hash })).status} ${hash}`;
+      results.push({ id, status: st });
+      await logAction(o[0], "rateOrders", `Rate order #${id} filled: borrowed for you at your target rate`, st);
     } catch (e) { results.push({ id, status: `waiting: ${String((e as Error).message).match(/RateTooHigh|Unsafe|pull|delegation|[A-Z][a-zA-Z]+\(/)?.[0] ?? "not yet"}` }); }
   }
   return { open: results.length, results: results.slice(0, 50) };

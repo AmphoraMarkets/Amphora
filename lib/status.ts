@@ -7,8 +7,8 @@ import { morphoVaults } from "./morphoApi";
 import { swapQuote } from "./swap";
 import { pendleMarkets } from "./pendle";
 import { RISK_ORACLE, riskOracleAbi, assetKey } from "./riskOracle";
-import { PRE_LIQUIDATOR } from "./keeper";
 import { privateKeyToAccount } from "viem/accounts";
+import { KEEPER_JOBS, readRuns } from "./keeperLog";
 
 /**
  * Public status: each dependency Amphora relies on is probed, and the scheduled jobs leave a heartbeat.
@@ -16,7 +16,7 @@ import { privateKeyToAccount } from "viem/accounts";
  * closes it on the first good one, pushing both moments to everyone who subscribed on /status.
  */
 export type Level = "ok" | "degraded" | "down" | "off";
-export type Check = { id: string; name: string; group: "Chains" | "Data" | "Routing" | "Jobs"; status: Level; ms?: number; detail: string };
+export type Check = { id: string; name: string; group: "Chains" | "Data" | "Routing" | "Jobs" | "Keepers"; status: Level; ms?: number; detail: string };
 export type Incident = { id: string; name: string; from: number; to?: number; detail: string };
 type State = { fails: Record<string, number>; open: Record<string, Incident>; history: Incident[] };
 
@@ -94,11 +94,22 @@ export async function runChecks(): Promise<Check[]> {
   if (!RISK_ORACLE) out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: "off", detail: "not deployed yet" });
   else if (oracle.err || !oracle.v) out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: "down", ms: oracle.ms, detail: oracle.err ?? "no value" });
   else { const age = now - Number((oracle.v as { updatedAt: number }).updatedAt); out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: age < 3 * 3600 ? "ok" : age < 24 * 3600 ? "degraded" : "down", ms: oracle.ms, detail: `last post ${ago(age)} ago` }); }
-  if (!PRE_LIQUIDATOR || !process.env.KEEPER_PRIVATE_KEY) out.push({ id: "keeper", name: "Soft-liquidation keeper", group: "Jobs", status: "off", detail: "not deployed yet" });
+  // Keepers: one gas wallet sends every automated transaction; each job reports its last run.
+  const live = KEEPER_JOBS.filter((j) => j.env && process.env[j.env]);
+  if (!process.env.KEEPER_PRIVATE_KEY || !live.length) out.push({ id: "keeper-gas", name: "Keeper gas wallet", group: "Keepers", status: "off", detail: "no keeper contract deployed yet" });
   else {
     const kb = await timed(() => evm.getBalance({ address: privateKeyToAccount(process.env.KEEPER_PRIVATE_KEY as `0x${string}`).address }));
     const hype = kb.v != null ? Number(kb.v) / 1e18 : null;
-    out.push({ id: "keeper", name: "Soft-liquidation keeper", group: "Jobs", status: hype == null ? "degraded" : hype < 0.005 ? "down" : hype < 0.02 ? "degraded" : "ok", ms: kb.ms, detail: hype == null ? kb.err ?? "balance unknown" : `gas balance ${hype.toFixed(3)} HYPE` });
+    out.push({ id: "keeper-gas", name: "Keeper gas wallet", group: "Keepers", status: hype == null ? "degraded" : hype < 0.01 ? "down" : hype < 0.05 ? "degraded" : "ok", ms: kb.ms, detail: hype == null ? kb.err ?? "balance unknown" : `${hype.toFixed(3)} HYPE${hype < 0.05 ? " · top up soon" : ""}` });
+  }
+  const runs = await readRuns();
+  for (const j of KEEPER_JOBS) {
+    if (j.env && !process.env[j.env]) { out.push({ id: `k-${j.id}`, name: j.name, group: "Keepers", status: "off", detail: "contract not deployed yet" }); continue; }
+    const r = runs[j.id];
+    if (!r) { out.push({ id: `k-${j.id}`, name: j.name, group: "Keepers", status: "off", detail: "waiting for its first recorded run" }); continue; }
+    const late = (Date.now() - r.at) / 60_000;
+    const status: Level = late > j.everyMin * 12 ? "down" : r.failed > 0 || late > j.everyMin * 3 ? "degraded" : "ok";
+    out.push({ id: `k-${j.id}`, name: j.name, group: "Keepers", status, detail: `last run ${ago(late * 60)} ago · ${r.note ?? `${r.checked} checked, ${r.acted} acted${r.failed ? `, ${r.failed} failed` : ""}`}` });
   }
   JOBS.forEach((j, i) => {
     const b = beats[i].v;
@@ -128,11 +139,12 @@ export async function monitor(): Promise<{ checks: Check[]; notify: { title: str
   const now = Date.now();
   for (const c of checks) {
     if (c.status === "off") continue;
-    if (c.status === "down") {
+    // Low keeper gas alerts early (degraded), everything else when it is down.
+    if (c.status === "down" || (c.id === "keeper-gas" && c.status === "degraded")) {
       s.fails[c.id] = (s.fails[c.id] ?? 0) + 1;
       if (s.fails[c.id] >= 2 && !s.open[c.id]) {
         s.open[c.id] = { id: c.id, name: c.name, from: now, detail: c.detail };
-        notify.push({ title: `Amphora: ${c.name} is down`, body: c.detail });
+        notify.push({ title: c.id === "keeper-gas" ? "Amphora: keeper gas is low" : `Amphora: ${c.name} is down`, body: c.detail });
       }
     } else {
       s.fails[c.id] = 0;

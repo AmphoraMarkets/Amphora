@@ -19,6 +19,7 @@ import { recordRates } from "@/lib/rateHistory";
 import { postRisk } from "@/lib/riskOracle";
 import { loadRisk } from "@/lib/riskdata";
 import { beat } from "@/lib/status";
+import { recordRuns } from "@/lib/keeperLog";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -66,6 +67,7 @@ export async function GET(req: Request) {
   // Felix auto-rate: troves whose owners made Amphora their interest delegate.
   const autoRate = await runAutoRate({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
+  await recordRuns({ refinance, crossRefi, autoYield, rateOrders, autoRate }).catch(() => {});
   await beat("rates", !(alerts && "error" in alerts));
   return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, crossRefi, autoYield, rateOrders, curator, pending, treasuries, autoRate });
 }

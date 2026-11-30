@@ -5,6 +5,7 @@ import { hyperEvm } from "./chains";
 import { evm } from "./onchain";
 import { FELIX, FELIX_GUARD, FELIX_MIN_DEBT, felixGuardAbi, type FelixBranch } from "./felix";
 import { swapBuild, swapQuote } from "./swap";
+import { logAction } from "./keeperLog";
 
 /**
  * Keeper for AmphoraFelixGuard. Every 5 minutes, for each registered trove: if its collateral ratio is at or under the
@@ -78,6 +79,7 @@ export async function runFelixGuard(opts: { client?: PublicClient; send?: boolea
           } catch (e) { st = `failed: ${String((e as Error).message).slice(0, 100)}`; }
         }
         results.push({ troveId: it.troveId, branch: it.branch, action: take > 0n && price >= take ? "take-profit" : "stop-loss", status: st });
+        if (opts.send) await logAction(it.owner, "felixGuard", `${take > 0n && price >= take ? "Take-profit" : "Stop-loss"}: closed your Felix ${it.branch} trove`, st);
         continue;
       }
       // 2. Protect: repay F (USD) and sell collateral worth F·(1+disc) so (C·P − F(1+disc)) / (D − F) = target.
@@ -101,6 +103,7 @@ export async function runFelixGuard(opts: { client?: PublicClient; send?: boolea
           try { st = await send("protect", [b.collIndex, id, flash, tin.data, w, tout.data]); break; } catch (e) { st = `failed: ${String((e as Error).message).slice(0, 100)}`; }
         }
         results.push({ troveId: it.troveId, branch: it.branch, action: "protect", status: st });
+        if (opts.send) await logAction(it.owner, "felixGuard", `Auto-protect: repaid part of your Felix ${it.branch} trove`, st);
       }
     } catch (e) { results.push({ troveId: it.troveId, branch: it.branch, action: "check", status: `error: ${String((e as Error).message).slice(0, 100)}` }); }
   }

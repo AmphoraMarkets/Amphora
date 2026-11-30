@@ -5,6 +5,7 @@ import { hyperEvm } from "./chains";
 import { evm } from "./onchain";
 import { AAVE_GUARD, AAVE_MARKETS, aaveGuardAbi, dataProviderAbi, poolAbi, reserveTokensAbi } from "./aave";
 import { swapBuild, swapQuote } from "./swap";
+import { logAction } from "./keeperLog";
 
 /**
  * Keeper for AmphoraAaveGuard (HyperLend / HypurrFi). Borrowers register a guard (pool, collateral, debt) after
@@ -72,6 +73,7 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
           try { const { routeSummary } = await swapQuote(it.coll, it.debt, all); const tx = await swapBuild(routeSummary, guard, Math.min(s, slip)); st = await send("close", [it.user, m.pool, it.coll, it.debt, tx.data]); break; } catch { /* re-quote */ }
         }
         results.push({ user: it.user, lender: it.lender, action: take > 0n && pc >= take ? "take-profit" : "stop-loss", status: st });
+        if (opts.send) await logAction(it.user, "aaveGuard", `${take > 0n && pc >= take ? "Take-profit" : "Stop-loss"}: closed your ${m.name} loan`, st);
         continue;
       }
       // 2. Protect: deleverage to the target health factor.
@@ -96,6 +98,7 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
           try { st = await send("protect", [it.user, m.pool, it.coll, it.debt, repay, w, tx.data]); break; } catch (e) { st = `failed: ${String((e as Error).message).slice(0, 100)}`; }
         }
         results.push({ user: it.user, lender: it.lender, action: "protect", status: st });
+        if (opts.send) await logAction(it.user, "aaveGuard", `Auto-protect: deleveraged your ${m.name} loan`, st);
       }
     } catch (e) { results.push({ user: it.user, lender: it.lender, action: "check", status: `failed: ${String((e as Error).message).slice(0, 100)}` }); }
   }

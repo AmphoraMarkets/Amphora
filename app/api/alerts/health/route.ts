@@ -5,6 +5,7 @@ import { radar } from "@/lib/radar";
 import { detectIncidents } from "@/lib/incidents";
 import { monitorOracles } from "@/lib/oracles";
 import { beat } from "@/lib/status";
+import { recordRuns } from "@/lib/keeperLog";
 import { indexStep } from "@/lib/borrowerIndex";
 import { runKeeper } from "@/lib/keeper";
 import { runProtector } from "@/lib/protector";
@@ -47,6 +48,7 @@ export async function GET(req: Request) {
   };
   // Incident pages: large liquidations, oracles far off, bad debt jumps (webhook risk.system on new or updated ones).
   const incidents = await detectIncidents().then(async (xs) => ({ touched: xs.length, hooks: await emit("risk.system", xs.map((i) => ({ key: `incident:${i.id}:${i.events}`, data: { kind: "incident", id: i.id, title: i.title, status: i.status, url: `/incidents/${i.id}` } }))).catch(() => null) })).catch((e) => ({ error: String(e).slice(0, 200) }));
+  await recordRuns({ softLiq: keeper, protect, stops, aaveGuard, felixGuard }).catch(() => {});
   await beat("health", !("error" in health) && !("error" in index));
   // Self-monitoring last, so this run's own heartbeat counts.
   const status = await runStatus().catch((e) => ({ error: String(e).slice(0, 200) }));

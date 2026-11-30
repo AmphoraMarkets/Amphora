@@ -6,6 +6,7 @@ import { evm } from "./onchain";
 import { AAVE_MARKETS, reserveTokensAbi } from "./aave";
 import { AUTO_REFI, MORPHO, autoRefiAbi, morphoAbi, toParams, type MarketParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
+import { logAction } from "./keeperLog";
 
 /**
  * Keeper for AmphoraAutoRefi. A borrower opts in for one loan (where it is now, its collateral and debt token). Every
@@ -88,6 +89,7 @@ export async function runAutoRefi(opts: { client?: PublicClient; send?: boolean;
         } catch (e) { st = `not now: ${String((e as Error).message).slice(0, 80)}`; }
       }
       results.push({ user: it.user, status: st });
+      if (opts.send) await logAction(it.user, "crossRefi", `Auto-refinance: ${st.split(" 0x")[0].replace(/^success: /, "moved your loan ")}`, st);
     } catch (e) { results.push({ user: it.user, status: `error: ${String((e as Error).message).slice(0, 80)}` }); }
   }
   return { checked: items.length, results };
