@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { runHealth, runParamAlerts, runPrice, runStatus } from "@/lib/alerts";
+import { loansOf, runHealth, runParamAlerts, runPrice, runStatus } from "@/lib/alerts";
+import { emit, emitHealth } from "@/lib/webhooks";
+import { radar } from "@/lib/radar";
 import { monitorOracles } from "@/lib/oracles";
 import { beat } from "@/lib/status";
 import { indexStep } from "@/lib/borrowerIndex";
@@ -19,9 +21,17 @@ export async function GET(req: Request) {
   // Soft liquidations users opted into (Morpho pre-liquidation), run by Amphora's keeper when it is configured.
   const keeper = await runKeeper({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Oracle monitor: new incidents go to wallets holding that asset on that lender (same path as parameter changes).
-  const oracles = await monitorOracles().then(async ({ rows, events }) => ({ watched: rows.length, off: rows.filter((r) => r.status === "bad").length, pushed: await runParamAlerts(events) })).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const oracles = await monitorOracles().then(async ({ rows, events }) => ({
+    watched: rows.length, off: rows.filter((r) => r.status === "bad").length, pushed: await runParamAlerts(events),
+    hooks: await emit("oracle.alert", events.map((e) => ({ key: `${e.protocolId}:${e.subject}:${e.to}:${e.at}`, protocol: e.protocolId, data: e }))).catch(() => null)
+  })).catch((e) => ({ error: String(e).slice(0, 200) }));
+  // Developer webhooks: wallet health and fresh liquidations.
+  const hooks = {
+    health: await emitHealth(loansOf).catch((e) => ({ error: String(e).slice(0, 200) })),
+    liquidations: await radar().then((r) => emit("liquidation", r.liquidations.filter((l) => Date.now() - l.time < 3 * 3600_000).map((l) => ({ key: l.tx, protocol: l.protocol, usd: l.repaidUsd, data: l })))).catch((e) => ({ error: String(e).slice(0, 200) }))
+  };
   await beat("health", !("error" in health) && !("error" in index));
   // Self-monitoring last, so this run's own heartbeat counts.
   const status = await runStatus().catch((e) => ({ error: String(e).slice(0, 200) }));
-  return NextResponse.json({ ok: true, health, price, index, keeper, oracles, status });
+  return NextResponse.json({ ok: true, health, price, index, keeper, oracles, hooks, status });
 }

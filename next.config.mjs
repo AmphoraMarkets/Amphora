@@ -32,6 +32,8 @@ const nextConfig = {
       { source: "/api/v1/changes", destination: "/api/changes" },
       { source: "/api/v1/oracles", destination: "/api/oracles" },
       { source: "/api/v1/bad-debt", destination: "/api/bad-debt" },
+      { source: "/api/v1/webhooks", destination: "/api/webhooks" },
+      { source: "/api/v1/webhooks/:path*", destination: "/api/webhooks/:path*" },
       { source: "/api/v1/real-yield", destination: "/api/real-yield" },
       { source: "/api/v1/grades", destination: "/api/grades" },
       { source: "/api/v1/cascade", destination: "/api/cascade" },

@@ -1,3 +1,4 @@
+import { emit } from "./webhooks";
 import { get, put } from "@vercel/blob";
 import * as webpush from "web-push";
 import { createHash } from "crypto";
@@ -120,7 +121,7 @@ export async function runAlerts() {
 
 type Loan = { label: string; hf: number; rescue: string };
 /** Every open loan of a wallet with its health factor: HyperLend/HypurrFi, Felix troves and Morpho markets. */
-async function loansOf(wallet: `0x${string}`): Promise<Loan[]> {
+export async function loansOf(wallet: `0x${string}`): Promise<Loan[]> {
   const [aave, felix, morpho] = await Promise.all([
     lenderPositions(wallet).catch(() => []),
     felixTroves(wallet).catch(() => []),
@@ -249,6 +250,8 @@ export async function runStatus() {
     }
     if (removed) await write(store);
   }
+  const hour = Math.floor(Date.now() / 3600_000);
+  await emit("status.incident", notify.map((n) => ({ key: `${n.title}:${hour}`, data: n }))).catch(() => null);
   return { down: checks.filter((c) => c.status === "down").map((c) => c.id), incidents: notify.length, sent, removed };
 }
 

@@ -4,6 +4,7 @@ import { watchParams } from "@/lib/paramWatch";
 import { recordBadDebt } from "@/lib/badDebt";
 import { recordGrades } from "@/lib/grades";
 import { recordYieldIndex } from "@/lib/realYield";
+import { emit } from "@/lib/webhooks";
 import { loadLenderData } from "@/lib/rates";
 import { recordRates } from "@/lib/rateHistory";
 import { postRisk } from "@/lib/riskOracle";
@@ -24,7 +25,10 @@ export async function GET(req: Request) {
     runLiquidity().catch((e) => ({ error: String(e).slice(0, 200) }))
   ]);
   // Lender and curator parameter changes: record them, then tell the wallets they touch.
-  const params = await watchParams().then((ev) => runParamAlerts(ev)).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const params = await watchParams().then(async (ev) => {
+    const hooks = await emit("param.change", ev.map((e) => ({ key: `${e.protocolId}:${e.subject}:${e.field}:${e.to}:${e.at}`, protocol: e.protocolId, data: e }))).catch(() => null);
+    return { push: await runParamAlerts(ev), hooks };
+  }).catch((e) => ({ error: String(e).slice(0, 200) }));
   const badDebt = await recordBadDebt().catch((e) => ({ error: String(e).slice(0, 200) }));
   const yieldIndex = await recordYieldIndex().catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
