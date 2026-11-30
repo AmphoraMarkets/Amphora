@@ -3,6 +3,32 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 31, date: "2026-11-30", title: "Quick search, honest error states and an open API spec", tag: "Improved",
+    items: [
+      "Quick search in the app: press ⌘K, Ctrl+K or /, or tap the search icon, to jump to any page, action or market.",
+      "Borrow and Earn now say plainly when a price or rate feed is slow or down, with a Try again button, instead of showing zeros.",
+      "The public API has an OpenAPI spec at /openapi.json and a reference on the Developers page.",
+      "Terms and Privacy pages spell out what Amphora is, the risks, and exactly what is stored."
+    ]
+  },
+  {
+    id: 30, date: "2026-11-30", title: "Dark mode everywhere, a launch page and 90-day uptime", tag: "New",
+    items: [
+      "Dark mode across the whole site, following your device until you pick a theme.",
+      "/launch shows what is live, keeper status, launch limits, every contract with its owner, and where the security review stands.",
+      "/status now shows 90 days of uptime per group and has an incidents RSS feed.",
+      "Pages shared on X or chat apps show their own preview, with live numbers on Radar, Status and each market."
+    ]
+  },
+  {
+    id: 29, date: "2026-11-30", title: "A new look, and a faster app", tag: "Improved",
+    items: [
+      "New design: a compact top bar, cleaner type and one footer across every page.",
+      "The app opens faster on phones: pages you have not opened yet load in the background once it is idle.",
+      "Keyboard and screen-reader fixes: skip to content, a proper phone menu, readable labels."
+    ]
+  },
+  {
     id: 28, date: "2026-11-30", title: "Rate orders, loan transfers, curator tools and an emergency button", tag: "New",
     items: [
       "Rate orders: borrow automatically once a lender's rate drops to your target.",
