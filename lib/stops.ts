@@ -6,6 +6,7 @@ import { evm } from "./onchain";
 import { MORPHO, STOPS, morphoAbi, stopsAbi, toParams } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
 import { swapBuild, swapQuote } from "./swap";
+import { overLimit } from "./killSwitch";
 
 /**
  * Stop-loss / take-profit keeper. Orders live on AmphoraStops; borrowers register the loan here so the keeper watches
@@ -49,6 +50,8 @@ export async function runStops(opts: { client?: PublicClient; send?: boolean; pa
     try {
       const pos = await client.readContract({ address: MORPHO, abi: morphoAbi, functionName: "position", args: [p.id, p.user] });
       const coll = (pos as readonly bigint[])[2];
+      const lim = await overLimit((Number(coll) / 10 ** m.collateral.decimals) * (m.collateral.priceUsd || 0)); // guarded launch (position value)
+      if (lim) { results.push({ user: p.user, market: m.id, status: lim }); continue; }
       let done = false;
       for (const slip of [50, 100, 200]) {
         const { routeSummary } = await swapQuote(m.params.collateralToken, m.params.loanToken, coll);

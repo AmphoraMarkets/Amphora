@@ -8,6 +8,7 @@ import { AUTO_REFI, MORPHO, autoRefiAbi, morphoAbi, toParams, type MarketParams,
 import { morphoMarkets } from "./morphoApi";
 import { logAction } from "./keeperLog";
 import { memo } from "./keeperPool";
+import { overLimit } from "./killSwitch";
 
 /**
  * Keeper for AmphoraAutoRefi. A borrower opts in for one loan (where it is now, its collateral and debt token). Every
@@ -72,6 +73,16 @@ export async function runAutoRefi(opts: { client?: PublicClient; send?: boolean;
         if (p[1] > 0n) { from = { kind: "morpho", market: toParams(x.params), id: x.id, name: `Morpho ${x.collateral.symbol}/${x.loan.symbol}` }; debtAmt = 1n; break; }
       }
       if (!from) { results.push({ user: it.user, status: "no loan" }); continue; }
+      // Guarded launch: size the loan in USD (Aave debt token balance, or Morpho shares → assets) before moving it.
+      let sizeUsd = from.kind === "aave" ? Number(debtAmt) / 1e6 : 0;
+      if (from.kind === "morpho") {
+        const mid = from.id;
+        const [p, st] = await Promise.all([client.readContract({ address: MORPHO, abi: morphoAbi, functionName: "position", args: [mid, it.user] }), client.readContract({ address: MORPHO, abi: morphoAbi, functionName: "market", args: [mid] })]);
+        const mm = pair.find((x) => x.id === mid);
+        sizeUsd = st[3] ? (Number(p[1]) * Number(st[2])) / Number(st[3]) / 10 ** (mm?.loan.decimals ?? 6) * (mm?.loan.priceUsd || 1) : 0;
+      }
+      const lim = await overLimit(sizeUsd);
+      if (lim) { results.push({ user: it.user, status: lim }); continue; }
       // Rates are the same for every wallet in a run: read each venue once.
       const rate = (v: Venue) => v.kind === "aave"
         ? cached(`ra:${v.pool}:${it.debt}`, () => client.readContract({ address: ar, abi: autoRefiAbi, functionName: "aaveRate", args: [v.pool, it.debt] }))

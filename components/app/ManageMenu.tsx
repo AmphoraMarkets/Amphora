@@ -2,6 +2,7 @@
 import { Children, isValidElement, useState } from "react";
 import { Icon } from "../Icon";
 import { trackOpen } from "./track";
+import { useQuery } from "@tanstack/react-query";
 
 type Group = { title: string; hint: string; items: React.ReactNode[] };
 
@@ -11,6 +12,7 @@ type Group = { title: string; hint: string; items: React.ReactNode[] };
  */
 export default function ManageMenu({ groups }: { groups: Group[] }) {
   const [open, setOpen] = useState(false);
+  const limits = useQuery({ queryKey: ["keeper-limits"], enabled: open, staleTime: 5 * 60_000, queryFn: async () => (await (await fetch("/api/keeper-limits")).json()) as { paused?: boolean; maxUsd?: number | null } });
   const live = groups.map((g) => ({ ...g, items: Children.toArray(g.items).filter((x) => isValidElement(x)) })).filter((g) => g.items.length);
   if (!live.length) return null;
   const n = live.reduce((a, g) => a + g.items.length, 0);
@@ -20,6 +22,11 @@ export default function ManageMenu({ groups }: { groups: Group[] }) {
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="lock" size={15} />Protect, move, automate or close</span>
         <span style={{ fontSize: 12, color: "var(--muted)", display: "inline-flex", alignItems: "center", gap: 6 }}>{n} tools<span aria-hidden style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▾</span></span>
       </button>
+      {open && (limits.data?.paused || limits.data?.maxUsd) && (
+        <div role="note" style={{ margin: "4px 12px 0", padding: "8px 10px", borderRadius: 10, background: "var(--warn-bg)", color: "var(--warn-fg)", fontSize: 12, lineHeight: 1.5 }}>
+          {limits.data.paused ? "Automation is paused right now: keepers are checking positions but not acting. Your own buttons work as usual." : `Launch period: automation acts on positions up to $${limits.data.maxUsd!.toLocaleString("en-US")}. Bigger positions keep their alerts but need your own action.`}
+        </div>
+      )}
       {open && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, padding: "4px 12px 12px" }}>
           {live.map((g) => (

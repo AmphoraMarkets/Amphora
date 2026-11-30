@@ -6,6 +6,7 @@ import { evm } from "./onchain";
 import { MORPHO, PROTECTOR, morphoAbi, oracleAbi, protectorAbi, toParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
 import { swapBuild, swapQuote } from "./swap";
+import { overLimit } from "./killSwitch";
 
 /**
  * Auto-protect keeper. Borrowers set a trigger and target LTV on AmphoraProtector (on-chain) and register the loan
@@ -99,6 +100,8 @@ export async function runProtector(opts: { client?: PublicClient; send?: boolean
   const results: { user: string; market: string; ltv: number; status: string; hash?: string }[] = [];
   for (const c of cands.slice(0, 5)) {
     try {
+      const lim = await overLimit((Number(c.debt) / 10 ** c.market.loan.decimals) * (c.market.loan.priceUsd || 1)); // guarded launch
+      if (lim) { results.push({ user: c.user, market: c.market.id, ltv: c.ltv, status: lim }); continue; }
       const s = await sizeProtect(c, protector);
       if (s.discount > c.slippage) { results.push({ user: c.user, market: c.market.id, ltv: c.ltv, status: `swap ${(s.discount * 100).toFixed(2)}% under oracle, above the user's ${(c.slippage * 100).toFixed(2)}%` }); continue; }
       const args = [toParams(c.market.params), c.user, s.repay, s.withdraw, s.swap] as const;

@@ -6,6 +6,7 @@ import { evm } from "./onchain";
 import { FELIX, FELIX_GUARD, FELIX_MIN_DEBT, felixGuardAbi, type FelixBranch } from "./felix";
 import { swapBuild, swapQuote } from "./swap";
 import { logAction } from "./keeperLog";
+import { overLimit } from "./killSwitch";
 
 /**
  * Keeper for AmphoraFelixGuard. Every 5 minutes, for each registered trove: if its collateral ratio is at or under the
@@ -68,6 +69,9 @@ export async function runFelixGuard(opts: { client?: PublicClient; send?: boolea
       const [, trigger, target, stop, take, slip] = guards.get(it)!;
       const { result: [debt, coll, price, icr] } = await client.simulateContract({ account, address: guard, abi: felixGuardAbi, functionName: "state", args: [b.collIndex, id] });
       const P = Number(price) / 1e18, D = Number(debt) / 1e18, C = Number(coll) / 1e18;
+      const due = (stop > 0n && price <= stop) || (take > 0n && price >= take) || (trigger > 0n && icr <= trigger);
+      const lim = due ? await overLimit(D) : null; // guarded launch: feUSD debt ≈ USD
+      if (lim) { results.push({ troveId: it.troveId, branch: it.branch, action: "limit", status: lim }); continue; }
       // 1. Stop / take: close the whole trove.
       if ((stop > 0n && price <= stop) || (take > 0n && price >= take)) {
         let st = "no route within slippage";

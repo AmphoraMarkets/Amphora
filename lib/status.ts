@@ -108,6 +108,7 @@ export async function runChecks(): Promise<Check[]> {
   const errs = await errorsToday().catch(() => null);
   if (errs != null && hasBlob()) out.push({ id: "browser-errors", name: "App errors in browsers (today)", group: "Jobs", status: errs > 500 ? "down" : errs > 100 ? "degraded" : "ok", detail: `${errs.toLocaleString("en-US")} reported` });
   const pause = await pauseState();
+  if (pause.maxUsd) out.push({ id: "keeper-limit", name: "Guarded launch limit", group: "Keepers", status: "ok", detail: `keepers act on positions up to $${pause.maxUsd.toLocaleString("en-US")}` });
   if (pause.paused) out.push({ id: "keeper-pause", name: "Keeper emergency stop", group: "Keepers", status: "degraded", detail: `ON: keepers send no transactions${pause.reason ? ` · ${pause.reason}` : ""}` });
   const runs = await readRuns();
   for (const j of KEEPER_JOBS) {

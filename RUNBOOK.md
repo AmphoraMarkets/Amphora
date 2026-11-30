@@ -14,6 +14,18 @@ curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
 Checks and alerts keep running; no keeper sends a transaction. `/status` shows "Keeper emergency stop: ON".
 If the API itself is down, set `KEEPERS_PAUSED=1` in Vercel and redeploy.
 
+## Guarded launch limit
+
+For the first weeks keepers only act on positions up to a USD limit; bigger ones are checked and reported, not touched.
+
+```bash
+curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+  -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" -d '{"maxUsd": 25000}'
+# raise it later, or remove it with {"maxUsd": null}
+```
+
+`KEEPER_MAX_USD` in Vercel is the fallback when nothing has been set through the API.
+
 ## 2. If a keeper key may be leaked
 
 1. Pause (step 1).
