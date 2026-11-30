@@ -70,6 +70,14 @@ if (!("results" in rc) || !rc.results.some((x) => /canary phase/.test(x.status))
 console.log("ok: canary phase skipped a wallet that is not on the list");
 delete process.env.KEEPER_CANARY; resetLaunchMemo();
 
+// 2c. "Your automations" reads the guard back from the chain, with the call that turns it off.
+const { automationsOf } = await import("../lib/automations");
+const autos = await automationsOf(user, { aaveGuard: guard });
+if (autos.length !== 1 || autos[0].kind !== "Loan guard" || !/protect at health 1\.35 → 1\.60/.test(autos[0].detail) || autos[0].off[0].fn !== "cancel") fail(`automations: ${JSON.stringify(autos)}`);
+await send(guard, encodeFunctionData({ abi: aaveGuardAbi, functionName: "cancel", args: [autos[0].off[0].args[0] as Hex] }));
+if ((await automationsOf(user, { aaveGuard: guard })).length !== 0) fail("the guard should be gone after Turn off");
+console.log("ok: Your automations lists the guard and its off switch works");
+
 // 3. Role watcher: baseline, then an unexpected keeper change is flagged.
 process.env.NEXT_PUBLIC_AAVE_GUARD = guard;
 const { checkRoles } = await import("../lib/contractWatch");

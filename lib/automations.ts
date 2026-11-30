@@ -1,6 +1,6 @@
 import { formatUnits, keccak256, encodeAbiParameters, type Address, type Hex } from "viem";
 import { evm } from "./onchain";
-import { AAVE_GUARD, AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, aaveGuardAbi } from "./aave";
+import { AAVE_GUARD as AAVE_GUARD_ENV, AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, aaveGuardAbi } from "./aave";
 import { AUTO_REFI, AUTO_YIELD, PROTECTOR, RATE_ORDER, REFINANCER, STOPS, autoRefiAbi, autoYieldAbi, protectorAbi, rateOrderAbi, refinancerAbi, stopsAbi } from "./morpho";
 import { FELIX, FELIX_GUARD, felixGuardAbi } from "./felix";
 import { readFelixGuards } from "./felixGuard";
@@ -18,7 +18,8 @@ const wad = (x: bigint) => Number(formatUnits(x, 18)).toFixed(2);
 const usd8 = (x: bigint) => `$${Number(formatUnits(x, 8)).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const ago = (s: number) => (s < 86400 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`);
 
-export async function automationsOf(user: Address): Promise<Automation[]> {
+export async function automationsOf(user: Address, opts: { aaveGuard?: Address } = {}): Promise<Automation[]> {
+  const AAVE_GUARD = opts.aaveGuard ?? AAVE_GUARD_ENV;
   const out: Automation[] = [];
   const jobs: Promise<void>[] = [];
   const markets = PROTECTOR || STOPS || REFINANCER ? await morphoMarkets().catch(() => []) : [];
