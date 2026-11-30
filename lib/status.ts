@@ -9,6 +9,7 @@ import { pendleMarkets } from "./pendle";
 import { RISK_ORACLE, riskOracleAbi, assetKey } from "./riskOracle";
 import { privateKeyToAccount } from "viem/accounts";
 import { KEEPER_JOBS, readRuns } from "./keeperLog";
+import { pauseState } from "./killSwitch";
 
 /**
  * Public status: each dependency Amphora relies on is probed, and the scheduled jobs leave a heartbeat.
@@ -102,6 +103,8 @@ export async function runChecks(): Promise<Check[]> {
     const hype = kb.v != null ? Number(kb.v) / 1e18 : null;
     out.push({ id: "keeper-gas", name: "Keeper gas wallet", group: "Keepers", status: hype == null ? "degraded" : hype < 0.01 ? "down" : hype < 0.05 ? "degraded" : "ok", ms: kb.ms, detail: hype == null ? kb.err ?? "balance unknown" : `${hype.toFixed(3)} HYPE${hype < 0.05 ? " · top up soon" : ""}` });
   }
+  const pause = await pauseState();
+  if (pause.paused) out.push({ id: "keeper-pause", name: "Keeper emergency stop", group: "Keepers", status: "degraded", detail: `ON: keepers send no transactions${pause.reason ? ` · ${pause.reason}` : ""}` });
   const runs = await readRuns();
   for (const j of KEEPER_JOBS) {
     if (j.env && !process.env[j.env]) { out.push({ id: `k-${j.id}`, name: j.name, group: "Keepers", status: "off", detail: "contract not deployed yet" }); continue; }

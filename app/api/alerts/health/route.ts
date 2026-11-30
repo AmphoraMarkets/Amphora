@@ -5,6 +5,7 @@ import { radar } from "@/lib/radar";
 import { detectIncidents } from "@/lib/incidents";
 import { monitorOracles } from "@/lib/oracles";
 import { beat } from "@/lib/status";
+import { pauseState } from "@/lib/killSwitch";
 import { recordRuns } from "@/lib/keeperLog";
 import { indexStep } from "@/lib/borrowerIndex";
 import { runKeeper } from "@/lib/keeper";
@@ -21,21 +22,23 @@ export const maxDuration = 120;
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+  // Emergency stop: checks and alerts still run, keepers send nothing.
+  const { paused } = await pauseState();
   const health = await runHealth().catch((e) => ({ error: String(e).slice(0, 200) }));
   const price = await runPrice().catch((e) => ({ error: String(e).slice(0, 200) }));
   // Borrower index for the liquidation radar: new blocks forward, older history backward, every run.
   const index = await indexStep().catch((e) => ({ error: String(e).slice(0, 200) }));
   // Soft liquidations users opted into (Morpho pre-liquidation), run by Amphora's keeper when it is configured.
-  const keeper = await runKeeper({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const keeper = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runKeeper({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Auto-protect: loans whose owners set a trigger LTV on AmphoraProtector, brought back to their own target.
-  const protect = await runProtector({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const protect = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runProtector({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Morpho liquidations of loans past their LLTV, run by Amphora's liquidator (bonus to the treasury).
-  const liquidations = await runLiquidator({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const liquidations = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runLiquidator({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Stop-loss / take-profit orders on Morpho positions.
-  const stops = await runStops({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const stops = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runStops({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // HyperLend / HypurrFi guards: auto-protect and stop / take-profit.
-  const aaveGuard = await runAaveGuard({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
-  const felixGuard = await runFelixGuard({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const aaveGuard = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runAaveGuard({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const felixGuard = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runFelixGuard({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Oracle monitor: new incidents go to wallets holding that asset on that lender (same path as parameter changes).
   const oracles = await monitorOracles().then(async ({ rows, events }) => ({
     watched: rows.length, off: rows.filter((r) => r.status === "bad").length, pushed: await runParamAlerts(events),

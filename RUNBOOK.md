@@ -1,0 +1,45 @@
+# Incident runbook
+
+Short and in order. Users' funds always stay in the lenders (Morpho, HyperLend, HypurrFi, Felix); Amphora's contracts
+hold nothing between transactions, so the job in an incident is to stop automation fast and tell people.
+
+## 1. Stop every keeper (seconds, no redeploy)
+
+```bash
+curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+  -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" \
+  -d '{"paused": true, "reason": "investigating <what>"}'
+```
+
+Checks and alerts keep running; no keeper sends a transaction. `/status` shows "Keeper emergency stop: ON".
+If the API itself is down, set `KEEPERS_PAUSED=1` in Vercel and redeploy.
+
+## 2. If a keeper key may be leaked
+
+1. Pause (step 1).
+2. Make a new key, fund it with a little HYPE, then for each contract call `setKeeper(newKeeper)` from the owner.
+3. Put the new key in `KEEPER_PRIVATE_KEY` on Vercel, then move the old key's remaining HYPE out.
+
+A keeper key can only call keeper functions inside each user's on-chain limits (trigger, target, slippage, caps); it
+cannot withdraw user funds.
+
+## 3. If a contract may be at fault
+
+1. Pause (step 1).
+2. Hide its buttons: remove its `NEXT_PUBLIC_*` address in Vercel and redeploy (the UI hides features without an address).
+3. Tell users to revoke on **/app/permissions** (one tap per permission, or "Revoke all").
+4. Post on X and pin it. Open an incident page entry if it touched user positions.
+
+## 4. If a data source is wrong (oracle, RPC, rates API)
+
+`/status` shows which. Pause keepers if they act on that source. Lender health factors come from the lenders' own
+contracts, so liquidation risk shown in the app follows the chain even when Amphora's extras are degraded.
+
+## 5. Turn things back on
+
+```bash
+curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+  -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" -d '{"paused": false}'
+```
+
+Watch `/status` for one full cycle (5 min for guards, 30 min for refinance and yield) before closing the incident.

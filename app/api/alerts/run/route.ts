@@ -19,6 +19,7 @@ import { recordRates } from "@/lib/rateHistory";
 import { postRisk } from "@/lib/riskOracle";
 import { loadRisk } from "@/lib/riskdata";
 import { beat } from "@/lib/status";
+import { pauseState } from "@/lib/killSwitch";
 import { recordRuns } from "@/lib/keeperLog";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,8 @@ export const maxDuration = 120;
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
+  // Emergency stop: checks and alerts still run, keepers send nothing.
+  const { paused } = await pauseState();
   const [alerts, , oracle, liquidity] = await Promise.all([
     runAlerts().catch((e) => ({ error: String(e) })),
     loadLenderData().then((rows) => recordRates(rows)).catch(() => {}),
@@ -48,15 +51,15 @@ export async function GET(req: Request) {
     hooks: await emit("risk.system", ev.map((e) => ({ key: e.key, data: { kind: e.kind, subject: e.subject, from: e.from, to: e.to, title: e.title, detail: e.body } }))).catch(() => null)
   })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Auto-refinance: loans whose owners approved markets on AmphoraRefinancer, moved when one is cheaper enough.
-  const refinance = await runRefinancer({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const refinance = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runRefinancer({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Cross-lender auto-refinance: HyperLend ↔ HypurrFi ↔ Morpho for opted-in loans.
-  const crossRefi = await runAutoRefi({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const crossRefi = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runAutoRefi({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Lenders: auto-yield between their own listed vaults, and auto-repay of their loan from vault yield.
-  const autoYield = await runAutoYield({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const autoYield = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runAutoYield({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Borrow limit orders: fill the ones whose rate is now at or under their cap.
-  const rateOrders = await runRateOrders({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const rateOrders = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runRateOrders({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Amphora USDC vault: caps and allocation follow the published rules (no-op until the vault exists).
-  const curator = await runCurator({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const curator = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runCurator({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Pending vault changes (timelocked caps, new markets, removals, timelock or guardian): tell holders and webhooks once.
   const pending = await watchPending().then(async ({ items, events }) => ({
     open: items.length, fresh: events.length, push: await runParamAlerts(events),
@@ -65,7 +68,7 @@ export async function GET(req: Request) {
   // Treasury mode: policy checks for every treasury with alerts on.
   const treasuries = await runTreasuries().catch((e) => ({ error: String(e).slice(0, 200) }));
   // Felix auto-rate: troves whose owners made Amphora their interest delegate.
-  const autoRate = await runAutoRate({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  const autoRate = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runAutoRate({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
   await recordRuns({ refinance, crossRefi, autoYield, rateOrders, autoRate }).catch(() => {});
   await beat("rates", !(alerts && "error" in alerts));
