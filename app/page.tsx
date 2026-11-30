@@ -1,12 +1,13 @@
 import { SITE } from "@/lib/site";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
+import { Mark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import Landscape from "@/components/Landscape";
 import SmoothScroll from "@/components/SmoothScroll";
 import HeroVessel from "@/components/landing/HeroVessel";
 import Story from "@/components/landing/Story";
+import SiteNav from "@/components/landing/SiteNav";
 import { loadRisk } from "@/lib/riskdata";
 import { kinetiqStats, loadLenderData, quotesFor } from "@/lib/rates";
 import { pendleMarkets } from "@/lib/pendle";
@@ -37,10 +38,8 @@ async function liveFacts() {
 }
 
 const LBL_NUM = (n: string, text: string, dark = false) => (
-  <div className="label" style={{ display: "flex", gap: 14, alignItems: "center", color: dark ? "var(--foam)" : undefined }}>
-    <span className="num" style={{ color: dark ? "var(--foam)" : "#1FB5A6" }}>{n}</span>
-    <span style={{ width: 40, height: 1, background: dark ? "var(--foam)" : "var(--ink)" }} />
-    {text}
+  <div className="label" style={{ color: dark ? "var(--foam)" : undefined }}>
+    <span style={{ color: dark ? "var(--foam)" : "#1FB5A6" }}>{n}</span> <span style={{ opacity: 0.6 }}>//</span> {text}
   </div>
 );
 
@@ -61,14 +60,13 @@ const JSONLD = {
   ]
 };
 
-const FOOT_LINK: React.CSSProperties = { color: "var(--ink-2)", textDecoration: "none", padding: "4px 0", minHeight: 28, display: "inline-flex", alignItems: "center" };
-/** Footer, grouped so nobody has to scan one 36-link column. */
+const FOOT_LINK: React.CSSProperties = { color: "rgba(255,255,255,0.86)", textDecoration: "none", fontSize: 14.5, padding: "5px 0", minHeight: 30, display: "inline-flex", alignItems: "center" };
+/** Footer: the pages people look for, a few per group. Everything else is one tap away in the data hub and docs. */
 const FOOTER: [string, [string, string][]][] = [
-  ["Product", [["Borrow", "/app/borrow"], ["Earn", "/app/earn"], ["Markets", "/app/markets"], ["Amphora vault", "/vault"], ["Treasury mode", "/treasury"], ["Safe App", "/safe"]]],
-  ["Risk data", [["Liquidation radar", "/radar"], ["Liquidation map", "/liquidation-map"], ["Safety grades", "/grades"], ["Lender X-ray", "/lenders"], ["Vault X-ray", "/vaults"], ["Morpho markets", "/morpho"], ["Oracle monitor", "/oracles"], ["Bad debt", "/bad-debt"], ["Real yield", "/real-yield"], ["Felix redemptions", "/redemptions"], ["Curators", "/curators"], ["Liquidators", "/liquidators"], ["Risk sandbox", "/sandbox"]]],
-  ["Watch", [["Parameter changes", "/changes"], ["Pending changes", "/pending"], ["Incidents", "/incidents"], ["Weekly report", "/state"], ["Revenue", "/revenue"], ["Numbers", "/numbers"], ["Badges", "/badges"]]],
-  ["Developers", [["Developer portal", "/developers"], ["Docs", "/docs"], ["Risk API", "/docs/api"], ["Live stream", "/stream"], ["Webhooks", "/webhooks"], ["MCP server", "/mcp"], ["Widget", "/widget"], ["Data hub", "/data"], ["GitHub", "https://github.com/AmphoraMarkets/amphora"]]],
-  ["Amphora", [["Help center", "/help"], ["What's new", "/changelog"], ["Status", "/status"], ["Security", "/security"], ["Elysium explorer", "https://elysium.kinetiq.xyz/explorer"]]]
+  ["Product", [["Borrow", "/app/borrow"], ["Earn", "/app/earn"], ["Markets", "/app/markets"], ["Your automations", "/app/automations"], ["Safe App", "/safe"]]],
+  ["Risk data", [["Liquidation radar", "/radar"], ["Safety grades", "/grades"], ["Lender X-ray", "/lenders"], ["Vault X-ray", "/vaults"], ["All data →", "/data"]]],
+  ["Build", [["Docs", "/docs"], ["API", "/docs/api"], ["SDK", "/docs/sdk"], ["Webhooks", "/webhooks"], ["MCP server", "/mcp"]]],
+  ["Trust", [["Security", "/security"], ["Status", "/status"], ["Help center", "/help"], ["What's new", "/changelog"], ["GitHub", "https://github.com/AmphoraMarkets/Amphora"]]]
 ];
 
 const AUTOPILOT: { ic: string; t: string; items: string[] }[] = [
@@ -92,26 +90,10 @@ export default async function Landing() {
       <div className="blob" style={{ width: 480, height: 480, right: -160, top: 260, background: "#DCD7FF" }} />
 
       {/* Nav */}
-      <header style={{ position: "sticky", top: 12, zIndex: 20, padding: "0 12px" }}>
-        <div className="glass" style={{ maxWidth: 980, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 60, padding: "0 8px 0 18px", borderRadius: 999 }}>
-          <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
-            <Mark size={26} id="nv" /><Wordmark size={23} />
-          </Link>
-          <nav style={{ display: "flex", alignItems: "center", gap: 26, fontSize: 15, fontWeight: 500 }}>
-            <span className="hide-sm" style={{ display: "flex", gap: 26 }}>
-              <a href="#products" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Product</a><a href="#features" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Tools</a>
-              <a href="#risk" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Risk</a>
-              <a href="#security" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Security</a>
-              <Link href="/docs" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Docs</Link>
-              <Link href="/help" style={{ color: "var(--ink-2)", textDecoration: "none" }}>Help</Link>
-            </span>
-            <Link href="/app" className="btn btn-dark" style={{ minHeight: 46, padding: "0 20px" }}>Launch app <Icon name="arrow" size={16} /></Link>
-          </nav>
-        </div>
-      </header>
+      <SiteNav />
 
       {/* Hero */}
-      <section style={{ position: "relative", zIndex: 1, marginTop: -72, paddingTop: "clamp(120px, 14vw, 170px)", overflow: "hidden" }}>
+      <section style={{ position: "relative", zIndex: 1, marginTop: -58, paddingTop: "clamp(96px, 12vw, 150px)", overflow: "hidden" }}>
         <Landscape variant="light" />
         <div aria-hidden style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 28%, rgba(247,250,250,0.95) 0%, rgba(247,250,250,0.6) 36%, rgba(247,250,250,0) 64%)" }} />
         {[[16, 14, 1, 9], [26, 28, 4, 11], [10, 42, 2, 8], [20, 58, 5, 12], [12, 70, 3, 9], [30, 84, 6, 13], [14, 92, 2, 10]].map(([s, x, d, du], i) => (
@@ -128,7 +110,7 @@ export default async function Landing() {
             The best rate across every lender in the Hyperliquid stack, with limits set by real order-book depth. Earn without giving up custody.
           </p>
           <div className="rise" style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center", animationDelay: ".24s" }}>
-            <Link href="/app" className="btn btn-dark" style={{ minHeight: 56, padding: "0 30px", fontSize: 17 }}>Launch app <Icon name="arrow" size={18} /></Link>
+            <Link href="/app" className="btn btn-dark" style={{ minHeight: 56, padding: "0 30px", fontSize: 17 }}>Open app <Icon name="arrow" size={18} /></Link>
             <Link href="/app?demo=1" className="btn btn-ghost glass" style={{ minHeight: 56, padding: "0 26px", fontSize: 17 }}>Try the demo</Link>
             <Link href="/app/start" className="btn btn-ghost glass" style={{ minHeight: 56, padding: "0 30px", fontSize: 17 }}>New here? Start</Link>
           </div>
@@ -420,17 +402,29 @@ export default async function Landing() {
         </div>
       </section>
 
+      {/* Closing call to action */}
+      <section className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(40px, 6vw, 80px)", paddingBottom: "clamp(50px, 7vw, 90px)", display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 20 }}>
+        <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 6vw, 76px)", lineHeight: 0.95 }}>Fill your <em className="grad">vessel.</em></h2>
+        <Link href="/app" className="btn btn-dark" style={{ minHeight: 54, padding: "0 26px", fontSize: 16 }}>Open app <Icon name="arrow" size={17} /></Link>
+      </section>
+
       {/* Footer */}
-      <footer style={{ position: "relative", zIndex: 1, overflow: "hidden", background: "#fff", borderTop: "1px solid var(--line)" }}>
-        <div className="wrap" style={{ paddingTop: "clamp(50px, 7vw, 90px)", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 30 }}>
-          <div style={{ flex: "1 1 320px", display: "flex", flexDirection: "column", gap: 18 }}>
-            <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 5vw, 64px)", lineHeight: 0.96 }}>Fill your <em className="grad">vessel.</em></h2>
-            <Link href="/app" className="btn btn-dark" style={{ alignSelf: "flex-start", minHeight: 56, fontSize: 17 }}>Launch app <Icon name="arrow" size={18} /></Link>
+      <footer style={{ position: "relative", zIndex: 1, background: "#0B1424", color: "rgba(255,255,255,0.86)" }}>
+        <div className="wrap" style={{ paddingTop: "clamp(40px, 6vw, 72px)", paddingBottom: 28, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "36px 48px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 320 }}>
+            <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "#fff" }}><Mark size={26} id="ft" /><span style={{ fontFamily: "var(--brand)", fontWeight: 600, fontSize: 22, letterSpacing: "-0.02em", color: "#fff" }}>amphora<span style={{ color: "#1FB5A6" }}>.</span></span></Link>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "rgba(255,255,255,0.62)" }}>Credit that knows the market: the best rate across every lender in the Hyperliquid stack, limits from real order-book depth, and loans that look after themselves.</p>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <Link href="/status" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 10px", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.08em", color: "#fff", textDecoration: "none" }}><span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: "#2FD3A5" }} />LIVE STATUS</Link>
+              <a href="https://github.com/AmphoraMarkets/Amphora" aria-label="GitHub" style={{ width: 34, height: 34, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, color: "#fff" }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
+              </a>
+            </div>
           </div>
-          <div style={{ display: "flex", gap: "28px 44px", flexWrap: "wrap", fontSize: 15 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))", gap: "28px 24px" }}>
             {FOOTER.map(([title, links]) => (
-              <nav key={title} aria-label={title} style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 150 }}>
-                <span className="label" style={{ marginBottom: 6 }}>{title}</span>
+              <nav key={title} aria-label={title} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <span style={{ fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)", marginBottom: 8 }}>{title}</span>
                 {links.map(([label, href]) => href.startsWith("http")
                   ? <a key={href} href={href} style={FOOT_LINK}>{label}</a>
                   : <Link key={href} href={href} style={FOOT_LINK}>{label}</Link>)}
@@ -438,7 +432,11 @@ export default async function Landing() {
             ))}
           </div>
         </div>
-        <div aria-hidden className="brand" style={{ fontSize: "clamp(90px, 21vw, 300px)", lineHeight: 0.8, textAlign: "center", marginTop: 40, marginBottom: "-0.12em", letterSpacing: "-0.06em", background: "linear-gradient(90deg, #0E1B2E 0%, #1FB5A6 55%, #8C82FF 100%)", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}>amphora.</div>
+        <div className="wrap" style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 16, paddingBottom: 28, display: "flex", flexWrap: "wrap", gap: "8px 18px", fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)" }}>
+          <span>© {new Date().getFullYear()} Amphora</span><span>Not investment advice</span>
+          <a href="https://elysium.kinetiq.xyz/explorer" style={{ color: "inherit", textDecoration: "none" }}>Elysium explorer</a>
+          <Link href="/security" style={{ color: "inherit", textDecoration: "none" }}>Report a bug</Link>
+        </div>
       </footer>
     </div>
     </>

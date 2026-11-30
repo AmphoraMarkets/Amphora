@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 // Every public page renders without a client-side exception. @mobile runs these on a phone viewport too.
 const PAGES: [string, RegExp][] = [
-  ["/", /Launch app/i], ["/app", /Dashboard/i], ["/app/borrow", /Borrow|collateral/i], ["/app/earn", /Earn/i],
+  ["/", /Open app/i], ["/app", /Dashboard/i], ["/app/borrow", /Borrow|collateral/i], ["/app/earn", /Earn/i],
   ["/app/markets", /Markets?/i], ["/app/swap", /Swap on HyperEVM/i], ["/docs", /How Amphora/i], ["/help", /How to use Amphora/i],
   ["/changelog", /What.s new/i], ["/numbers", /Amphora in numbers/i], ["/radar", /radar/i], ["/security", /Security/i],
   ["/app/curate", /Build on Morpho/i], ["/stream", /Live, without polling/i], ["/safe", /Amphora inside your Safe/i],

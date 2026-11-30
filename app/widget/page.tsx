@@ -23,7 +23,7 @@ export default async function WidgetPage() {
       <header style={{ position: "sticky", top: 12, zIndex: 20, padding: "0 12px" }}>
         <div className="glass" style={{ maxWidth: 1080, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 60, padding: "0 8px 0 18px", borderRadius: 999 }}>
           <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="wg" /><Wordmark size={23} /><span className="label hide-sm" style={{ marginLeft: 8 }}>Widget</span></Link>
-          <Link href="/app" className="btn btn-dark" style={{ minHeight: 46, padding: "0 20px" }}>Launch app <Icon name="arrow" size={16} /></Link>
+          <Link href="/app" className="btn btn-dark" style={{ minHeight: 46, padding: "0 20px" }}>Open app <Icon name="arrow" size={16} /></Link>
         </div>
       </header>
       <main style={{ position: "relative", maxWidth: 1080, margin: "0 auto", padding: "40px 20px 100px" }}>

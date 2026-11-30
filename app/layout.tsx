@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif, Outfit } from "next/font/google";
+import { Geist, Geist_Mono, Outfit } from "next/font/google";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -9,7 +9,6 @@ import ErrorReporter from "@/components/ErrorReporter";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
-const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif" });
 const brand = Outfit({ subsets: ["latin"], weight: ["600"], variable: "--font-brand" });
 
 export const metadata: Metadata = {
@@ -31,7 +30,7 @@ export const viewport: Viewport = { themeColor: "#F7FAFA", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable} ${serif.variable} ${brand.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${brand.variable}`}>
       <body>
         {children}
         <Analytics />
