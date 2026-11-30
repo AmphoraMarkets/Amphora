@@ -35,8 +35,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${brand.variable}`}>
       <body>
+        <a href="#main" className="skip-link">Skip to content</a>
         <PublicNav />
-        {children}
+        <div id="main" tabIndex={-1} style={{ outline: "none" }}>{children}</div>
         <PublicFooterGate><SiteFooter /></PublicFooterGate>
         <Analytics />
         <SpeedInsights />

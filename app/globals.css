@@ -160,3 +160,7 @@ html[data-theme="dark"] select, html[data-theme="dark"] option { background: var
 html[data-theme="dark"] ::selection { background: #1f6f63; color: #fff; }
 
 @media print { .no-print { display: none !important; } }
+
+/* Keyboard users: first Tab shows a jump past the top bar. */
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 600; text-decoration: none; transition: top .15s; }
+.skip-link:focus { top: 12px; }
