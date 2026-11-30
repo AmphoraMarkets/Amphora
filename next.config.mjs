@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const SAFE_FRAME = "frame-ancestors 'self' https://app.safe.global https://*.safe.global https://safe.onchainden.com";
 const nextConfig = {
+  // Pages that read the chain at build can be slow on a busy RPC (and on CI forks); give them time instead of failing.
+  staticPageGenerationTimeout: 180,
   reactStrictMode: true,
   poweredByHeader: false,
   async headers() {
