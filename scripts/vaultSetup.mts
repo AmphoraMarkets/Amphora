@@ -1,0 +1,80 @@
+/**
+ * Creates the Amphora USDC vault through Morpho's MetaMorpho V1.1 factory and sets it up from the published rules
+ * (lib/curator): roles, 10% fee, caps for today's eligible markets, supply queue, then a 3-day timelock.
+ *  Mainnet: DEPLOYER_KEY=0x… KEEPER=0x… npx tsx scripts/vaultSetup.mts --rpc https://rpc.hyperliquid.xyz/evm
+ *  Fork test: npx tsx scripts/vaultSetup.mts --fork   (hardhat node on :8545; deposits, runs one curator pass, checks)
+ */
+import { createPublicClient, createTestClient, createWalletClient, decodeEventLog, encodeFunctionData, http, parseAbi, parseEther, type Address, type Hex, type PublicClient } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { METAMORPHO_FACTORY, USDC, metaMorphoAbi, runCurator, vaultPlan } from "../lib/curator";
+import { toParams } from "../lib/morpho";
+
+const fork = process.argv.includes("--fork");
+const RPC = fork ? "http://127.0.0.1:8545" : process.argv[process.argv.indexOf("--rpc") + 1];
+if (!RPC) throw new Error("--rpc <url> or --fork");
+const KEY = (fork ? "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcab5c86f8b7d2ff80" : process.env.DEPLOYER_KEY) as Hex;
+if (!KEY) throw new Error("DEPLOYER_KEY missing");
+const chainId = Number(await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }) })).json().then((j) => j.result));
+if (!fork && chainId !== 999) throw new Error(`Expected HyperEVM (999), got ${chainId}`);
+const chain = { id: chainId, name: "hyperevm", nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 }, rpcUrls: { default: { http: [RPC] } }, contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" as Address } } } as const;
+const pub = createPublicClient({ chain, transport: http(RPC, { timeout: 180_000 }) }) as unknown as PublicClient;
+const me = privateKeyToAccount(KEY);
+const w = createWalletClient({ chain, transport: http(RPC, { timeout: 180_000 }), account: me });
+const keeper = (process.env.KEEPER as Address | undefined) ?? me.address;
+
+const factoryAbi = parseAbi([
+  "function createMetaMorpho(address initialOwner, uint256 initialTimelock, address asset, string name, string symbol, bytes32 salt) returns (address)",
+  "event CreateMetaMorpho(address indexed metaMorpho, address indexed caller, address initialOwner, uint256 initialTimelock, address indexed asset, string name, string symbol, bytes32 salt)"
+]);
+const adminAbi = parseAbi(["function setCurator(address)", "function setIsAllocator(address,bool)", "function setFeeRecipient(address)", "function setFee(uint256)", "function submitTimelock(uint256)", "function deposit(uint256,address) returns (uint256)", "function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)"]);
+async function tx(to: Address, data: Hex, label: string) {
+  const hash = await w.sendTransaction({ to, data, chain });
+  const r = await pub.waitForTransactionReceipt({ hash });
+  if (r.status !== "success") throw new Error(`${label} reverted`);
+  console.log("✓", label);
+  return r;
+}
+
+if (fork) {
+  const test = createTestClient({ chain, mode: "hardhat", transport: http(RPC) });
+  await test.setBalance({ address: me.address, value: parseEther("10") });
+}
+const plan = await vaultPlan(1_000_000);
+if (!plan.rows.length) throw new Error("No eligible markets today");
+console.log("eligible markets:", plan.rows.map((r) => `${r.market.collateral.symbol}@${Math.round(r.market.lltv * 1000) / 10}% cap $${Math.round(r.capUsd)}`).join(", "));
+
+const rc = await tx(METAMORPHO_FACTORY, encodeFunctionData({ abi: factoryAbi, functionName: "createMetaMorpho", args: [me.address, 0n, USDC, "Amphora USDC", "amUSDC", `0x${Date.now().toString(16).padStart(64, "0")}` as Hex] }), "create vault");
+const ev = rc.logs.map((l) => { try { return decodeEventLog({ abi: factoryAbi, data: l.data, topics: l.topics }); } catch { return null; } }).find((e) => e?.eventName === "CreateMetaMorpho");
+const vault = (ev!.args as { metaMorpho: Address }).metaMorpho;
+console.log("Amphora USDC vault", vault);
+
+await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setCurator", args: [keeper] }), "curator → keeper");
+await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setIsAllocator", args: [keeper, true] }), "allocator → keeper");
+await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setFeeRecipient", args: [me.address] }), "fee recipient");
+await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setFee", args: [10n ** 17n] }), "fee 10%");
+for (const r of plan.rows) {
+  const p = toParams(r.market.params), cap = BigInt(Math.floor(r.capUsd)) * 1_000_000n;
+  await tx(vault, encodeFunctionData({ abi: metaMorphoAbi, functionName: "submitCap", args: [p, cap] }), `cap ${r.market.collateral.symbol} $${Math.round(r.capUsd)}`);
+  await tx(vault, encodeFunctionData({ abi: metaMorphoAbi, functionName: "acceptCap", args: [p] }), `accept ${r.market.collateral.symbol}`);
+}
+const queue = [...plan.rows].sort((a, b) => b.supplyApy - a.supplyApy).map((r) => r.market.id as Hex);
+await tx(vault, encodeFunctionData({ abi: metaMorphoAbi, functionName: "setSupplyQueue", args: [queue] }), "supply queue");
+await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "submitTimelock", args: [3n * 86_400n] }), "timelock 3 days");
+console.log(`\nSet NEXT_PUBLIC_AMPHORA_VAULT=${vault} in Vercel.`);
+
+if (fork) {
+  // Deposit $100K through the supply queue, then let the curator rebalance to the plan.
+  const test = createTestClient({ chain, mode: "hardhat", transport: http(RPC) });
+  const whale = "0x68e37dE8d93d3496ae143F2E900490f6280C57cD" as Address;
+  await test.impersonateAccount({ address: whale }); await test.setBalance({ address: whale, value: parseEther("10") });
+  const ww = createWalletClient({ chain, transport: http(RPC), account: whale });
+  await pub.waitForTransactionReceipt({ hash: await ww.sendTransaction({ to: USDC, data: encodeFunctionData({ abi: adminAbi, functionName: "transfer", args: [me.address, 100_000_000_000n] }), chain }) });
+  await tx(USDC, encodeFunctionData({ abi: adminAbi, functionName: "approve", args: [vault, 100_000_000_000n] }), "approve USDC");
+  await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "deposit", args: [100_000_000_000n, me.address] }), "deposit $100K");
+  const r = await runCurator({ client: pub, send: true, vault, key: KEY });
+  console.log(JSON.stringify(r));
+  const total = Number(await pub.readContract({ address: vault, abi: metaMorphoAbi, functionName: "totalAssets" })) / 1e6;
+  console.log("vault total", total);
+  if (!(total > 99_900)) { console.error("FAIL"); process.exit(1); }
+  console.log("OK: vault created, configured, funded and curated on the fork");
+}

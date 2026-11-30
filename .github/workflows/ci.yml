@@ -68,6 +68,8 @@ jobs:
         run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkProtector.mts
       - name: Auto-refinance (move a loan to a cheaper approved market end to end)
         run: npx tsx scripts/forkRefinancer.mts
+      - name: Amphora vault (create, configure, deposit and curate on the fork)
+        run: npx tsx scripts/vaultSetup.mts --fork
       - name: Logs on failure
         if: failure()
         run: tail -n 80 hardhat.log next.log || true
