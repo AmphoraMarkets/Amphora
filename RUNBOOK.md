@@ -1,5 +1,9 @@
 # Incident runbook
 
+> Before launch: `SAFE=0x… KEEPER=0x… ETHERSCAN_API_KEY=… npx tsx scripts/launchCheck.mts` must print **GO**
+> (contracts on chain and verified, owned by the Safe, right keeper, keeper gas, app knows every address, role
+> watcher green, keepers running, launch limit set).
+
 Short and in order. Users' funds always stay in the lenders (Morpho, HyperLend, HypurrFi, Felix); Amphora's contracts
 hold nothing between transactions, so the job in an incident is to stop automation fast and tell people.
 
