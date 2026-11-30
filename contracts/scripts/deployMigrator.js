@@ -2,6 +2,7 @@
 // DEPLOYER_KEY=0x… npx hardhat run scripts/deployMigrator.js --network hyperevm
 // Then set NEXT_PUBLIC_MIGRATOR=<address> in Vercel.
 const { ethers, network } = require("hardhat");
+const { record } = require("./lib/record");
 
 const MORPHO = "0x68e37dE8d93d3496ae143F2E900490f6280C57cD";
 const KYBER_ROUTER = "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5";
@@ -11,7 +12,7 @@ const POOLS = [
 ];
 
 async function main() {
-  if (network.config.chainId !== 999) throw new Error("Use --network hyperevm");
+  if (network.config.chainId !== 999 && process.env.REHEARSAL !== "1") throw new Error("Use --network hyperevm");
   const [d] = await ethers.getSigners();
   console.log("deployer", d.address, ethers.formatEther(await ethers.provider.getBalance(d.address)), "HYPE");
   const c = await (await ethers.getContractFactory("AmphoraMigrator")).deploy(MORPHO, KYBER_ROUTER);
@@ -22,6 +23,7 @@ async function main() {
   await (await c.allowFelixBranch(2, "0x3a2a181ab6e4ffb77c87ee201041a0806dadc397", "0xfD739d4e423301CE9385c1fb8850539D657C296D")).wait(); console.log("allowed Felix kHYPE");
   await (await c.setFeUsd("0x02c6a2fA58cC01A18B8D9E00eA48d65E4dF26c70")).wait();
   if (process.env.OWNER) { await (await c.setOwner(process.env.OWNER)).wait(); console.log("owner →", process.env.OWNER); }
+  await c.waitForDeployment(); await record("AmphoraMigrator", c, [MORPHO, KYBER_ROUTER]);
   console.log("AmphoraMigrator", await c.getAddress());
 }
 main().catch((e) => { console.error(e); process.exit(1); });

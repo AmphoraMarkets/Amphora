@@ -34,3 +34,20 @@ npx hardhat test
 # longer fuzz campaign
 FUZZ_SEEDS=1,2,3,4,5,6,7,8,9,10 FUZZ_STEPS=500 npx hardhat test test/Invariants.test.js
 ```
+
+## Deploy everything in one command
+
+`scripts/deployAll.js` deploys every HyperEVM contract (or the risk oracle on Elysium), records addresses and constructor
+arguments in `deployments/<network>.json`, verifies the source through the Etherscan v2 API and writes the addresses to
+the Vercel project's environment. It is resumable: anything already recorded is skipped.
+
+```bash
+# Rehearsal on a fork, no real funds
+npx hardhat node --fork https://rpc.hyperliquid.xyz/evm
+node scripts/deployAll.js --network localhost
+
+# Real deploy
+DEPLOYER_KEY=0x… KEEPER=0x… BENEFICIARY=0x… CONFIRM=yes ETHERSCAN_API_KEY=… VERCEL_TOKEN=… \
+  node scripts/deployAll.js --network hyperevm
+DEPLOYER_KEY=0x… UPDATER=0x… node scripts/deployAll.js --network elysium
+```

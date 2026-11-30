@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// One command to put every Amphora contract on chain, verify the source and hand the addresses to the app.
+//
+//   Rehearsal on a local fork (no real funds):
+//     npx hardhat node --fork https://rpc.hyperliquid.xyz/evm   (another terminal)
+//     node scripts/deployAll.js --network localhost
+//   For real:
+//     DEPLOYER_KEY=0x… KEEPER=0x… BENEFICIARY=0x… CONFIRM=yes \
+//     ETHERSCAN_API_KEY=… VERCEL_TOKEN=… node scripts/deployAll.js --network hyperevm
+//     DEPLOYER_KEY=0x… UPDATER=0x… node scripts/deployAll.js --network elysium
+//
+// It is resumable: contracts already in deployments/<network>.json are skipped, so a failed run can simply be run again.
+// Options: --only Protector,Stops   --skip-verify   --skip-env
+const { execFileSync } = require("child_process");
+const fs = require("fs");
+const path = require("path");
+const { AbiCoder } = require("ethers");
+
+const STEPS = {
+  hyperevm: [
+    { script: "deployProtector.js", out: { AmphoraProtector: "NEXT_PUBLIC_PROTECTOR" } },
+    { script: "deployStops.js", out: { AmphoraStops: "NEXT_PUBLIC_STOPS" } },
+    { script: "deployRefinancer.js", out: { AmphoraRefinancer: "NEXT_PUBLIC_REFINANCER" } },
+    { script: "deployMorphoSwap.js", out: { AmphoraMorphoSwap: "NEXT_PUBLIC_MORPHO_SWAP" }, needs: "CONFIRM" },
+    { script: "deployMigrator.js", out: { AmphoraMigrator: "NEXT_PUBLIC_MIGRATOR" } },
+    { script: "deployAaveGuard.js", out: { AmphoraAaveGuard: "NEXT_PUBLIC_AAVE_GUARD" } },
+    { script: "deployFelixGuard.js", out: { AmphoraFelixGuard: "NEXT_PUBLIC_FELIX_GUARD" } },
+    { script: "deployAutoRefi.js", out: { AmphoraAutoRefi: "NEXT_PUBLIC_AUTO_REFI", AmphoraAutoYield: "NEXT_PUBLIC_AUTO_YIELD", AmphoraRateOrder: "NEXT_PUBLIC_RATE_ORDER" } },
+    { script: "deployPreLiquidator.js", out: { AmphoraPreLiquidator: "PRE_LIQUIDATOR" } },
+    { script: "deployLiquidator.js", out: { AmphoraLiquidator: "LIQUIDATOR" } }
+  ],
+  elysium: [{ script: "deployRiskOracle.js", out: { AmphoraRiskOracle: "NEXT_PUBLIC_RISK_ORACLE" } }]
+};
+const CHAIN = { hyperevm: 999, elysium: 99901 };
+
+const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : undefined; };
+const net = arg("--network") || "hyperevm";
+const rehearsal = net === "localhost";
+const only = (arg("--only") || "").split(",").filter(Boolean).map((x) => (x.startsWith("Amphora") ? x : `Amphora${x}`));
+const steps = STEPS[rehearsal ? "hyperevm" : net];
+if (!steps) throw new Error(`Unknown network ${net} (hyperevm, elysium or localhost)`);
+const tag = rehearsal ? "rehearsal" : net;
+const file = path.join(__dirname, "..", "deployments", `${tag}.json`);
+const read = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {});
+if (!rehearsal && !process.env.DEPLOYER_KEY) throw new Error("Set DEPLOYER_KEY");
+
+// 1. Deploy what is missing.
+for (const s of steps) {
+  const names = Object.keys(s.out);
+  if (only.length && !names.some((n) => only.includes(n))) continue;
+  const have = read();
+  if (names.every((n) => have[n])) { console.log(`✓ ${names.join(", ")} already deployed`); continue; }
+  if (s.needs && process.env[s.needs] !== "yes" && !rehearsal) { console.log(`… ${names.join(", ")} skipped: set ${s.needs}=yes to include it`); continue; }
+  console.log(`→ ${s.script}`);
+  execFileSync("npx", ["hardhat", "run", `scripts/${s.script}`, "--network", net], {
+    stdio: "inherit", cwd: path.join(__dirname, ".."),
+    env: { ...process.env, DEPLOY_TAG: tag, ...(rehearsal ? { REHEARSAL: "1", CONFIRM: "yes" } : {}) }
+  });
+}
+const done = read();
+console.log("\nDeployed:");
+for (const s of steps) for (const [n, env] of Object.entries(s.out)) if (done[n]) console.log(`  ${env}=${done[n].address}`);
+if (rehearsal) { console.log("\nRehearsal only: nothing verified or sent to Vercel."); process.exit(0); }
+
+(async () => {
+  // 2. Verify the source on the explorer (Etherscan API v2 covers HyperEVM).
+  if (!process.argv.includes("--skip-verify")) {
+    const key = process.env.ETHERSCAN_API_KEY;
+    if (!key) console.log("\n… source verification skipped: set ETHERSCAN_API_KEY");
+    else for (const [name, d] of Object.entries(done)) {
+      if (d.verified) continue;
+      const bi = findBuildInfo(name);
+      if (!bi) { console.log(`  ${name}: build info not found, run npx hardhat compile`); continue; }
+      const art = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "out", "src", `${name}.sol`, `${name}.json`), "utf8"));
+      const ctor = art.abi.find((x) => x.type === "constructor");
+      const encoded = ctor ? AbiCoder.defaultAbiCoder().encode(ctor.inputs.map((i) => i.type), d.args).slice(2) : "";
+      const body = new URLSearchParams({ module: "contract", action: "verifysourcecode", apikey: key, chainid: String(CHAIN[net]), codeformat: "solidity-standard-json-input", sourceCode: JSON.stringify(bi.input), contractaddress: d.address, contractname: `${bi.source}:${name}`, compilerversion: `v${bi.solcLongVersion}`, constructorArguements: encoded });
+      const r = await (await fetch(`https://api.etherscan.io/v2/api?chainid=${CHAIN[net]}`, { method: "POST", body })).json();
+      if (r.status !== "1") { console.log(`  ${name}: ${r.result}`); continue; }
+      let st = "Pending";
+      for (let i = 0; i < 20 && /Pending/i.test(st); i++) {
+        await new Promise((ok) => setTimeout(ok, 5000));
+        st = (await (await fetch(`https://api.etherscan.io/v2/api?chainid=${CHAIN[net]}&module=contract&action=checkverifystatus&guid=${r.result}&apikey=${key}`)).json()).result;
+      }
+      console.log(`  ${name}: ${st}`);
+      if (/Pass|Already Verified/i.test(st)) { const all = read(); all[name].verified = true; fs.writeFileSync(file, JSON.stringify(all, null, 2)); }
+    }
+  }
+  // 3. Hand the addresses to the app (Vercel env), then redeploy.
+  if (!process.argv.includes("--skip-env")) {
+    const token = process.env.VERCEL_TOKEN, project = process.env.VERCEL_PROJECT_ID || "prj_DcbJIvgJmc9RgsZaGRkVJTSij8Y5", team = process.env.VERCEL_TEAM_ID;
+    if (!token) { console.log("\n… Vercel env skipped: set VERCEL_TOKEN (or paste the lines above into Vercel → Settings → Environment Variables)"); return; }
+    for (const s of steps) for (const [n, env] of Object.entries(s.out)) {
+      if (!done[n]) continue;
+      const r = await fetch(`https://api.vercel.com/v10/projects/${project}/env?upsert=true${team ? `&teamId=${team}` : ""}`, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ key: env, value: done[n].address, type: "plain", target: ["production", "preview"] }) });
+      console.log(`  ${env}: ${r.ok ? "set" : `failed (${r.status})`}`);
+    }
+    if (process.env.VERCEL_DEPLOY_HOOK) { await fetch(process.env.VERCEL_DEPLOY_HOOK, { method: "POST" }); console.log("  redeploy started"); }
+    else console.log("  Redeploy the app (push to main or Redeploy in Vercel) so it picks the addresses up.");
+  }
+})().catch((e) => { console.error(e); process.exit(1); });
+
+function findBuildInfo(name) {
+  const dir = path.join(__dirname, "..", "out", "build-info");
+  for (const f of fs.readdirSync(dir)) {
+    const bi = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+    const source = Object.keys(bi.output.contracts || {}).find((src) => bi.output.contracts[src][name] && src.startsWith("src/"));
+    if (source) return { input: bi.input, solcLongVersion: bi.solcLongVersion, source };
+  }
+  return null;
+}

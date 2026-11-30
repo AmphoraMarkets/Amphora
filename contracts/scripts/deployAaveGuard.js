@@ -2,6 +2,7 @@
 // DEPLOYER_KEY=0x… KEEPER=0x… npx hardhat run scripts/deployAaveGuard.js --network hyperevm
 // Then set NEXT_PUBLIC_AAVE_GUARD=<address> in Vercel.
 const { ethers, network } = require("hardhat");
+const { record } = require("./lib/record");
 
 const KYBER_ROUTER = "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5";
 const POOLS = [
@@ -10,13 +11,14 @@ const POOLS = [
 ];
 
 async function main() {
-  if (network.config.chainId !== 999) throw new Error("Use --network hyperevm");
+  if (network.config.chainId !== 999 && process.env.REHEARSAL !== "1") throw new Error("Use --network hyperevm");
   const [d] = await ethers.getSigners();
   const keeper = process.env.KEEPER ?? d.address;
   console.log("deployer", d.address, ethers.formatEther(await ethers.provider.getBalance(d.address)), "HYPE · keeper", keeper);
   const c = await (await ethers.getContractFactory("AmphoraAaveGuard")).deploy(KYBER_ROUTER, keeper);
   await c.waitForDeployment();
   for (const [name, pool, dp] of POOLS) { await (await c.allowPool(pool, dp)).wait(); console.log("allowed", name); }
+  await c.waitForDeployment(); await record("AmphoraAaveGuard", c, [KYBER_ROUTER, keeper]);
   console.log("AmphoraAaveGuard", await c.getAddress());
 }
 main().catch((e) => { console.error(e); process.exit(1); });
