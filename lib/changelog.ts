@@ -3,6 +3,15 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 23, date: "2026-11-30", title: "Stops, treasury mode and open books", tag: "New",
+    items: [
+      "Stop-loss and take-profit for Morpho positions: the whole position closes when the oracle hits your price (switches on once deployed).",
+      "Treasury mode for DAOs and funds: several wallets, one written risk policy, alerts on breaches and a printable report.",
+      "Liquidator analytics: who liquidates on HyperEVM, how much and what they keep.",
+      "Revenue: every dollar Amphora earns, with the gas it cost and a link to the chain."
+    ]
+  },
+  {
     id: 22, date: "2026-11-30", title: "Pending changes, incidents, data hub and API keys", tag: "New",
     items: [
       "Pending vault changes: what Morpho curators have queued behind their timelock, with countdowns and alerts to holders.",
