@@ -51,3 +51,16 @@ DEPLOYER_KEY=0x… KEEPER=0x… BENEFICIARY=0x… CONFIRM=yes ETHERSCAN_API_KEY=
   node scripts/deployAll.js --network hyperevm
 DEPLOYER_KEY=0x… UPDATER=0x… node scripts/deployAll.js --network elysium
 ```
+
+## Hand ownership to the Safe
+
+```bash
+# 1. Propose the Safe on every contract (checks it is a Safe with threshold ≥ 2)
+DEPLOYER_KEY=0x… SAFE=0xYourSafe node scripts/handover.js --network hyperevm
+# 2. In the Safe: Apps → Transaction Builder → load deployments/hyperevm-accept-ownership.json → sign the batch
+# 3. Confirm
+SAFE=0xYourSafe node scripts/handover.js --network hyperevm --check
+```
+
+Then set `EXPECTED_OWNER` to the Safe in Vercel so the role watcher on /status checks it. While a transfer is
+pending, /status shows "ownership transfer pending" for each contract until the Safe accepts.
