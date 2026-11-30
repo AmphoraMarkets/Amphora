@@ -6,6 +6,9 @@ import { oracleIncidents, readOracles, type OracleRow } from "@/lib/oracles";
 import { EXPLORER } from "@/lib/chains";
 
 export const revalidate = 120;
+// Data loaders fetch with cache: "no-store" (keepers need fresh reads); here the page-level revalidate decides instead,
+// so the page is served from the CDN rather than rendered on every visit.
+export const fetchCache = "force-cache";
 export const maxDuration = 60;
 export const metadata: Metadata = {
   title: "Oracle monitor",
