@@ -54,7 +54,7 @@ console.log("after protect, health", h1.toFixed(3));
 if (!(h1 > 1.5 && h1 < 1.7)) { console.error("FAIL protect"); process.exit(1); }
 
 const px = await pub.readContract({ address: guard, abi: aaveGuardAbi, functionName: "price", args: [HL.pool, WHYPE] });
-await send(wu, guard, encodeFunctionData({ abi: aaveGuardAbi, functionName: "setGuard", args: [HL.pool, WHYPE, USDC, 0n, 0n, (px * 101n) / 100n, 0n, 100] }));
+await send(wu, guard, encodeFunctionData({ abi: aaveGuardAbi, functionName: "setGuard", args: [HL.pool, WHYPE, USDC, 0n, 0n, (px * 101n) / 100n, 0n, 300] })); // fork pools already moved by the protect swap, so allow more room
 const usdcBefore = await pub.readContract({ address: USDC, abi, functionName: "balanceOf", args: [user] });
 const r2 = await runAaveGuard({ client: pub, send: true, items, guard, key: KEY });
 console.log(JSON.stringify(r2));

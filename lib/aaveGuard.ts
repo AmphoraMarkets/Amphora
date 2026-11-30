@@ -67,7 +67,8 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
       if ((stop > 0n && pc <= stop) || (take > 0n && pc >= take)) {
         const all = await client.readContract({ address: aColl, abi: decAbi, functionName: "balanceOf", args: [it.user] });
         let st = "no route within slippage";
-        for (const s of [50, 100, 200]) {
+        for (const s of [50, 100, 200, 300, 500]) {
+          if (s > slip && s !== 50) break;
           try { const { routeSummary } = await swapQuote(it.coll, it.debt, all); const tx = await swapBuild(routeSummary, guard, Math.min(s, slip)); st = await send("close", [it.user, m.pool, it.coll, it.debt, tx.data]); break; } catch { /* re-quote */ }
         }
         results.push({ user: it.user, lender: it.lender, action: take > 0n && pc >= take ? "take-profit" : "stop-loss", status: st });
