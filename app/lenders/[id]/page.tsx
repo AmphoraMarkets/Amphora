@@ -125,7 +125,7 @@ export default async function Lender({ params }: { params: Promise<{ id: string 
           </div>
         </div>
       )}
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}><Link href="/lenders">All lenders</Link> · <Link href="/vaults">Vault X-ray</Link> · <Link href="/app/borrow">Compare borrow rates</Link> · Not advice.</p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}><Link href="/lenders">All lenders</Link> · <Link href="/vaults">Vault X-ray</Link> · <Link prefetch={false} href="/app/borrow">Compare borrow rates</Link> · Not advice.</p>
     </main>
   );
 }

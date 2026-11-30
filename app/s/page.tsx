@@ -36,7 +36,7 @@ export default async function SharePage({ searchParams }: { searchParams: SP }) 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={img} alt={blurb(sp)} width={1200} height={630} style={{ width: "100%", maxWidth: 760, height: "auto", borderRadius: 22, boxShadow: "0 20px 50px rgba(14,27,46,0.25)" }} />
       <ShareActions text={blurb(sp)} url={`${SITE}/s?${qs}`} image={img} />
-      <Link href="/app/start" className="btn btn-dark" style={{ minHeight: 50 }}>Try Amphora <Icon name="arrow" size={16} /></Link>
+      <Link prefetch={false} href="/app/start" className="btn btn-dark" style={{ minHeight: 50 }}>Try Amphora <Icon name="arrow" size={16} /></Link>
     </div>
   );
 }

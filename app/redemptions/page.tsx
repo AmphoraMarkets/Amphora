@@ -41,7 +41,7 @@ export default async function Redemptions() {
           </div>
         );
       })}
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Red: the first 10% of debt (redeemed first); amber up to 30%. Your own troves show their place on the <Link href="/app">dashboard</Link>, with auto-rate. Data read on-chain every 5 minutes.</p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Red: the first 10% of debt (redeemed first); amber up to 30%. Your own troves show their place on the <Link prefetch={false} href="/app">dashboard</Link>, with auto-rate. Data read on-chain every 5 minutes.</p>
     </main>
   );
 }

@@ -74,7 +74,7 @@ export default async function Vault({ params }: { params: Promise<{ address: str
         </div>
       )}
       <VaultStressCard address={v.address} />
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}><Link href={`/app/earn?tab=pools&asset=${v.asset.symbol === "WHYPE" ? "HYPE" : v.asset.symbol === "USD₮0" ? "USDT0" : v.asset.symbol}`}>Deposit or compare in Earn</Link> · <Link href="/vaults">All vaults</Link> · Not advice; check the curator&apos;s own docs too.</p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}><Link prefetch={false} href={`/app/earn?tab=pools&asset=${v.asset.symbol === "WHYPE" ? "HYPE" : v.asset.symbol === "USD₮0" ? "USDT0" : v.asset.symbol}`}>Deposit or compare in Earn</Link> · <Link href="/vaults">All vaults</Link> · Not advice; check the curator&apos;s own docs too.</p>
     </main>
   );
 }

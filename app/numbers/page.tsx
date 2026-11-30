@@ -78,7 +78,7 @@ export default async function Numbers() {
           <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}><span>{best[0][0]} · low {lo.toFixed(2)}%</span><span>high {hi.toFixed(2)}%</span></div>
         </div>
       )}
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Amphora is non-custodial: these are actions users signed from their own wallets. <Link href="/app">Open the app</Link> · <Link href="/security">Security</Link></p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Amphora is non-custodial: these are actions users signed from their own wallets. <Link prefetch={false} href="/app">Open the app</Link> · <Link href="/security">Security</Link></p>
     </main>
   );
 }

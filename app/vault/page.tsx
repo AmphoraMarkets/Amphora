@@ -34,7 +34,7 @@ export default async function VaultPage() {
       {AMPHORA_VAULT ? (
         <div className="card" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <Logo name="Morpho" size={28} /><span style={{ flex: 1, fontSize: 14 }}>Vault <a href={`${EXPLORER}/address/${AMPHORA_VAULT}`} target="_blank" rel="noopener" className="num">{AMPHORA_VAULT.slice(0, 10)}…</a></span>
-          <Link href="/app/earn?tab=pools&asset=USDC" className="btn btn-dark">Deposit USDC</Link><Link href={`/vaults/${AMPHORA_VAULT}`} className="btn btn-ghost">X-ray</Link>
+          <Link prefetch={false} href="/app/earn?tab=pools&asset=USDC" className="btn btn-dark">Deposit USDC</Link><Link href={`/vaults/${AMPHORA_VAULT}`} className="btn btn-ghost">X-ray</Link>
         </div>
       ) : <div className="card" style={{ fontSize: 14, background: "var(--warn-bg)", color: "var(--warn-fg)" }}>Not deployed yet. Below is the book it would hold today at $1M, computed live from the rules.</div>}
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>

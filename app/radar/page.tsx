@@ -59,7 +59,7 @@ export default async function Radar() {
           </a>
         ))}
       </div>
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>Data: Amphora&apos;s own on-chain borrower index (HyperLend, HypurrFi, Morpho) and Felix contracts, health read live from each protocol. Watch your own loans with <Link href="/app/watch">Watch</Link> and set liquidation alerts on the <Link href="/app">Dashboard</Link>. Also as JSON: <span className="num">/api/v1/radar</span>.</p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.6 }}>Data: Amphora&apos;s own on-chain borrower index (HyperLend, HypurrFi, Morpho) and Felix contracts, health read live from each protocol. Watch your own loans with <Link prefetch={false} href="/app/watch">Watch</Link> and set liquidation alerts on the <Link prefetch={false} href="/app">Dashboard</Link>. Also as JSON: <span className="num">/api/v1/radar</span>.</p>
     </div>
   );
 }

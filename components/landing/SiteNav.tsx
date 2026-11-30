@@ -41,7 +41,7 @@ export default function SiteNav() {
             style={{ width: 42, height: 42, borderRadius: 10, border: "1px solid var(--line-2)", background: "var(--surface)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "var(--ink)" }}>
             <span aria-hidden style={{ fontSize: 18, lineHeight: 1 }}>{open ? "✕" : "☰"}</span>
           </button>
-          <Link href="/app" className="btn btn-dark" style={{ minHeight: 42, padding: "0 16px", fontSize: 14.5 }}>Open app <Icon name="arrow" size={15} /></Link>
+          <Link prefetch={false} href="/app" className="btn btn-dark" style={{ minHeight: 42, padding: "0 16px", fontSize: 14.5 }}>Open app <Icon name="arrow" size={15} /></Link>
         </nav>
       </div>
     </header>
@@ -53,7 +53,7 @@ export default function SiteNav() {
               {l}<Icon name="arrow" size={18} />
             </a>
           ))}
-          <Link href="/app" onClick={() => setOpen(false)} className="btn btn-dark" style={{ minHeight: 52, marginTop: 24, fontSize: 16 }}>Open app <Icon name="arrow" size={16} /></Link>
+          <Link prefetch={false} href="/app" onClick={() => setOpen(false)} className="btn btn-dark" style={{ minHeight: 52, marginTop: 24, fontSize: 16 }}>Open app <Icon name="arrow" size={16} /></Link>
         </div>
     )}
     </>

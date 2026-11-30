@@ -92,8 +92,8 @@ export default async function Landing() {
             The best rate across every lender in the Hyperliquid stack, limits set by real order-book depth, and loans that protect themselves.
           </p>
           <div className="rise" style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", animationDelay: ".24s" }}>
-            <Link href="/app" className="btn btn-dark" style={{ minHeight: 54, padding: "0 28px", fontSize: 16.5 }}>Open app <Icon name="arrow" size={17} /></Link>
-            <Link href="/app?demo=1" className="btn btn-ghost glass" style={{ minHeight: 54, padding: "0 24px", fontSize: 16.5 }}>Try the demo</Link>
+            <Link prefetch={false} href="/app" className="btn btn-dark" style={{ minHeight: 54, padding: "0 28px", fontSize: 16.5 }}>Open app <Icon name="arrow" size={17} /></Link>
+            <Link prefetch={false} href="/app?demo=1" className="btn btn-ghost glass" style={{ minHeight: 54, padding: "0 24px", fontSize: 16.5 }}>Try the demo</Link>
           </div>
 
           <div style={{ position: "relative", width: "100%", maxWidth: 860, height: "clamp(300px, 40vw, 480px)", marginTop: 4 }}>
@@ -149,7 +149,7 @@ export default async function Landing() {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 14 }}>
           {/* Borrow */}
-          <Link href="/app/borrow" className="lift" style={{ position: "relative", overflow: "hidden", background: "var(--navy)", color: "#fff", borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none" }}>
+          <Link prefetch={false} href="/app/borrow" className="lift" style={{ position: "relative", overflow: "hidden", background: "var(--navy)", color: "#fff", borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none" }}>
             <div className="blob" style={{ width: 240, height: 240, right: -80, top: -100, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.4 }} />
             <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label" style={{ color: "var(--foam)" }}>Borrow</span><Icon name="arrow" size={18} /></div>
             <div className="serif" style={{ position: "relative", fontSize: "clamp(28px, 2.8vw, 36px)", lineHeight: 1.02 }}>Every lender raced. The cheapest wins.</div>
@@ -163,7 +163,7 @@ export default async function Landing() {
             </div>
           </Link>
           {/* Protect & automate */}
-          <Link href="/app/automations" className="card lift" style={{ borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
+          <Link prefetch={false} href="/app/automations" className="card lift" style={{ borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label">Protect &amp; automate</span><Icon name="arrow" size={18} /></div>
             <div className="serif" style={{ fontSize: "clamp(28px, 2.8vw, 36px)", lineHeight: 1.02 }}>Loans that look after themselves.</div>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14.5, lineHeight: 1.6, color: "var(--ink-2)", display: "flex", flexDirection: "column", gap: 3 }}>
@@ -175,7 +175,7 @@ export default async function Landing() {
             <div style={{ marginTop: "auto", display: "flex", alignItems: "center", gap: 6 }}>{["HyperLend", "HypurrFi", "Felix", "Morpho"].map((n) => <Logo key={n} name={n} size={26} />)}<span style={{ fontSize: 12, color: "var(--muted)", marginLeft: 6 }}>your limits, enforced on-chain</span></div>
           </Link>
           {/* Earn */}
-          <Link href="/app/earn" className="card lift" style={{ borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
+          <Link prefetch={false} href="/app/earn" className="card lift" style={{ borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label">Earn</span><Icon name="arrow" size={18} /></div>
             <div className="serif" style={{ fontSize: "clamp(28px, 2.8vw, 36px)", lineHeight: 1.02 }}>Real yield, from your own wallet.</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: "auto" }}>
@@ -208,7 +208,7 @@ export default async function Landing() {
               ))}
             </ol>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Link href="/app/markets" className="btn btn-light">Explore markets <Icon name="arrow" size={16} /></Link>
+              <Link prefetch={false} href="/app/markets" className="btn btn-light">Explore markets <Icon name="arrow" size={16} /></Link>
               <Link href="/docs/risk-engine" className="btn" style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.4)" }}>How it works</Link>
             </div>
           </div>
@@ -217,7 +217,7 @@ export default async function Landing() {
             {f.rows.map((r, i) => {
               const d2 = r.depth.find((d) => d.band === 0.02)?.bidUsd ?? 0;
               return (
-                <Link key={r.coin} href={`/app/markets/${r.coin}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", borderTop: i ? "1px solid rgba(255,255,255,0.08)" : 0, textDecoration: "none", color: "#fff" }}>
+                <Link prefetch={false} key={r.coin} href={`/app/markets/${r.coin}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", borderTop: i ? "1px solid rgba(255,255,255,0.08)" : 0, textDecoration: "none", color: "#fff" }}>
                   <div style={{ flex: "1 1 100px" }}><div style={{ fontSize: 15.5, fontWeight: 600 }}>{r.coin}</div><div className="num" style={{ fontSize: 12, color: "#A9B4CC" }}>{usd(d2, true)} at −2%</div></div>
                   <div style={{ flex: "2 1 120px", height: 8, borderRadius: 4, background: "rgba(255,255,255,0.1)" }}><div className="bar-fill" style={{ width: `${(r.safeLtv / 0.7) * 100}%`, background: r.tier === "Thin" ? "var(--warn)" : r.tier === "Too thin" ? "var(--risk)" : "var(--aqua)" }} /></div>
                   <div className="num" style={{ width: 48, textAlign: "right", fontWeight: 600 }}>{r.safeLtv ? pct(r.safeLtv, 0) : "—"}</div>
@@ -277,7 +277,7 @@ export default async function Landing() {
       {/* Closing call to action */}
       <section className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(40px, 6vw, 80px)", paddingBottom: "clamp(50px, 7vw, 90px)", display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 20 }}>
         <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 6vw, 76px)", lineHeight: 0.95 }}>Fill your <em className="grad">vessel.</em></h2>
-        <Link href="/app" className="btn btn-dark" style={{ minHeight: 54, padding: "0 26px", fontSize: 16 }}>Open app <Icon name="arrow" size={17} /></Link>
+        <Link prefetch={false} href="/app" className="btn btn-dark" style={{ minHeight: 54, padding: "0 26px", fontSize: 16 }}>Open app <Icon name="arrow" size={17} /></Link>
       </section>
 
 

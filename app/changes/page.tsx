@@ -43,7 +43,7 @@ export default async function Changes() {
           ))}
         </div>
       ))}
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Machine-readable: <a href="/api/v1/changes">/api/v1/changes</a> · <Link href="/vaults">Vault X-ray</Link> · <Link href="/app">Open the app</Link></p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Machine-readable: <a href="/api/v1/changes">/api/v1/changes</a> · <Link href="/vaults">Vault X-ray</Link> · <Link prefetch={false} href="/app">Open the app</Link></p>
     </main>
   );
 }

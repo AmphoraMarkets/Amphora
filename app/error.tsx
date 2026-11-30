@@ -15,7 +15,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
       <p style={{ margin: 0, maxWidth: 460, fontSize: 15, lineHeight: 1.6, color: "var(--ink-2)" }}>This page hit an error and we have been told about it. Your loans and deposits are on-chain and not affected. Try again, or check <Link href="/status">status</Link>.</p>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
         <button onClick={reset} className="btn btn-dark">Try again</button>
-        <Link href="/app" className="btn btn-ghost">Back to the app</Link>
+        <Link prefetch={false} href="/app" className="btn btn-ghost">Back to the app</Link>
       </div>
     </div>
   );

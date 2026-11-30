@@ -70,7 +70,7 @@ export default function DocsShell({ index, groups, children }: { index: Entry[];
           <button onClick={() => setOpen(true)} style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10, minWidth: 40, flex: "0 1 320px", padding: "8px 12px", borderRadius: 10, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--muted)", fontSize: 14, cursor: "pointer" }}>
             <Icon name="search" size={15} /><span className="hide-sm" style={{ flex: 1, textAlign: "left" }}>Search docs</span><kbd className="num hide-sm" style={{ fontSize: 11, border: "1px solid var(--line)", borderRadius: 5, padding: "1px 5px" }}>⌘K</kbd>
           </button>
-          <Link href="/app" className="btn btn-dark hide-sm" style={{ minHeight: 40, padding: "0 16px", fontSize: 14 }}>Open app</Link>
+          <Link prefetch={false} href="/app" className="btn btn-dark hide-sm" style={{ minHeight: 40, padding: "0 16px", fontSize: 14 }}>Open app</Link>
         </div>
       </header>
       {menu && <div className="show-sm" style={{ padding: "16px 20px", borderBottom: "1px solid var(--line)", background: "var(--surface)" }}>{side}</div>}

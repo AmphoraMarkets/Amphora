@@ -48,7 +48,7 @@ export default async function RealYield() {
       {vaults.length > 0 && <><div className="label" style={{ marginTop: 6 }}>Morpho vaults · net of fees</div><Table list={vaults} /></>}
       {pools.length > 0 && <><div className="label" style={{ marginTop: 6 }}>HyperLend and HypurrFi pools</div>{since ? null : <div style={{ fontSize: 13, color: "var(--muted)" }}>The public RPC keeps no history, so Amphora records each pool&apos;s index daily; paid figures appear after a week.</div>}<Table list={pools} /></>}
       {since && <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Pool indexes recorded since {since}.</p>}
-      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Reward tokens are not included on either side. Past results do not promise future ones. <Link href="/app/earn">Earn</Link> · <Link href="/vaults">Vault X-ray</Link></p>
+      <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Reward tokens are not included on either side. Past results do not promise future ones. <Link prefetch={false} href="/app/earn">Earn</Link> · <Link href="/vaults">Vault X-ray</Link></p>
     </main>
   );
 }
