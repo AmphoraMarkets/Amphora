@@ -46,6 +46,16 @@
     "typescript": "5.9"
   },
   "overrides": {
-    "postcss": "^8.5.34"
+    "postcss": "^8.5.34",
+    "@vercel/cli-config": "^0.4.0",
+    "abitype": {
+      "zod": "^4.6.7"
+    },
+    "@reown/appkit-wallet": {
+      "zod": "^4.6.7"
+    },
+    "@coinbase/cdp-sdk": {
+      "zod": "^4.6.7"
+    }
   }
 }
