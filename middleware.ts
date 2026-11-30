@@ -13,7 +13,8 @@ const LIMITS: [RegExp, number][] = [
   [/^\/api\/(net|lenders|v1\/wallets)/, 60],
   [/^\/api\/card/, 30],              // image rendering
   [/^\/api\/report/, 12],            // pages a wallet's whole year from Hyperliquid
-  [/^\/api\/webhooks/, 10],          // creates and tests outbound deliveries
+  [/^\/api\/webhooks/, 10],
+  [/^\/api\/sandbox/, 20],           // replays every position of a lender          // creates and tests outbound deliveries
   [/^\/api\//, 240]
 ];
 const hits = new Map<string, { n: number; reset: number }>();
