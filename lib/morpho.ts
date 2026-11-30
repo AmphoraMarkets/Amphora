@@ -113,3 +113,31 @@ export const delegationAbi = parseAbi([
   "function approveDelegation(address delegatee, uint256 amount)",
   "function borrowAllowance(address fromUser, address toUser) view returns (uint256)"
 ]);
+
+/** AmphoraAutoRefi (cross-lender auto-refinance, no swap). Unset until deployed. */
+export const AUTO_REFI = (process.env.NEXT_PUBLIC_AUTO_REFI || "") as Address | "";
+export const autoRefiAbi = parseAbi([
+  "function configure(uint16 minSavingBps, uint64 cooldown, bool active)",
+  "function cfg(address) view returns (uint16 minSavingBps, uint64 cooldown, uint64 last, bool active)",
+  "function aaveRate(address pool, address asset) view returns (uint256)",
+  `function morphoRate(${MP} m) view returns (uint256)`,
+  `function aaveToMorpho(address user, address pool, ${MP} dst)`,
+  `function morphoToAave(address user, ${MP} src, address pool)`,
+  "function aaveToAave(address user, address fromPool, address toPool, address coll, address debtToken)",
+  "function allowPool(address pool, address dp)"
+]);
+/** AmphoraAutoYield (auto-yield between a lender's own vaults; auto-repay a loan from vault yield). Unset until deployed. */
+export const AUTO_YIELD = (process.env.NEXT_PUBLIC_AUTO_YIELD || "") as Address | "";
+export const autoYieldAbi = parseAbi([
+  "function setVaults(address[] vaults, bool allowed, uint64 cooldown)",
+  "function allowedVault(address user, address vault) view returns (bool)",
+  "function yieldCfg(address) view returns (uint64 cooldown, uint64 lastMove)",
+  "function rebalance(address user, address from, address to, uint256 shares)",
+  `function setRepayMorpho(address vault, ${MP} m, uint256 baseline, uint256 minHarvest, uint64 every)`,
+  "function setRepayAave(address vault, address pool, uint256 baseline, uint256 minHarvest, uint64 every)",
+  "function cancelRepay()",
+  "function repayCfg(address) view returns (address vault, uint256 baseline, uint256 minHarvest, uint64 every, uint64 last, uint8 kind, address pool)",
+  "function harvestable(address user) view returns (uint256)",
+  "function harvestToRepay(address user)",
+  "function allowPool(address pool, bool ok)"
+]);

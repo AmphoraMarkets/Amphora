@@ -6,6 +6,8 @@ const RepayWithCollateral = dynamic(() => import("./RepayWithCollateral"), { ssr
 const AaveGuard = dynamic(() => import("./AaveGuard"), { ssr: false });
 const AaveMove = dynamic(() => import("./AaveMove"), { ssr: false });
 const MoveToFelix = dynamic(() => import("./MoveToFelix"), { ssr: false });
+const CrossRefi = dynamic(() => import("./CrossRefi"), { ssr: false });
+import { AUTO_REFI } from "@/lib/morpho";
 import { felixBranchFor } from "./MoveToFelix";
 import { AAVE_GUARD } from "@/lib/aave";
 import { MIGRATOR } from "@/lib/morpho";
@@ -37,6 +39,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
   const [guardId, setGuardId] = useState<string | null>(null);
   const [moveId, setMoveId] = useState<string | null>(null);
   const [felixId, setFelixId] = useState<string | null>(null);
+  const [refiId, setRefiId] = useState<string | null>(null);
   const alerted = useRef<Set<string>>(new Set());
   const rescued = useRef(false);
   useEffect(() => {
@@ -111,6 +114,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
                 {AAVE_GUARD && (p.id === "hyperlend" || p.id === "hypurrfi") && <button onClick={() => setGuardId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="lock" size={14} />Auto-protect and stops</button>}
                 {MIGRATOR && (p.id === "hyperlend" || p.id === "hypurrfi") && <button onClick={() => setMoveId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Move to Morpho or swap debt</button>}
                 {MIGRATOR && (p.id === "hyperlend" || p.id === "hypurrfi") && p.supplied.some((s) => s.collateral && felixBranchFor(s.address)) && <button onClick={() => setFelixId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Move into Felix</button>}
+                {AUTO_REFI && (p.id === "hyperlend" || p.id === "hypurrfi") && p.borrowed.length === 1 && <button onClick={() => setRefiId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="refresh" size={14} />Auto-refinance across lenders</button>}
               </div>
             )}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
@@ -122,6 +126,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
           </div>
         );
       })}
+      {refiId && (() => { const pos = positions.find((x) => x.id === refiId); const c = pos && [...pos.supplied].filter((x) => x.collateral).sort((a, b) => b.amount - a.amount)[0]; const d = pos?.borrowed[0]; return pos && c && d ? <CrossRefi coll={{ address: c.address, symbol: c.symbol }} debt={{ address: d.address, symbol: d.symbol }} debtAmount={d.amount} debtDecimals={d.decimals} label={`now on ${pos.name}`} onClose={() => setRefiId(null)} /> : null; })()}
       {felixId && (() => { const pos = positions.find((x) => x.id === felixId); return pos ? <MoveToFelix src={{ kind: "aave", pos }} onClose={() => setFelixId(null)} onDone={() => onChange?.()} /> : null; })()}
       {moveId && (() => { const pos = positions.find((x) => x.id === moveId); return pos ? <AaveMove pos={pos} onClose={() => setMoveId(null)} onDone={() => onChange?.()} /> : null; })()}
       {guardId && (() => { const pos = positions.find((x) => x.id === guardId); return pos ? <AaveGuard pos={pos} onClose={() => { setGuardId(null); onChange?.(); }} /> : null; })()}

@@ -36,6 +36,11 @@ contract MockAavePool {
         x.price = price8; x.lt = ltBps; x.dec = dec;
     }
     function setPrice(address asset, uint256 price8) external { r[asset].price = price8; }
+    mapping(address => uint256) public varRateRay;
+    function setRate(address asset, uint256 ray) external { varRateRay[asset] = ray; }
+    /// @dev Aave v3 AaveProtocolDataProvider.getReserveData shape; only the variable borrow rate is meaningful here.
+    struct RD { uint256 a; uint256 b; uint256 c; uint256 d; uint256 e; uint256 liquidityRate; uint256 variableBorrowRate; uint256 h; uint256 i; uint256 j; uint256 k; uint40 l; }
+    function getReserveData(address asset) external view returns (RD memory d) { d.variableBorrowRate = varRateRay[asset]; }
     function ADDRESSES_PROVIDER() external view returns (address) { return address(this); }
     function getPriceOracle() external view returns (address) { return address(this); }
     function getAssetPrice(address asset) external view returns (uint256) { return r[asset].price; }

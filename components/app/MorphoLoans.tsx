@@ -8,10 +8,11 @@ import { Icon } from "../Icon";
 const MorphoManage = dynamic(() => import("./MorphoManage"), { ssr: false });
 const RepayWithCollateral = dynamic(() => import("./RepayWithCollateral"), { ssr: false });
 import { morphoAdapter } from "./RepayWithCollateral";
-import { MIGRATOR, MORPHO_SWAP } from "@/lib/morpho";
+import { AUTO_REFI, MIGRATOR, MORPHO_SWAP } from "@/lib/morpho";
 const MorphoCollateralSwap = dynamic(() => import("./MorphoCollateralSwap"), { ssr: false });
 const MorphoDebtSwap = dynamic(() => import("./MorphoDebtSwap"), { ssr: false });
 const MoveToFelix = dynamic(() => import("./MoveToFelix"), { ssr: false });
+const CrossRefi = dynamic(() => import("./CrossRefi"), { ssr: false });
 import { felixBranchFor } from "./MoveToFelix";
 const MorphoSoftLiq = dynamic(() => import("./MorphoSoftLiq"), { ssr: false });
 const SoftLiqButton = dynamic(() => import("./MorphoSoftLiq").then((m) => m.SoftLiqButton), { ssr: false });
@@ -33,6 +34,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
   const [mcs, setMcs] = useState<MorphoPosition | null>(null);
   const [mds, setMds] = useState<MorphoPosition | null>(null);
   const [mtf, setMtf] = useState<MorphoPosition | null>(null);
+  const [xr, setXr] = useState<MorphoPosition | null>(null);
   const [cls, setCls] = useState<MorphoPosition | null>(null);
   const [soft, setSoft] = useState<MorphoPosition | null>(null);
   const [prot, setProt] = useState<MorphoPosition | null>(null);
@@ -75,6 +77,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
                 {MORPHO_SWAP && <button onClick={() => setMcs(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap collateral in one go</button>}
                 {MIGRATOR && <button onClick={() => setMds(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap debt token</button>}
                 {MIGRATOR && felixBranchFor(l.market.collateral.address) && <button onClick={() => setMtf(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Move into Felix</button>}
+                {AUTO_REFI && <button onClick={() => setXr(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="refresh" size={14} />Auto-refinance across lenders</button>}
                 <SoftLiqButton pos={l} onOpen={() => setSoft(l)} />
                 <AutoProtectButton pos={l} onOpen={() => setProt(l)} />
                 <AutoRefinanceButton onOpen={() => setRefi(l)} />
@@ -96,6 +99,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
       {prot && <AutoProtect pos={prot} onClose={() => { setProt(null); onChange?.(); }} />}
       {soft && <MorphoSoftLiq pos={soft} onClose={() => { setSoft(null); onChange?.(); }} />}
       {cls && <MorphoClose pos={cls} onClose={() => setCls(null)} onDone={() => onChange?.()} />}
+      {xr && <CrossRefi coll={{ address: xr.market.collateral.address, symbol: xr.market.collateral.symbol }} debt={{ address: xr.market.loan.address, symbol: xr.market.loan.symbol }} debtAmount={xr.debt} debtDecimals={xr.market.loan.decimals} label="now on Morpho" onClose={() => setXr(null)} />}
       {mtf && <MoveToFelix src={{ kind: "morpho", pos: mtf }} onClose={() => setMtf(null)} onDone={() => onChange?.()} />}
       {mds && <MorphoDebtSwap pos={mds} onClose={() => setMds(null)} onDone={() => onChange?.()} />}
       {mcs && <MorphoCollateralSwap pos={mcs} onClose={() => setMcs(null)} onDone={() => onChange?.()} />}

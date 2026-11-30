@@ -33,3 +33,11 @@ contract MockRate {
     function setRate(uint256 r) external { rate = r; }
     function kHYPEToHYPE(uint256 amount) external view returns (uint256) { return amount * rate / 1e18; }
 }
+
+import {ERC4626} from "@openzeppelin/contracts/token/ERC20/extensions/ERC4626.sol";
+import {IERC20 as OZIERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+
+/// @dev Plain ERC-4626 vault whose share price tests can raise by sending it assets ("yield").
+contract MockVault is ERC4626 {
+    constructor(OZIERC20 a, string memory n) ERC20(n, n) ERC4626(a) {}
+}

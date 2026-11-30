@@ -194,3 +194,4 @@ contract MockIrm {
         return base[keccak256(abi.encode(m))] + uint256(k.totalBorrowAssets) * slope;
     }
 }
+
