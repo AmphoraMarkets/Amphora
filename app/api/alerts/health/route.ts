@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { loansOf, runHealth, runParamAlerts, runPrice, runStatus } from "@/lib/alerts";
 import { emit, emitHealth } from "@/lib/webhooks";
 import { radar } from "@/lib/radar";
+import { detectIncidents } from "@/lib/incidents";
 import { monitorOracles } from "@/lib/oracles";
 import { beat } from "@/lib/status";
 import { indexStep } from "@/lib/borrowerIndex";
@@ -33,8 +34,10 @@ export async function GET(req: Request) {
     health: await emitHealth(loansOf).catch((e) => ({ error: String(e).slice(0, 200) })),
     liquidations: await radar().then((r) => emit("liquidation", r.liquidations.filter((l) => Date.now() - l.time < 3 * 3600_000).map((l) => ({ key: l.tx, protocol: l.protocol, usd: l.repaidUsd, data: l })))).catch((e) => ({ error: String(e).slice(0, 200) }))
   };
+  // Incident pages: large liquidations, oracles far off, bad debt jumps (webhook risk.system on new or updated ones).
+  const incidents = await detectIncidents().then(async (xs) => ({ touched: xs.length, hooks: await emit("risk.system", xs.map((i) => ({ key: `incident:${i.id}:${i.events}`, data: { kind: "incident", id: i.id, title: i.title, status: i.status, url: `/incidents/${i.id}` } }))).catch(() => null) })).catch((e) => ({ error: String(e).slice(0, 200) }));
   await beat("health", !("error" in health) && !("error" in index));
   // Self-monitoring last, so this run's own heartbeat counts.
   const status = await runStatus().catch((e) => ({ error: String(e).slice(0, 200) }));
-  return NextResponse.json({ ok: true, health, price, index, keeper, protect, oracles, hooks, status });
+  return NextResponse.json({ ok: true, health, price, index, keeper, protect, oracles, hooks, incidents, status });
 }
