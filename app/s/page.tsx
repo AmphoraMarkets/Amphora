@@ -6,11 +6,15 @@ import { SITE } from "@/lib/site";
 
 type SP = Promise<Record<string, string | undefined>>;
 
+const planQs = (sp: Record<string, string | undefined>) => new URLSearchParams({ collateral: sp.collateral ?? "HYPE", borrow: sp.borrow ?? "USDC", amount: sp.amount ?? "100", ltv: sp.ltv ?? "35" }).toString();
+
 function cardUrl(sp: Record<string, string | undefined>) {
+  if (sp.t === "plan") return `/api/card?t=plan&${planQs(sp)}`;
   if (sp.t === "pnl" && sp.user) return `/api/card?t=pnl&user=${encodeURIComponent(sp.user)}&days=${encodeURIComponent(sp.days ?? "30")}`;
   return `/api/card?t=market&coin=${encodeURIComponent(sp.coin ?? "HYPE")}`;
 }
 function blurb(sp: Record<string, string | undefined>) {
+  if (sp.t === "plan") return `Borrowing against ${sp.amount ?? 100} ${sp.collateral ?? "HYPE"} at ${sp.ltv ?? 35}% LTV: every lender compared live, limits from real order-book depth. Plan it on Amphora.`;
   return sp.t === "pnl" ? `My last ${sp.days ?? 30} days on Hyperliquid, tracked on Amphora.` : `${(sp.coin ?? "HYPE").toUpperCase()} safe LTV right now, measured from live order-book depth on Amphora.`;
 }
 
@@ -18,7 +22,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   const sp = await searchParams;
   const img = `${SITE}${cardUrl(sp)}`;
   return {
-    title: sp.t === "pnl" ? "Shared result" : `${(sp.coin ?? "HYPE").toUpperCase()} safe LTV`,
+    title: sp.t === "plan" ? `Borrow plan: ${sp.amount ?? 100} ${sp.collateral ?? "HYPE"}` : sp.t === "pnl" ? "Shared result" : `${(sp.coin ?? "HYPE").toUpperCase()} safe LTV`,
     description: blurb(sp),
     robots: { index: false },
     openGraph: { images: [{ url: img, width: 1200, height: 630 }] },
@@ -36,7 +40,9 @@ export default async function SharePage({ searchParams }: { searchParams: SP }) 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={img} alt={blurb(sp)} width={1200} height={630} style={{ width: "100%", maxWidth: 760, height: "auto", borderRadius: 22, boxShadow: "0 20px 50px rgba(14,27,46,0.25)" }} />
       <ShareActions text={blurb(sp)} url={`${SITE}/s?${qs}`} image={img} />
-      <Link prefetch={false} href="/app/start" className="btn btn-dark" style={{ minHeight: 50 }}>Try Amphora <Icon name="arrow" size={16} /></Link>
+      {sp.t === "plan"
+        ? <Link prefetch={false} href={`/app/borrow?${planQs(sp)}`} className="btn btn-dark" style={{ minHeight: 50 }}>Open this plan <Icon name="arrow" size={16} /></Link>
+        : <Link prefetch={false} href="/app/start" className="btn btn-dark" style={{ minHeight: 50 }}>Try Amphora <Icon name="arrow" size={16} /></Link>}
     </div>
   );
 }

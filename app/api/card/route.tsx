@@ -37,7 +37,7 @@ const Stat = ({ label, value, color }: { label: string; value: string; color?: s
   </div>
 );
 
-/** Share images: ?t=pnl&user=0x…&days=30 or ?t=market&coin=HYPE. */
+/** Share images: ?t=pnl&user=0x…&days=30, ?t=market&coin=HYPE, or ?t=plan&collateral=HYPE&borrow=USDC&amount=100&ltv=35. */
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
   const fonts = await ogFonts();
@@ -83,6 +83,42 @@ export async function GET(req: Request) {
               <Stat label="Tier" value={r.tier} />
               <Stat label="Bids within 2%" value={compact(d2)} />
               <Stat label="Price" value={`$${r.mid >= 100 ? r.mid.toLocaleString("en-US", { maximumFractionDigits: 0 }) : r.mid.toFixed(r.mid >= 1 ? 2 : 4)}`} />
+            </div>
+          </div>
+        </Frame>
+      ),
+      { width: W, height: H, fonts, headers: { "cache-control": "public, s-maxage=120, stale-while-revalidate=600" } }
+    );
+  }
+  if (t === "plan") {
+    // A borrow plan from /app/borrow: collateral, amount, LTV and the cheapest open lender right now.
+    const COLL: Record<string, { coin: string; haircut: number }> = { HYPE: { coin: "HYPE", haircut: 1 }, kHYPE: { coin: "HYPE", haircut: 0.9 }, BTC: { coin: "BTC", haircut: 1 }, ETH: { coin: "ETH", haircut: 1 } };
+    const c = p.get("collateral") ?? "HYPE", b = p.get("borrow") ?? "USDC";
+    const amount = Number(p.get("amount")), ltv = Number(p.get("ltv"));
+    if (!COLL[c] || !["USDC", "USDT0", "feUSD"].includes(b) || !(amount > 0) || !(ltv >= 5 && ltv <= 80)) return new Response("Bad plan", { status: 400 });
+    const [r, rates] = await Promise.all([
+      loadCoin(COLL[c].coin).catch(() => null),
+      fetch(`${new URL(req.url).origin}/api/rates?collateral=${c}&borrow=${b}`).then((x) => x.json()).catch(() => null) as Promise<{ quotes?: { lender: { name: string }; borrowApy: number; maxLtv: number; open?: boolean }[] } | null>
+    ]);
+    if (!r) return new Response("No price", { status: 503 });
+    const coll = amount * r.mid, debt = (coll * ltv) / 100;
+    const safe = r.safeLtv * COLL[c].haircut, liq = r.liqThreshold * COLL[c].haircut;
+    const best = (rates?.quotes ?? []).filter((q) => q.open !== false && ltv / 100 <= q.maxLtv).sort((a, z) => a.borrowApy - z.borrowApy)[0];
+    const liqPx = liq ? debt / (amount * liq) : 0;
+    const within = ltv / 100 <= safe;
+    const amt = amount >= 1000 ? amount.toLocaleString("en-US", { maximumFractionDigits: 0 }) : String(+amount.toPrecision(4));
+    return new ImageResponse(
+      (
+        <Frame eyebrow="Borrow plan" footer={within ? "Inside Amphora's safe limit from live depth" : "Above Amphora's safe limit for this market"}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 22, fontFamily: "Serif", letterSpacing: -3, lineHeight: 1 }}>
+              <span style={{ display: "flex", fontSize: 72 }}>{amt} {c}</span><span style={{ display: "flex", fontSize: 56, color: "#9FB3C8" }}>→</span>
+            </div>
+            <div style={{ display: "flex", fontSize: 112, fontWeight: 800, letterSpacing: -5, lineHeight: 1, color: "#5FD4C0" }}>{compact(debt).replace("$", "")} {b}</div>
+            <div style={{ display: "flex", gap: 12 }}>
+              <Stat label="LTV" value={`${Math.round(ltv)}% · safe ${Math.round(safe * 100)}%`} color={within ? "#5FD4C0" : "#F59A7E"} />
+              <Stat label={best ? `Best · ${best.lender.name}` : "Best rate"} value={best ? `${best.borrowApy.toFixed(2)}%` : "—"} />
+              <Stat label="Liquidation price" value={liqPx ? `$${liqPx >= 100 ? Math.round(liqPx).toLocaleString("en-US") : liqPx.toFixed(2)}` : "—"} />
             </div>
           </div>
         </Frame>
