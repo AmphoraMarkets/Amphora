@@ -89,6 +89,8 @@ jobs:
         run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm bash scripts/ci/retry.sh npx tsx scripts/forkStops.mts
       - name: HyperLend guard (auto-protect then stop on a real HyperLend loan)
         run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm bash scripts/ci/retry.sh npx tsx scripts/forkAaveGuard.mts
+      - name: Launch safety (emergency stop, guarded-launch limit, contract role watcher)
+        run: bash scripts/ci/retry.sh npx tsx scripts/forkSafety.mts
       - name: Keeper load test (300 guarded wallets checked in one pass, 80 ms RPC round trips)
         run: N=300 RTT_MS=80 npx tsx scripts/loadKeepers.mts
       - name: Migrator (HyperLend debt swap, HyperLend → Morpho, Morpho debt swap)
