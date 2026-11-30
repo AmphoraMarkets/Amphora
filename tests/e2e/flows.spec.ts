@@ -85,10 +85,14 @@ test("turn Morpho soft liquidation on for a loan", async ({ page }) => {
   await connect(page);
   // Server-side Morpho reads go through the fork and can be slow on a cold one: reload until the loan shows.
   const softBtn = page.getByRole("button", { name: /Soft liquidation (on|off)/ }).first();
+  // Loan tools sit in a collapsed "Protect, move, automate or close" menu on each loan card.
+  const tools = page.getByRole("button", { name: /Protect, move, automate or close/ }).first();
   await expect(async () => {
-    if (!(await softBtn.isVisible())) { await page.reload(); await connect(page); }
-    await expect(softBtn).toBeVisible({ timeout: 30_000 });
+    if (!(await tools.isVisible())) { await page.reload(); await connect(page); }
+    await expect(tools).toBeVisible({ timeout: 30_000 });
   }).toPass({ timeout: 180_000 });
+  if ((await tools.getAttribute("aria-expanded")) !== "true") await tools.click();
+  await expect(softBtn).toBeVisible({ timeout: 30_000 });
   await softBtn.click();
   // A reused fork may already have it on from an earlier run: switch it off first.
   const off = page.getByRole("button", { name: "Turn soft liquidation off" });

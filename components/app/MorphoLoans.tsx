@@ -14,6 +14,7 @@ const MorphoDebtSwap = dynamic(() => import("./MorphoDebtSwap"), { ssr: false })
 const MoveToFelix = dynamic(() => import("./MoveToFelix"), { ssr: false });
 const CrossRefi = dynamic(() => import("./CrossRefi"), { ssr: false });
 const TransferLoan = dynamic(() => import("./TransferLoan"), { ssr: false });
+import ManageMenu from "./ManageMenu";
 import { felixBranchFor } from "./MoveToFelix";
 const MorphoSoftLiq = dynamic(() => import("./MorphoSoftLiq"), { ssr: false });
 const SoftLiqButton = dynamic(() => import("./MorphoSoftLiq").then((m) => m.SoftLiqButton), { ssr: false });
@@ -74,19 +75,12 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
               ))}
             </div>
             {l.debt > 0 && (
-              <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-                <button onClick={() => setRwc(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="borrow" size={14} />Repay with collateral</button>
-                {MORPHO_SWAP && <button onClick={() => setMcs(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap collateral in one go</button>}
-                {MIGRATOR && <button onClick={() => setMds(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap debt token</button>}
-                {MIGRATOR && felixBranchFor(l.market.collateral.address) && <button onClick={() => setMtf(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Move into Felix</button>}
-                {AUTO_REFI && <button onClick={() => setXr(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="refresh" size={14} />Auto-refinance across lenders</button>}
-                {MIGRATOR && <button onClick={() => setTl(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="arrow" size={14} />Move to another wallet</button>}
-                <SoftLiqButton pos={l} onOpen={() => setSoft(l)} />
-                <AutoProtectButton pos={l} onOpen={() => setProt(l)} />
-                <AutoRefinanceButton onOpen={() => setRefi(l)} />
-                <StopOrderButton pos={l} onOpen={() => setStop(l)} />
-                {MORPHO_SWAP && <button onClick={() => setCls(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="lock" size={14} />Close in one go</button>}
-              </div>
+              <ManageMenu groups={[
+                { title: "Protect", hint: "Act before liquidation", items: [<SoftLiqButton key="soft" pos={l} onOpen={() => setSoft(l)} />, <AutoProtectButton key="prot" pos={l} onOpen={() => setProt(l)} />, <StopOrderButton key="stop" pos={l} onOpen={() => setStop(l)} />] },
+                { title: "Move", hint: "Same loan, better place", items: [MORPHO_SWAP && <button key="mcs" onClick={() => setMcs(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap collateral in one go</button>, MIGRATOR && <button key="mds" onClick={() => setMds(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap debt token</button>, MIGRATOR && felixBranchFor(l.market.collateral.address) && <button key="mtf" onClick={() => setMtf(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Move into Felix</button>, MIGRATOR && <button key="tl" onClick={() => setTl(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="arrow" size={14} />Move to another wallet</button>] },
+                { title: "Automate", hint: "Cheaper rate, hands-free", items: [<AutoRefinanceButton key="refi" onOpen={() => setRefi(l)} />, AUTO_REFI && <button key="xr" onClick={() => setXr(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="refresh" size={14} />Auto-refinance across lenders</button>] },
+                { title: "Close", hint: "Repay with the collateral", items: [<button key="rwc" onClick={() => setRwc(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="borrow" size={14} />Repay with collateral</button>, MORPHO_SWAP && <button key="cls" onClick={() => setCls(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="lock" size={14} />Close in one go</button>] }
+              ]} />
             )}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
               <button onClick={() => setOpen({ id: l.market.id, mode: "repay" })} className="btn btn-dark" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Repay</button>
