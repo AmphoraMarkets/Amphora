@@ -93,4 +93,29 @@ describe("AmphoraRefinancer", () => {
     await rv(r.connect(mallory).setKeeper(mallory.address), "NotOwner");
     await rv(r.connect(mallory).transferOwnership(mallory.address), "NotOwner");
   });
+
+  // ---- edge cases -------------------------------------------------------------------------------------------------
+  it("refuses a move from a market where the wallet has no debt", async () => {
+    await r.connect(user).setRule([idA, idB], 100, 6000);
+    await rv(move(keeper, B, A), "NoDebt");
+  });
+  it("refuses moving to the same market", async () => { await rv(move(keeper, A, A), "Mismatch"); });
+  it("refuses a market the wallet never approved, and everything after it cancels", async () => {
+    await rv(move(keeper, A, { ...A, lltv: E(0.5) }), "NotApproved");
+    await r.connect(user).cancel();
+    await rv(move(), "NotApproved");
+  });
+  it("rule bounds: market count, gap and max LTV", async () => {
+    await rv(r.connect(user).setRule([idA], 100, 6000), "BadRule");
+    await rv(r.connect(user).setRule([idA, idB], 5, 6000), "BadRule");
+    await rv(r.connect(user).setRule([idA, idB], 6000, 6000), "BadRule");
+    await rv(r.connect(user).setRule([idA, idB], 100, 900), "BadRule");
+    await rv(r.connect(user).setRule([idA, idB], 100, 9600), "BadRule");
+    await rv(r.connect(user).setRule(Array(11).fill(idA), 100, 6000), "BadRule");
+  });
+  it("the constructor refuses zero addresses", async () => {
+    const F = await ethers.getContractFactory("AmphoraRefinancer");
+    await rv(F.deploy(ethers.ZeroAddress, keeper.address), "zero address");
+    await rv(F.deploy(morpho.target, ethers.ZeroAddress), "zero address");
+  });
 });

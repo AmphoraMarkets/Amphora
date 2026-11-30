@@ -18,4 +18,11 @@ owner-only setters) were read and left as they are.
 - Transient reentrancy lock on every external state-changing entry point of AaveGuard, AutoRefi, AutoYield,
   FelixGuard, Liquidator, Migrator, MorphoSwap, PreLiquidator, Protector, RateOrder, Refinancer and Stops
   (ownership functions excluded). Flash-loan and liquidation callbacks keep their own caller and in-run checks.
-- All unit tests (188) and the fork tests on real HyperEVM state still pass with the lock.
+- The per-contract `Busy` checks became unreachable under the lock and were removed (29 dead branches).
+- The twelve copies of the token helpers (approve with reset-to-zero, pull, sweep) now live once in
+  `src/lib/TokenOps.sol`, tested against tokens that return nothing, return false, revert, or refuse non-zero →
+  non-zero approvals (`test/TokenOps.test.js`).
+- New tests: a hostile router tries to re-enter **every** function during a real run (`test/helpers/reenter.js`),
+  a hostile keeper diverts swap output to itself (always reverts, nothing moves), an outsider barrage calls every
+  function with junk and zero arguments and must not change owner / keeper / beneficiary, and every constructor
+  refuses a zero address. 238 tests pass.

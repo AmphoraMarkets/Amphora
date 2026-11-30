@@ -22,6 +22,7 @@ Compiler: solc 0.8.24, optimizer 500 runs, EVM cancun. Chain: HyperEVM (999); Am
 | AmphoraLiquidator | 86 | Capital-free Morpho liquidations past LLTV; bonus to the treasury | No |
 | AmphoraRiskOracle | 62 | Publishes risk parameters on Elysium, rate-limited raises | No |
 | HyperCorePriceFeed | 52 | Reads HyperCore prices through the precompile | No |
+| lib/TokenOps | 30 | The one copy of every token call (approve with reset, pull, sweep) | No |
 
 Out of scope: `AmphoraMarket` (not deployed in this release), `src/mocks/`, the web app, keeper scripts (off-chain),
 and the integrated protocols themselves (Morpho Blue, HyperLend / HypurrFi Aave v3 forks, Felix / Liquity V2,
@@ -59,31 +60,35 @@ KyberSwap, ERC-4626 vaults).
 ## How to run everything
 
 ```bash
-npm ci && npx hardhat test                 # 188 unit tests incl. fuzz campaigns and invariants
+npm ci && npx hardhat test                 # 238 tests: unit, fuzz, invariants, hostile keeper / router, barrage
 npx hardhat coverage                       # coverage report (table below)
 # Fork tests on real HyperEVM state (repo root): see .github/workflows/ci.yml, e.g.
 npx hardhat node --fork https://rpc.hyperliquid.xyz/evm   # in contracts/
 npx tsx scripts/forkMigrator.mts           # and forkFelixGuard, forkAaveGuard, forkAutoRefi, forkAutoYield, ...
 ```
 
-## Coverage (30 Nov 2026)
+## Coverage (30 Nov 2026, after the hardening pass)
 
 | Contract | Statements | Branches | Functions | Lines |
 |---|---|---|---|---|
-| AmphoraAaveGuard | 96.4% | 60.0% | 100% | 95.9% |
-| AmphoraAutoRefi | 93.7% | 55.3% | 95.5% | 94.1% |
-| AmphoraAutoYield | 91.0% | 64.1% | 86.7% | 94.4% |
-| AmphoraFelixGuard | 94.1% | 66.3% | 95.0% | 93.6% |
-| AmphoraLiquidator | 87.2% | 50.0% | 100% | 90.9% |
-| AmphoraMigrator | 99.0% | 66.9% | 100% | 98.4% |
-| AmphoraMorphoSwap | 97.8% | 75.0% | 100% | 96.5% |
-| AmphoraPreLiquidator | 89.2% | 54.2% | 100% | 85.1% |
-| AmphoraProtector | 93.2% | 55.4% | 100% | 91.0% |
-| AmphoraRateOrder | 90.6% | 50.0% | 87.5% | 93.9% |
-| AmphoraRefinancer | 93.3% | 47.3% | 100% | 90.9% |
-| AmphoraRiskOracle | 100% | 65.8% | 100% | 100% |
-| AmphoraStops | 86.9% | 59.7% | 91.7% | 88.9% |
-| **All files** | **94.2%** | **60.4%** | **96.0%** | **94.4%** |
+| AmphoraAaveGuard | 100% | 82.5% | 100% | 100% |
+| AmphoraAutoRefi | 100% | 75.8% | 100% | 100% |
+| AmphoraAutoYield | 96.9% | 78.2% | 100% | 100% |
+| AmphoraFelixGuard | 98.8% | 88.4% | 100% | 97.6% |
+| AmphoraLiquidator | 100% | 94.7% | 100% | 100% |
+| AmphoraMigrator | 100% | 88.1% | 100% | 100% |
+| AmphoraMorphoSwap | 100% | 97.5% | 100% | 100% |
+| AmphoraPreLiquidator | 100% | 94.7% | 100% | 100% |
+| AmphoraProtector | 100% | 81.3% | 100% | 100% |
+| AmphoraRateOrder | 98.3% | 79.7% | 94.7% | 100% |
+| AmphoraRefinancer | 100% | 76.6% | 100% | 100% |
+| AmphoraRiskOracle | 100% | 97.4% | 100% | 100% |
+| AmphoraStops | 91.2% | 84.6% | 93.3% | 93.4% |
+| TokenOps (shared token calls) | 100% | 100% | 100% | 100% |
+| **In scope** | | **84.8%** | | |
 
-Branch coverage is the weak spot (many `revert` arms for bad input are only partly exercised); raising it is the
-next testing task.
+Most remaining uncovered branches are the reentrancy lock's revert arm on functions that make no external call
+(nothing can re-enter them during their own execution), and owner / pending-owner arms already covered by the
+ownership and barrage tests through other functions.
+
+

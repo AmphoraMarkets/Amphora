@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
+import { TokenOps } from "./lib/TokenOps.sol";
+
 import {IMorpho, IERC20, MarketParams} from "./AmphoraMorphoSwap.sol";
 
 interface IAaveLendingPool {
@@ -62,7 +64,6 @@ contract AmphoraMigrator {
     error NotOwner();
     error NotMorpho();
     error NotActive();
-    error Busy();
     error PoolNotAllowed();
     error SameToken();
     error CollateralMismatch();
@@ -119,7 +120,6 @@ contract AmphoraMigrator {
     /// @param maxBorrow New debt to take in `dst.loanToken`; the swap must turn it into the whole old debt.
     /// @param swapData Router calldata selling exactly `maxBorrow` of `dst.loanToken` for `src.loanToken`.
     function morphoDebtSwap(MarketParams calldata src, MarketParams calldata dst, uint256 maxBorrow, bytes calldata swapData) external nonReentrant {
-        if (run_.user != address(0)) revert Busy();
         if (src.collateralToken != dst.collateralToken) revert CollateralMismatch();
         if (src.loanToken == dst.loanToken) revert SameToken();
         run_.user = msg.sender;
@@ -141,7 +141,6 @@ contract AmphoraMigrator {
     /// @param pool A whitelisted Aave-fork pool. @param maxBorrow New variable debt in `newDebt` (needs delegation).
     /// @param swapData Router calldata selling exactly `maxBorrow` of `newDebt` for `oldDebt`.
     function aaveDebtSwap(address pool, address oldDebt, address newDebt, uint256 maxBorrow, bytes calldata swapData) external nonReentrant {
-        if (run_.user != address(0)) revert Busy();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
         if (oldDebt == newDebt) revert SameToken();
@@ -162,7 +161,6 @@ contract AmphoraMigrator {
     /// @notice Move the caller's `dst.collateralToken` collateral and `dst.loanToken` variable debt from `pool` into
     /// the Morpho market `dst`. No swap: the same tokens, a new lender.
     function aaveToMorpho(address pool, MarketParams calldata dst) external nonReentrant {
-        if (run_.user != address(0)) revert Busy();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
         run_.user = msg.sender;
@@ -181,7 +179,6 @@ contract AmphoraMigrator {
     /// @notice Move the caller's Morpho loan into a new Felix trove: collateral must be the branch's collateral.
     /// @param swapData Router calldata selling exactly `p.bold` feUSD for `src.loanToken`.
     function morphoToFelix(MarketParams calldata src, FelixParams calldata p, bytes calldata swapData) external nonReentrant {
-        if (run_.user != address(0)) revert Busy();
         FelixBranch memory fb = felixBranch[p.branch];
         if (fb.bo == address(0)) revert BranchNotAllowed();
         if (src.collateralToken != fb.coll) revert CollateralMismatch();
@@ -203,7 +200,6 @@ contract AmphoraMigrator {
 
     /// @notice Move the caller's `debtToken` debt and the branch collateral from an Aave-fork pool into a new Felix trove.
     function aaveToFelix(address pool, address debtToken, FelixParams calldata p, bytes calldata swapData) external nonReentrant {
-        if (run_.user != address(0)) revert Busy();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
         FelixBranch memory fb = felixBranch[p.branch];
@@ -234,7 +230,6 @@ contract AmphoraMigrator {
     /// @notice Move the caller's whole Morpho loan in market `m` to wallet `to` (which accepted the caller and
     /// authorized this contract on Morpho): same market, same collateral, same debt, now owned by `to`.
     function transferMorpho(MarketParams calldata m, address to) external nonReentrant {
-        if (run_.user != address(0)) revert Busy();
         if (!acceptsFrom[to][msg.sender] || to == msg.sender) revert NotAccepted();
         run_.user = msg.sender;
         MORPHO.accrueInterest(m);
@@ -253,7 +248,6 @@ contract AmphoraMigrator {
     /// @notice Move the caller's `coll` collateral and `debt` variable debt on a whitelisted pool to wallet `to`
     /// (which accepted the caller and gave this contract credit delegation for `debt` on that pool).
     function transferAave(address pool, address coll, address debtToken, address to) external nonReentrant {
-        if (run_.user != address(0)) revert Busy();
         if (!acceptsFrom[to][msg.sender] || to == msg.sender) revert NotAccepted();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
@@ -271,7 +265,6 @@ contract AmphoraMigrator {
     /// flash-repay, take the collateral out, sell it (router calldata selling it for `debtToken`), pay the flash loan
     /// back and return the rest. `minOut` is the caller's slippage guard on the sale.
     function closeAave(address pool, address coll, address debtToken, bytes calldata swapData, uint256 minOut) external nonReentrant {
-        if (run_.user != address(0)) revert Busy();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
         run_.user = msg.sender;
@@ -444,23 +437,7 @@ contract AmphoraMigrator {
         if (c != address(0)) _sweep(c, msg.sender);
     }
 
-    function _approve(address token, address spender, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-        if (!ok || (r.length != 0 && !abi.decode(r, (bool)))) {
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, 0)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve 0");
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve");
-        }
-    }
-    function _pull(address token, address from, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transferFrom, (from, address(this), amount)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "pull");
-    }
-    function _sweep(address token, address to) private {
-        uint256 b = IERC20(token).balanceOf(address(this));
-        if (b == 0) return;
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transfer, (to, b)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "sweep");
-    }
+    function _approve(address token, address spender, uint256 amount) private { TokenOps.approve(token, spender, amount); }
+    function _pull(address token, address from, uint256 amount) private { TokenOps.pull(token, from, amount); }
+    function _sweep(address token, address to) private { TokenOps.sweep(token, to, "sweep"); }
 }

@@ -1,5 +1,6 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
+const { reenterEveryFunction } = require("./helpers/reenter");
 
 async function rv(p, name) { try { await p; } catch (e) { if (name) expect(e.message).to.include(name); return; } throw new Error(`expected revert ${name ?? ""}`); }
 const U = (n) => ethers.parseUnits(String(n), 6), E = (n) => ethers.parseUnits(String(n), 18), P8 = (n) => ethers.parseUnits(String(n), 8);
@@ -78,6 +79,10 @@ describe("AmphoraMigrator", () => {
       await router.setMode(1, mg.target, mg.interface.encodeFunctionData("morphoDebtSwap", [mA, mT, U(1), "0x"]));
       await mg.connect(alice).morphoDebtSwap(mA, mT, U(1510), swap(usdt.target, usdc.target, U(1510), d + 1n));
       expect(await router.reenterSucceeded()).to.equal(false);
+    });
+    it("a hostile router cannot re-enter any function during a run", async () => {
+      const d = await debtOf(mA, alice.address);
+      await reenterEveryFunction(mg, router, () => mg.connect(alice).morphoDebtSwap(mA, mT, U(1510), swap(usdt.target, usdc.target, U(1510), d + 1n)));
     });
   });
 

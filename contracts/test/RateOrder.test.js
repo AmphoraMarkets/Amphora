@@ -61,4 +61,12 @@ describe("AmphoraRateOrder", () => {
     await rv(ro.connect(alice).placeAave(mallory.address, hype.target, usdc.target, 1, 1, 1, exp + 10n ** 9n), "PoolNotAllowed");
     await rv(ro.connect(alice).placeMorpho(m, 0, 1, 1, exp + 10n ** 9n), "BadOrder");
   });
+
+  it("Aave orders: empty, zero-rate and already-expired orders are refused", async () => {
+    const exp = BigInt((await ethers.provider.getBlock("latest")).timestamp) + 3600n;
+    await rv(ro.connect(alice).placeAave(pool.target, hype.target, usdc.target, 0, U(1), E(0.05), exp), "BadOrder");
+    await rv(ro.connect(alice).placeAave(pool.target, hype.target, usdc.target, E(1), 0, E(0.05), exp), "BadOrder");
+    await rv(ro.connect(alice).placeAave(pool.target, hype.target, usdc.target, E(1), U(1), 0, exp), "BadOrder");
+    await rv(ro.connect(alice).placeAave(pool.target, hype.target, usdc.target, E(1), U(1), E(0.05), 1), "BadOrder");
+  });
 });

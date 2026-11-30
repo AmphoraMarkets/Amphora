@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
+import { TokenOps } from "./lib/TokenOps.sol";
+
 import {MarketParams, IERC20} from "./AmphoraMorphoSwap.sol";
 
 interface IMorphoLiquidate {
@@ -36,7 +38,6 @@ contract AmphoraLiquidator {
     error NotOwner();
     error NotMorpho();
     error NotActive();
-    error Busy();
     error SwapFailed();
     error TooLittleProfit(uint256 profit, uint256 minProfit);
 
@@ -56,7 +57,6 @@ contract AmphoraLiquidator {
     /// @param minProfit Loan token that must remain after Morpho is repaid, or everything reverts.
     function run(MarketParams calldata m, address borrower, uint256 seizedAssets, bytes calldata swapData, uint256 minProfit) external nonReentrant returns (uint256 profit) {
         if (msg.sender != keeper) revert NotKeeper();
-        if (active != address(0)) revert Busy();
         active = m.collateralToken;
         route = swapData;
         uint256 before = IERC20(m.loanToken).balanceOf(address(this));
@@ -106,20 +106,7 @@ contract AmphoraLiquidator {
     /// @notice Sends anything left here (dust, mistaken transfers) to the beneficiary.
     function sweep(address token) external nonReentrant { if (msg.sender != owner && msg.sender != keeper) revert NotKeeper(); _sweep(token); }
 
-    function _sweep(address token) private {
-        uint256 b = IERC20(token).balanceOf(address(this));
-        if (b == 0) return;
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transfer, (beneficiary, b)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "transfer");
-    }
+    function _sweep(address token) private { TokenOps.sweep(token, beneficiary, "sweep"); }
 
-    function _approve(address token, address spender, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-        if (!ok || (r.length != 0 && !abi.decode(r, (bool)))) {
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, 0)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve 0");
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve");
-        }
-    }
+    function _approve(address token, address spender, uint256 amount) private { TokenOps.approve(token, spender, amount); }
 }

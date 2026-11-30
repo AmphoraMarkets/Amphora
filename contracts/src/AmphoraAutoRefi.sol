@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
+import { TokenOps } from "./lib/TokenOps.sol";
+
 import {IMorpho, IERC20, MarketParams} from "./AmphoraMorphoSwap.sol";
 
 interface IAaveRefiPool {
@@ -58,7 +60,6 @@ contract AmphoraAutoRefi {
     error NotOwner();
     error NotMorpho();
     error NotActive();
-    error Busy();
     error Off();
     error TooSoon();
     error PoolNotAllowed();
@@ -173,7 +174,6 @@ contract AmphoraAutoRefi {
     // ---- internals ------------------------------------------------------------------------------------------
     function _start(address user) private {
         if (msg.sender != keeper) revert NotKeeper();
-        if (run_.user != address(0)) revert Busy();
         Cfg memory c = cfg[user];
         if (!c.active) revert Off();
         if (block.timestamp < uint256(c.last) + c.cooldown) revert TooSoon();
@@ -219,23 +219,7 @@ contract AmphoraAutoRefi {
         uint256 maxDebt = ((uint256(coll) * IMorphoOracle(m.oracle).price()) / 1e36) * m.lltv / 1e18 * MORPHO_LTV_MARGIN_BPS / 10_000;
         if (debt > maxDebt) revert Unsafe();
     }
-    function _approve(address token, address spender, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-        if (!ok || (r.length != 0 && !abi.decode(r, (bool)))) {
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, 0)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve 0");
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve");
-        }
-    }
-    function _pull(address token, address from, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transferFrom, (from, address(this), amount)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "pull");
-    }
-    function _sweep(address token, address to) private {
-        uint256 b = IERC20(token).balanceOf(address(this));
-        if (b == 0) return;
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transfer, (to, b)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "sweep");
-    }
+    function _approve(address token, address spender, uint256 amount) private { TokenOps.approve(token, spender, amount); }
+    function _pull(address token, address from, uint256 amount) private { TokenOps.pull(token, from, amount); }
+    function _sweep(address token, address to) private { TokenOps.sweep(token, to, "sweep"); }
 }

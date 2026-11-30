@@ -1,5 +1,6 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
+const { reenterEveryFunction } = require("./helpers/reenter");
 
 async function rv(p, name) { try { await p; } catch (e) { if (name) expect(e.message).to.include(name); return; } throw new Error(`expected revert ${name ?? ""}`); }
 const U = (n) => ethers.parseUnits(String(n), 6), E = (n) => ethers.parseUnits(String(n), 18), P8 = (n) => ethers.parseUnits(String(n), 8);
@@ -93,5 +94,9 @@ describe("AmphoraAaveGuard", () => {
   it("hostile keeper: cannot act on a wallet that never set a guard", async () => {
     await pool.setPrice(hype.target, P8(27));
     await rv(g.connect(keeper).close(mallory.address, pool.target, hype.target, usdc.target, swap(E(1), U(1))), "NoGuard");
+  });
+  it("a hostile router cannot re-enter any function during a run", async () => {
+    await pool.setPrice(hype.target, P8(27));
+    await reenterEveryFunction(g, router, () => close(keeper, U(2690)));
   });
 });

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
+import { TokenOps } from "./lib/TokenOps.sol";
+
 import {IMorpho, IERC20, MarketParams} from "./AmphoraMorphoSwap.sol";
 
 interface IERC4626 {
@@ -172,19 +174,6 @@ contract AmphoraAutoYield {
         _approve(m.loanToken, address(MORPHO), 0);
     }
 
-    function _approve(address token, address spender, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-        if (!ok || (r.length != 0 && !abi.decode(r, (bool)))) {
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, 0)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve 0");
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve");
-        }
-    }
-    function _sweep(address token, address to) private {
-        uint256 b = IERC20(token).balanceOf(address(this));
-        if (b == 0) return;
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transfer, (to, b)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "sweep");
-    }
+    function _approve(address token, address spender, uint256 amount) private { TokenOps.approve(token, spender, amount); }
+    function _sweep(address token, address to) private { TokenOps.sweep(token, to, "sweep"); }
 }

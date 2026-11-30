@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
+import { TokenOps } from "./lib/TokenOps.sol";
+
 interface IERC20P {
     function balanceOf(address) external view returns (uint256);
     function approve(address, uint256) external returns (bool);
@@ -39,7 +41,6 @@ contract AmphoraPreLiquidator {
     error NotKeeper();
     error NotOwner();
     error NotActive();
-    error Busy();
     error SwapFailed();
     error TooLittleProfit(uint256 profit, uint256 minProfit);
 
@@ -97,7 +98,6 @@ contract AmphoraPreLiquidator {
         uint256 minProfit
     ) external nonReentrant returns (uint256 profit) {
         if (msg.sender != keeper) revert NotKeeper();
-        if (active != address(0)) revert Busy();
         active = address(pl);
         uint256 before = IERC20P(loan).balanceOf(address(this));
         _approve(loan, address(pl), type(uint256).max);
@@ -128,20 +128,7 @@ contract AmphoraPreLiquidator {
         _sweep(token);
     }
 
-    function _sweep(address token) private {
-        uint256 b = IERC20P(token).balanceOf(address(this));
-        if (b == 0) return;
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20P.transfer, (beneficiary, b)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "transfer");
-    }
+    function _sweep(address token) private { TokenOps.sweep(token, beneficiary, "sweep"); }
 
-    function _approve(address token, address spender, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20P.approve, (spender, amount)));
-        if (!ok || (r.length != 0 && !abi.decode(r, (bool)))) {
-            (ok, r) = token.call(abi.encodeCall(IERC20P.approve, (spender, 0)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve 0");
-            (ok, r) = token.call(abi.encodeCall(IERC20P.approve, (spender, amount)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve");
-        }
-    }
+    function _approve(address token, address spender, uint256 amount) private { TokenOps.approve(token, spender, amount); }
 }

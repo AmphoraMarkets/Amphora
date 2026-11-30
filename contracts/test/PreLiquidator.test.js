@@ -1,5 +1,6 @@
 const { expect } = require("chai");
 const { ethers } = require("hardhat");
+const { reenterEveryFunction } = require("./helpers/reenter");
 
 async function rv(p, name) { try { await p; } catch (e) { if (name) expect(e.message).to.include(name); return; } throw new Error(`expected revert ${name ?? ""}`); }
 const U = (n) => ethers.parseUnits(String(n), 6), E = (n) => ethers.parseUnits(String(n), 18);
@@ -51,5 +52,8 @@ describe("AmphoraPreLiquidator", () => {
     await rv(k.connect(mallory).sweep(loan.target), "NotKeeper");
     await k.setKeeper(mallory.address);
     expect(await k.keeper()).to.equal(mallory.address);
+  });
+  it("a hostile router cannot re-enter any function during a run", async () => {
+    await reenterEveryFunction(k, router, () => run(keeper));
   });
 });

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
+import { TokenOps } from "./lib/TokenOps.sol";
+
 import {MarketParams, IMorpho, IERC20} from "./AmphoraMorphoSwap.sol";
 
 /// @dev Morpho's Market struct, as IRMs take it.
@@ -54,7 +56,6 @@ contract AmphoraRefinancer {
     error NotOwner();
     error NotMorpho();
     error NotActive();
-    error Busy();
     error BadRule();
     error NotApproved();
     error Mismatch();
@@ -108,7 +109,6 @@ contract AmphoraRefinancer {
     // ---- keeper -----------------------------------------------------------------------------------------------
     function refinance(MarketParams calldata src, MarketParams calldata dst, address u) external nonReentrant {
         if (msg.sender != keeper) revert NotKeeper();
-        if (user != address(0)) revert Busy();
         user = u; // lock before any external call
         Rule memory r = rules[u];
         bytes32 si = id(src);
@@ -209,20 +209,7 @@ contract AmphoraRefinancer {
         delete lists[u];
     }
 
-    function _approve(address token, address spender, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-        if (!ok || (r.length != 0 && !abi.decode(r, (bool)))) {
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, 0)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve 0");
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve");
-        }
-    }
+    function _approve(address token, address spender, uint256 amount) private { TokenOps.approve(token, spender, amount); }
 
-    function _sweep(address token, address to) private {
-        uint256 b = IERC20(token).balanceOf(address(this));
-        if (b == 0) return;
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transfer, (to, b)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "sweep");
-    }
+    function _sweep(address token, address to) private { TokenOps.sweep(token, to, "sweep"); }
 }

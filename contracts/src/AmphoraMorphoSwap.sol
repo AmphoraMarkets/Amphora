@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.24;
 
+import { TokenOps } from "./lib/TokenOps.sol";
+
 /// @dev Minimal Morpho Blue surface used here.
 struct MarketParams { address loanToken; address collateralToken; address oracle; address irm; uint256 lltv; }
 
@@ -54,7 +56,6 @@ contract AmphoraMorphoSwap {
 
     error NotMorpho();
     error NotActive();
-    error Busy();
     error LoanTokenMismatch();
     error SameCollateral();
     error NoDebt();
@@ -81,7 +82,6 @@ contract AmphoraMorphoSwap {
     /// `dst.collateralToken`, with this contract as sender and recipient.
     /// @param minCollateralOut Minimum new collateral to receive, the user's slippage guard.
     function swapCollateral(MarketParams calldata src, MarketParams calldata dst, bytes calldata swapData, uint256 minCollateralOut) external nonReentrant {
-        if (user != address(0)) revert Busy();
         if (src.loanToken != dst.loanToken) revert LoanTokenMismatch();
         if (src.collateralToken == dst.collateralToken) revert SameCollateral();
         user = msg.sender; // lock first: no external call happens before the guard is set
@@ -113,7 +113,6 @@ contract AmphoraMorphoSwap {
     /// @param borrowAssets Loan-token amount to flash-borrow, swap to collateral and leave as new debt.
     /// @param swapData KyberSwap calldata selling exactly `borrowAssets` of the loan token for the collateral token.
     function leverage(MarketParams calldata m, uint256 addCollateral, uint256 borrowAssets, bytes calldata swapData, uint256 minCollateralOut) external nonReentrant {
-        if (user != address(0)) revert Busy();
         user = msg.sender;
         if (addCollateral > 0) _pull(m.collateralToken, msg.sender, addCollateral);
         op = Op.Leverage;
@@ -131,7 +130,6 @@ contract AmphoraMorphoSwap {
     /// @param swapData KyberSwap calldata selling the position's entire collateral for the loan token.
     /// @param minLoanOut Minimum loan token from the swap; what is left after repaying is sent to the caller.
     function close(MarketParams calldata m, bytes calldata swapData, uint256 minLoanOut) external nonReentrant {
-        if (user != address(0)) revert Busy();
         user = msg.sender;
         MORPHO.accrueInterest(m);
         (, uint128 shares, ) = MORPHO.position(id(m), msg.sender);
@@ -218,25 +216,9 @@ contract AmphoraMorphoSwap {
     }
 
     /// @dev Approve that tolerates tokens returning nothing and tokens that require a zero allowance first (USDT-style).
-    function _approve(address token, address spender, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-        if (!ok || (r.length != 0 && !abi.decode(r, (bool)))) {
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, 0)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve 0");
-            (ok, r) = token.call(abi.encodeCall(IERC20.approve, (spender, amount)));
-            require(ok && (r.length == 0 || abi.decode(r, (bool))), "approve");
-        }
-    }
+    function _approve(address token, address spender, uint256 amount) private { TokenOps.approve(token, spender, amount); }
 
-    function _pull(address token, address from, uint256 amount) private {
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transferFrom, (from, address(this), amount)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "pull");
-    }
+    function _pull(address token, address from, uint256 amount) private { TokenOps.pull(token, from, amount); }
 
-    function _sweep(address token, address to) private {
-        uint256 b = IERC20(token).balanceOf(address(this));
-        if (b == 0) return;
-        (bool ok, bytes memory r) = token.call(abi.encodeCall(IERC20.transfer, (to, b)));
-        require(ok && (r.length == 0 || abi.decode(r, (bool))), "sweep");
-    }
+    function _sweep(address token, address to) private { TokenOps.sweep(token, to, "sweep"); }
 }
