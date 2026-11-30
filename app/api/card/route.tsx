@@ -19,7 +19,7 @@ function Frame({ eyebrow, children, footer }: { eyebrow: string; children: React
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt="" width={40} height={49} src={markDataUri()} />
         <div style={{ display: "flex", fontSize: 30, fontWeight: 800, letterSpacing: -1 }}>amphora<span style={{ color: "#5FD4C0" }}>.</span></div>
-        <div style={{ display: "flex", marginLeft: 16, fontSize: 20, color: "#9FB3C8", letterSpacing: 3, textTransform: "uppercase" }}>{eyebrow}</div>
+        <div style={{ display: "flex", marginLeft: 16, fontSize: 20, color: "#9FB3C8", letterSpacing: 3, textTransform: "uppercase", fontFamily: "Mono" }}>{eyebrow}</div>
       </div>
       <div style={{ position: "absolute", right: 60, top: 110, width: 380, height: 420, borderRadius: 999, background: "radial-gradient(circle, rgba(95,212,192,0.35), rgba(95,212,192,0) 68%)", display: "flex" }} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -53,7 +53,7 @@ export async function GET(req: Request) {
       (
         <Frame eyebrow={`Last ${days} days`} footer={`${user.slice(0, 6)}…${user.slice(-4)} · Hyperliquid`}>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            <div style={{ display: "flex", fontFamily: "Serif", fontStyle: "italic", fontSize: 44, color: "#C9D6E3" }}>{good ? "Net result" : "Net result, honestly"}</div>
+            <div style={{ display: "flex", fontFamily: "Mono", fontSize: 26, letterSpacing: 4, textTransform: "uppercase", color: "#C9D6E3" }}>{good ? "Net result" : "Net result, honestly"}</div>
             <div style={{ display: "flex", fontSize: 120, fontWeight: 800, letterSpacing: -5, lineHeight: 1, color: good ? "#5FD4C0" : "#F59A7E" }}>{money(net)}</div>
             <div style={{ display: "flex", gap: 16 }}>
               <Stat label="Trading PnL" value={money(s?.realizedPnl ?? 0)} color={(s?.realizedPnl ?? 0) >= 0 ? "#5FD4C0" : "#F59A7E"} />
@@ -76,7 +76,7 @@ export async function GET(req: Request) {
         <Frame eyebrow="Safe LTV, live" footer="From live HyperCore order-book depth">
           <div style={{ display: "flex", alignItems: "center", gap: 40 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", fontFamily: "Serif", fontSize: 76, lineHeight: 1 }}>{r.coin}</div>
+              <div style={{ display: "flex", fontFamily: "Serif", fontSize: 76, lineHeight: 1, letterSpacing: -3 }}>{r.coin}</div>
               <div style={{ display: "flex", fontSize: 150, fontWeight: 800, letterSpacing: -7, lineHeight: 1, color: "#5FD4C0" }}>{r.safeLtv ? `${Math.round(r.safeLtv * 100)}%` : "n/a"}</div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

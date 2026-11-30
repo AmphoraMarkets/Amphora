@@ -3,9 +3,9 @@ export const MARK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 14
 
 export const markDataUri = () => `data:image/svg+xml;base64,${Buffer.from(MARK).toString("base64")}`;
 
-async function serif(italic: boolean) {
+async function sans(weight: number, family = "Geist") {
   try {
-    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@${italic ? 1 : 0}`)).text();
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${family}:wght@${weight}`)).text();
     const url = css.match(/src: url\((.+?)\)/)?.[1];
     return url ? await (await fetch(url)).arrayBuffer() : null;
   } catch {
@@ -13,22 +13,17 @@ async function serif(italic: boolean) {
   }
 }
 
-async function sans(weight: number) {
-  try {
-    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Geist:wght@${weight}`)).text();
-    const url = css.match(/src: url\((.+?)\)/)?.[1];
-    return url ? await (await fetch(url)).arrayBuffer() : null;
-  } catch {
-    return null;
-  }
-}
-
+/**
+ * Fonts for share images. "Serif" is kept as a family name for older callers but now maps to heavy Geist
+ * (the site's display face; italic requests render upright like `.serif em`). "Mono" is Geist Mono for labels.
+ */
 export async function ogFonts() {
-  const [reg, ita, s5, s8] = await Promise.all([serif(false), serif(true), sans(500), sans(800)]);
+  const [s5, s7, s8, m5] = await Promise.all([sans(500), sans(700), sans(800), sans(500, "Geist+Mono")]);
+  const display = s7 ?? s8;
   return [
     ...(s5 ? [{ name: "Sans", data: s5, style: "normal" as const, weight: 500 as const }] : []),
     ...(s8 ? [{ name: "Sans", data: s8, style: "normal" as const, weight: 800 as const }] : []),
-    ...(reg ? [{ name: "Serif", data: reg, style: "normal" as const, weight: 400 as const }] : []),
-    ...(ita ? [{ name: "Serif", data: ita, style: "italic" as const, weight: 400 as const }] : [])
+    ...(display ? [{ name: "Serif", data: display, style: "normal" as const, weight: 400 as const }, { name: "Serif", data: display, style: "italic" as const, weight: 400 as const }] : []),
+    ...(m5 ? [{ name: "Mono", data: m5, style: "normal" as const, weight: 500 as const }] : [])
   ];
 }

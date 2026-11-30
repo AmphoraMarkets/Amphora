@@ -22,7 +22,7 @@ export default async function Image() {
         <div style={{ fontSize: 30, fontWeight: 800 }}>amphora</div>
         <div style={{ marginLeft: "auto", fontSize: 24, color: "#5B6478" }}>{w?.id ?? ""}</div>
       </div>
-      <div style={{ fontFamily: "Serif", fontSize: 84, lineHeight: 1.02, marginTop: 34 }}>State of HyperEVM Credit</div>
+      <div style={{ fontFamily: "Serif", fontSize: 84, lineHeight: 1.02, letterSpacing: -4, marginTop: 34 }}>State of HyperEVM Credit</div>
       <div style={{ display: "flex", gap: 18, marginTop: 40 }}>
         {lenders.map((g) => <div key={g.key} style={{ display: "flex", alignItems: "center", gap: 14, background: "#fff", borderRadius: 22, padding: "16px 22px" }}><div style={{ display: "flex", width: 52, height: 52, borderRadius: 14, alignItems: "center", justifyContent: "center", background: COL[g.grade]?.[0], color: COL[g.grade]?.[1], fontSize: 32, fontWeight: 800 }}>{g.grade}</div><div style={{ fontSize: 28, fontWeight: 800 }}>{g.name}</div></div>)}
       </div>
