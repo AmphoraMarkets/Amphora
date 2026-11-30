@@ -3,6 +3,16 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 20, date: "2026-11-30", title: "Grades everywhere, weekly report and auto-refinance", tag: "New",
+    items: [
+      "Every Borrow and Earn offer now shows its A–D safety grade, with a 'cheapest with safety' sort.",
+      "System-risk alerts: a push or webhook when a lender, market or vault's grade falls, or a liquidation cascade gets closer.",
+      "State of HyperEVM Credit: a weekly risk report, frozen every Monday, with a share image.",
+      "Auto-refinance for Morpho loans: approve the markets your loan may move between; it moves when one is cheaper by your margin (switches on once deployed).",
+      "Amphora USDC vault: a Morpho vault run by published rules (grades and order-book depth), launching soon."
+    ]
+  },
+  {
     id: 19, date: "2026-11-30", title: "Liquidation map, safety grades and auto-protect", tag: "New",
     items: [
       "Liquidation map: how much collateral lenders would sell at each HYPE, BTC and ETH drop, against the order book.",
