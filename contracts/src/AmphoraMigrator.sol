@@ -88,7 +88,21 @@ contract AmphoraMigrator {
         if (msg.sender != owner) revert NotOwner();
         felixBranch[id] = FelixBranch(bo, coll);
     }
-    function setOwner(address o) external { if (msg.sender != owner) revert NotOwner(); owner = o; }
+    // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
+    address public pendingOwner;
+    event OwnershipTransferStarted(address indexed from, address indexed to);
+    event OwnershipTransferred(address indexed from, address indexed to);
+
+    /// @notice Step 1 of 2: propose a new owner (or address(0) to cancel). Nothing changes until they accept.
+    function transferOwnership(address o) external { if (msg.sender != owner) revert NotOwner(); pendingOwner = o; emit OwnershipTransferStarted(owner, o); }
+
+    /// @notice Step 2 of 2: the proposed owner takes over.
+    function acceptOwnership() external {
+        if (msg.sender != pendingOwner || msg.sender == address(0)) revert NotOwner();
+        emit OwnershipTransferred(owner, msg.sender);
+        owner = msg.sender;
+        pendingOwner = address(0);
+    }
 
     function id(MarketParams memory m) public pure returns (bytes32) { return keccak256(abi.encode(m)); }
 

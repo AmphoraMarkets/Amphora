@@ -79,7 +79,21 @@ contract AmphoraLiquidator {
 
     function setKeeper(address k) external { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero address"); keeper = k; }
     function setBeneficiary(address b) external { if (msg.sender != owner) revert NotOwner(); require(b != address(0), "zero address"); beneficiary = b; }
-    function transferOwnership(address o) external { if (msg.sender != owner) revert NotOwner(); require(o != address(0), "zero address"); owner = o; }
+    // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
+    address public pendingOwner;
+    event OwnershipTransferStarted(address indexed from, address indexed to);
+    event OwnershipTransferred(address indexed from, address indexed to);
+
+    /// @notice Step 1 of 2: propose a new owner (or address(0) to cancel). Nothing changes until they accept.
+    function transferOwnership(address o) external { if (msg.sender != owner) revert NotOwner(); pendingOwner = o; emit OwnershipTransferStarted(owner, o); }
+
+    /// @notice Step 2 of 2: the proposed owner takes over.
+    function acceptOwnership() external {
+        if (msg.sender != pendingOwner || msg.sender == address(0)) revert NotOwner();
+        emit OwnershipTransferred(owner, msg.sender);
+        owner = msg.sender;
+        pendingOwner = address(0);
+    }
 
     /// @notice Sends anything left here (dust, mistaken transfers) to the beneficiary.
     function sweep(address token) external { if (msg.sender != owner && msg.sender != keeper) revert NotKeeper(); _sweep(token); }

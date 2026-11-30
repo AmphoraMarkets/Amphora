@@ -429,3 +429,11 @@ Residual risks and recommendations:
 - Users grant several long-lived permissions (Morpho authorization, aToken approvals, credit delegation). The UI revokes Morpho authorization at the end of one-shot flows; keeper features need them while on. A "permissions" page listing and revoking all of them is recommended.
 - feUSD liquidity is thin; Felix closes can be impossible within the user's slippage.
 - These contracts are self-reviewed only. Before meaningful TVL, get an independent audit and start with deposit caps.
+
+## Two-step ownership (30 Nov 2026)
+
+Every owned contract (AutoRefi, AaveGuard, AutoYield, FelixGuard, Liquidator, Protector, Migrator, Refinancer,
+PreLiquidator, Stops, RateOrder) now hands ownership over in two steps: `transferOwnership(o)` only proposes `o`
+(the current owner can re-propose or cancel with `address(0)`), and nothing changes until `o` calls
+`acceptOwnership()`. A mistyped address can no longer lock a contract. `setOwner` is gone. AmphoraMarket and
+AmphoraRiskOracle already worked this way. Covered by `test/Ownership.test.js` for all eleven contracts.
