@@ -33,6 +33,8 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx next build
         env: { NEXT_TELEMETRY_DISABLED: "1" }
+      - name: JavaScript size budget (landing, app, key pages)
+        run: node scripts/jsBudget.mjs
       - run: npx playwright install --with-deps chromium
       - name: Look and accessibility (layout on phone and desktop, WCAG A/AA, keyboard menu)
         run: |
