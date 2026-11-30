@@ -6,6 +6,8 @@ import { FELIX, FELIX_GUARD, felixGuardAbi, managersAbi, type FelixTrove } from 
 import { usd } from "@/lib/format";
 import { Notice, Sheet, StepList } from "./Sheet";
 import { useSteps } from "./useSteps";
+import { ratioPreview, ltvPreview, stopPreview } from "@/lib/guardPreview";
+import { GuardPreview } from "./GuardPreview";
 
 const USDC = "0xb88339CB7199b77E23DB6E890353E22632Ba630f";
 
@@ -51,6 +53,8 @@ export default function FelixGuard({ trove: t, onClose }: { trove: FelixTrove; o
     }
   });
   const s = Number(stop) || 0, tk = Number(take) || 0;
+  const prev = protect ? ratioPreview({ collUsd: t.coll * t.price, debtUsd: t.debt, price: t.price, lt: 1, trigger, target }) : null;
+  const stopPrev = s > 0 && s < t.price ? { price: s, ...stopPreview({ collUnits: t.coll, debtUsd: t.debt * (1 + (depth.data ?? 0)), stop: s, slippagePct: slip }) } : null;
   const branchOk = t.branch === "HYPE" || t.branch === "kHYPE";
   const valid = branchOk && !!q.data && (protect || s > 0 || tk > 0) && (!protect || (trigger >= 1.05 && target >= trigger + 0.1)) && (s === 0 || s < t.price) && (tk === 0 || tk > t.price);
 
@@ -94,6 +98,7 @@ export default function FelixGuard({ trove: t, onClose }: { trove: FelixTrove; o
             {protect && <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>Act at ratio {num(trigger, setTrigger, 0.05)} and bring it back to {num(target, setTarget, 0.1)} <span style={{ color: "var(--muted)", fontSize: 12 }}>(Felix liquidates at {t.mcr.toFixed(2)})</span></div>}
             <label style={{ fontSize: 12, color: "var(--muted)", display: "flex", flexDirection: "column", gap: 4 }}>Stop-loss: close if {t.branch} falls to (USD, empty for none)<input style={inp} inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value.replace(/[^0-9.]/g, ""))} /></label>
             <label style={{ fontSize: 12, color: "var(--muted)", display: "flex", flexDirection: "column", gap: 4 }}>Take-profit: close if {t.branch} rises to (USD, empty for none)<input style={inp} inputMode="decimal" value={take} onChange={(e) => setTake(e.target.value.replace(/[^0-9.]/g, ""))} /></label>
+            <GuardPreview prev={prev} asset={t.branch} debtSymbol="feUSD" ratioLabel="collateral ratio" fmt={(x) => `${(x * 100).toFixed(0)}%`} already={icr <= trigger} stop={stopPrev} />
             <label style={{ fontSize: 12, color: "var(--muted)", display: "flex", flexDirection: "column", gap: 4 }}>Worst price accepted vs oracle (both swaps)
               <span style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="range" min={0.5} max={5} step={0.5} value={slip} onChange={(e) => setSlip(Number(e.target.value))} style={{ flex: 1 }} /><b className="num" style={{ color: "var(--ink)", minWidth: 50, textAlign: "right" }}>{slip}%</b></span></label>
             {depth.data != null && depth.data * 100 > slip && (s > 0 || tk > 0) && <Notice tone="warn">Buying {usd(t.debt, true)} of feUSD to close this trove costs about {(depth.data * 100).toFixed(1)}% today, more than your {slip}% limit, so a stop would not go through. Raise the limit, lower the debt, or use auto-protect only.</Notice>}

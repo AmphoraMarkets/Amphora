@@ -4,9 +4,10 @@ import { useAccount, usePublicClient } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
 import type { Hex } from "viem";
 import { MORPHO, PROTECTOR, morphoAbi, protectorAbi, toParams, type MorphoPosition } from "@/lib/morpho";
-import { usd } from "@/lib/format";
 import { Notice, Sheet, StepList } from "./Sheet";
 import { useSteps } from "./useSteps";
+import { ratioPreview, ltvPreview, stopPreview } from "@/lib/guardPreview";
+import { GuardPreview } from "./GuardPreview";
 
 const p100 = (n: number, d = 0) => `${(n * 100).toFixed(d)}%`;
 
@@ -45,8 +46,7 @@ export default function AutoProtect({ pos: p, onClose }: { pos: MorphoPosition; 
   const [slip, setSlip] = useState(1);
   const on = !!state?.active;
   const valid = trigger <= maxTrigger && target + 5 <= trigger && target >= 10 && slip > 0 && slip <= 5;
-  // Collateral price at which the keeper would act, for this loan's current size.
-  const actPx = p.collateral > 0 ? p.debtUsd / (p.collateral * (trigger / 100)) : 0;
+  const prev = p.collateral > 0 ? ltvPreview({ collUsd: p.collateralUsd, debtUsd: p.debtUsd, price: p.collateralUsd / p.collateral, trigger: trigger / 100, target: target / 100 }) : null;
 
   async function save() {
     const plan = [
@@ -94,7 +94,7 @@ export default function AutoProtect({ pos: p, onClose }: { pos: MorphoPosition; 
         {field("Act when LTV reaches", trigger, (n) => { setTrigger(n); if (target > n - 5) setTarget(n - 5); }, Math.max(15, Math.ceil(ltv * 100) + 1), maxTrigger)}
         {field("Bring it back to", target, setTarget, 10, trigger - 5)}
         {field("Worst price accepted vs oracle", slip, setSlip, 0.5, 5, 0.5)}
-        {actPx > 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>At today&apos;s size that is if {p.market.collateral.symbol} falls to about {usd(actPx)}. Each time it acts, part of your {p.market.collateral.symbol} is sold.</div>}
+        <GuardPreview prev={prev} asset={p.market.collateral.symbol} debtSymbol={p.market.loan.symbol} ratioLabel="LTV" fmt={(x) => `${(x * 100).toFixed(1)}%`} already={ltv * 100 >= trigger} />
         {ltv * 100 >= trigger && <Notice tone="warn">Your loan is already above this trigger, so the keeper would act on its next check (within 5 minutes).</Notice>}
         <Notice tone="ok">Amphora&apos;s keeper checks every 5 minutes; a fast crash can still outrun it, so keep liquidation alerts on. It needs Morpho permission for the Amphora Protector contract, which can only do what your settings allow. No fee.</Notice>
         <StepList steps={tx.steps} />

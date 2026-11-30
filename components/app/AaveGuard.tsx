@@ -6,6 +6,8 @@ import { AAVE_GUARD, AAVE_MARKETS, aaveGuardAbi, erc20Abi, reserveTokensAbi, typ
 import { usd } from "@/lib/format";
 import { Notice, Sheet, StepList } from "./Sheet";
 import { useSteps } from "./useSteps";
+import { ratioPreview, ltvPreview, stopPreview } from "@/lib/guardPreview";
+import { GuardPreview } from "./GuardPreview";
 
 type Pick = { coll: LenderPosition["supplied"][number]; debt: LenderPosition["borrowed"][number] };
 const pairOf = (p: LenderPosition): Pick | null => {
@@ -56,6 +58,8 @@ export default function AaveGuard({ pos: p, onClose }: { pos: LenderPosition; on
   const [slip, setSlip] = useState(1);
   if (!pair) return <Sheet title="Auto-protect and stops" onClose={onClose}><Notice tone="warn">This works for a loan with collateral and debt on {p.name}.</Notice></Sheet>;
   const px = state?.price ?? 0, s = Number(stop) || 0, t = Number(take) || 0;
+  const prev = protect && px ? ratioPreview({ collUsd: p.collateralUsd, debtUsd: p.debtUsd, price: px, lt: p.liqThreshold, trigger, target }) : null;
+  const stopPrev = s > 0 && s < px ? { price: s, ...stopPreview({ collUnits: pair.coll.amount, debtUsd: p.debtUsd, stop: s, slippagePct: slip }) } : null;
   const valid = !!state && (protect || s > 0 || t > 0) && (!protect || (trigger >= 1.02 && target >= trigger + 0.1)) && (s === 0 || s < px) && (t === 0 || t > px);
   async function save() {
     if (!state || !address) return;
@@ -89,6 +93,7 @@ export default function AaveGuard({ pos: p, onClose }: { pos: LenderPosition; on
         {protect && <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>Act at health {num(trigger, setTrigger, 0.05)} and bring it back to {num(target, setTarget, 0.1)}</div>}
         <label style={{ fontSize: 12, color: "var(--muted)", display: "flex", flexDirection: "column", gap: 4 }}>Stop-loss: close if {pair.coll.symbol} falls to (USD, empty for none)<input style={inp} inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value.replace(/[^0-9.]/g, ""))} /></label>
         <label style={{ fontSize: 12, color: "var(--muted)", display: "flex", flexDirection: "column", gap: 4 }}>Take-profit: close if {pair.coll.symbol} rises to (USD, empty for none)<input style={inp} inputMode="decimal" value={take} onChange={(e) => setTake(e.target.value.replace(/[^0-9.]/g, ""))} /></label>
+        <GuardPreview prev={prev} asset={pair.coll.symbol} debtSymbol={pair.debt.symbol} ratioLabel="health" fmt={(x) => x.toFixed(2)} already={hf <= trigger} stop={stopPrev} />
         <label style={{ fontSize: 12, color: "var(--muted)", display: "flex", flexDirection: "column", gap: 4 }}>Worst sale price accepted vs oracle
           <span style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="range" min={0.5} max={5} step={0.5} value={slip} onChange={(e) => setSlip(Number(e.target.value))} style={{ flex: 1 }} /><b className="num" style={{ color: "var(--ink)", minWidth: 50, textAlign: "right" }}>{slip}%</b></span></label>
         <Notice tone="warn">Checked every 5 minutes; a fast crash can still beat it, so keep liquidation alerts on. The permission lets the guard move your {pair.coll.symbol} aToken only through its own rules; turning the guard off also removes it. No fee.</Notice>
