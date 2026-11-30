@@ -9,7 +9,12 @@ RPCS+=("https://rpc.hyperliquid.xyz/evm" "https://rpc.hypurrscan.io" "https://hy
 rpc() { curl -s -m 10 localhost:8545 -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":$2}"; }
 for u in "${RPCS[@]}"; do
   echo "fork: trying ${u%%\?*}"
-  (cd contracts && nohup npx hardhat node --fork "$u" --port 8545 > ../hardhat.log 2>&1 &)
+  # Pin the fork to a block a few behind the head: Hardhat then keeps upstream reads on disk, so retries and repeated
+  # reads in the same run hit its cache instead of the rate-limited RPC.
+  head=$(curl -s -m 10 "$u" -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}' | sed -n 's/.*"result":"\(0x[0-9a-fA-F]*\)".*/\1/p')
+  pin=()
+  [ -n "$head" ] && pin=(--fork-block-number $(( head - 3 ))) && echo "fork: pinned at block $(( head - 3 ))"
+  (cd contracts && nohup npx hardhat node --fork "$u" "${pin[@]}" --port 8545 > ../hardhat.log 2>&1 &)
   for i in $(seq 1 45); do
     if rpc eth_blockNumber '[]' | grep -q '"result"'; then
       # A real read through the fork proves the upstream serves state, not just that the node started.
