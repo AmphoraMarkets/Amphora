@@ -44,6 +44,13 @@ async function readJson<T>(path: string): Promise<T | null> {
 }
 const writeJson = (path: string, v: unknown) => put(path, JSON.stringify(v), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
 
+/** When each scheduled job last finished (ms), for the backup scheduler. */
+export async function lastBeats(): Promise<Record<string, number | null>> {
+  const out: Record<string, number | null> = {};
+  for (const j of JOBS) out[j.id] = (await readJson<{ at: number }>(beatPath(j.id)))?.at ?? null;
+  return out;
+}
+
 /** Scheduled jobs call this at the end of each run. */
 export async function beat(job: string, ok = true) {
   if (!hasBlob()) return;
