@@ -7,6 +7,7 @@ import { morphoVaults } from "@/lib/morphoApi";
 import { loadRisk } from "@/lib/riskdata";
 import { vaultFlags } from "@/lib/vaultFlags";
 import { EXPLORER } from "@/lib/chains";
+import { VaultStressCard } from "@/components/VaultStressCard";
 
 export const revalidate = 300;
 export const maxDuration = 60;
@@ -74,6 +75,7 @@ export default async function Vault({ params }: { params: Promise<{ address: str
           <span style={{ fontSize: 12, color: "var(--muted)" }}>&ldquo;Withdrawable&rdquo; is the part of the vault&apos;s supply in each market that borrowers have not taken. Oracle per market: {v.alloc.filter((a) => a.collateral !== "idle").map((a) => <a key={a.marketId} href={`${EXPLORER}/address/${a.oracle}`} target="_blank" rel="noopener" style={{ marginRight: 8 }}>{a.collateral}</a>)}</span>
         </div>
       )}
+      <VaultStressCard address={v.address} />
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}><Link href={`/app/earn?tab=pools&asset=${v.asset.symbol === "WHYPE" ? "HYPE" : v.asset.symbol === "USD₮0" ? "USDT0" : v.asset.symbol}`}>Deposit or compare in Earn</Link> · <Link href="/vaults">All vaults</Link> · Not advice; check the curator&apos;s own docs too.</p>
     </main>
   );
