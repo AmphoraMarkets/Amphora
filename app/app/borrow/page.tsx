@@ -13,6 +13,7 @@ import { pct, usd, num } from "@/lib/format";
 import Ticker from "@/components/app/Ticker";
 import RateHistory from "@/components/app/RateHistory";
 import RateAlerts from "@/components/app/RateAlerts";
+import { GRADE_PENALTY, GradeBadge, useGrades } from "@/components/app/GradeBadge";
 
 const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
@@ -79,13 +80,18 @@ function BorrowInner() {
     const r = impact.data?.[q.lender.id];
     return r ? Math.max(0, q.borrowApy + (r.after - r.now)) : q.borrowApy;
   };
+  const grades = useGrades();
+  const [bySafety, setBySafety] = useState(false);
+  const gradeOf = (q: { lender: { id: string }; market?: { id: string } }) => grades.data?.[q.lender.id === "morpho" && q.market ? `morpho:${q.market.id.toLowerCase()}` : q.lender.id];
   const quotes = useMemo(() => {
     const list = rates.data?.quotes ?? [];
-    if (!impact.data || !Object.keys(impact.data).length) return list;
-    // Rank by the rate you would actually pay after your own borrow moves it.
-    return [...list].sort((x, y) => Number(y.open !== false) - Number(x.open !== false) || after(x) - after(y));
+    const hasImpact = !!impact.data && Object.keys(impact.data).length > 0;
+    if (!hasImpact && !bySafety) return list;
+    // Rank by the rate you would actually pay after your own borrow moves it, optionally plus a penalty for lower grades.
+    const cost = (q: (typeof list)[number]) => (hasImpact ? after(q) : q.borrowApy) + (bySafety ? GRADE_PENALTY[gradeOf(q)?.grade ?? "C"] : 0);
+    return [...list].sort((x, y) => Number(y.open !== false) - Number(x.open !== false) || cost(x) - cost(y));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rates.data, impact.data]);
+  }, [rates.data, impact.data, bySafety, grades.data]);
   const morphoMarket = quotes.find((q) => q.lender.id === "morpho")?.market;
   const status = ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "var(--ok-fg)", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "var(--warn-fg)", fill: "#F2B544" } : { t: "Above safe limit", c: "var(--err-fg)", fill: "#E0704F" };
   const level = 70 + (ltv / 90) * 46;
@@ -142,6 +148,10 @@ function BorrowInner() {
           <div className="label">Route race · {borrow} vs {collateral}</div>
           <button onClick={() => rates.refetch()} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontSize: 14, fontWeight: 600, minHeight: 44, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}><Icon name="refresh" size={16} />Refresh</button>
         </div>
+        <div role="group" aria-label="Sort offers" style={{ display: "flex", gap: 6, fontSize: 13 }}>
+          {([[false, "Cheapest"], [true, "Cheapest with safety"]] as const).map(([v, l]) => <button key={l} onClick={() => setBySafety(v)} aria-pressed={bySafety === v} style={{ minHeight: 34, padding: "0 12px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, background: bySafety === v ? "var(--navy)" : "var(--surface)", color: bySafety === v ? "var(--on-navy)" : "var(--ink)", boxShadow: bySafety === v ? "none" : "inset 0 0 0 1px var(--line-2)" }}>{l}</button>)}
+          {bySafety && <span style={{ alignSelf: "center", color: "var(--muted)", fontSize: 12 }}>B +0.5, C +1.5, D +3 points</span>}
+        </div>
         {(racing || rates.isLoading) && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} h={86} />)}
         {!racing && !rates.isLoading && quotes.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No live lender offers {borrow} against {collateral} right now. Try another pair.</div>}
         {!racing && quotes.map((q, i) => {
@@ -155,7 +165,7 @@ function BorrowInner() {
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <Logo name={q.lender.name} size={38} />
                 <div style={{ flexGrow: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{q.lender.name}{best && <span className="pill pill-deep">Best</span>}{!open && <span className="pill pill-none">Closed</span>}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{q.lender.name}<GradeBadge g={gradeOf(q)} />{best && <span className="pill pill-deep">Best</span>}{!open && <span className="pill pill-none">Closed</span>}</div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>{open ? `HyperEVM · ${q.note ?? (q.lender.kind === "cdp" ? "mints feUSD" : "variable rate")}` : `Not accepting new loans: ${q.status}`}</div>
                 </div>
                 <div style={{ textAlign: "right" }}>

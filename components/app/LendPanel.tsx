@@ -1,4 +1,5 @@
 "use client";
+import { GradeBadge, useGrades } from "./GradeBadge";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -95,6 +96,8 @@ export default function LendPanel() {
   const mine = (pos.data?.positions ?? []).flatMap((p) => p.supplied.filter((s) => s.symbol === POS_SYMBOL[asset]).map((s) => ({ lender: p.name, lenderId: p.id, amount: s.amount, free: p.debtUsd < 0.01 })));
   const myVaults = (vpos.data ?? []).filter((v) => v.vault.asset.address.toLowerCase() === a.address.toLowerCase());
   const offers = (q.data?.offers ?? []).slice().sort((x, y) => Number(y.open) - Number(x.open) || y.apy - x.apy);
+  const grades = useGrades();
+  const gradeOf = (o: LendOffer) => grades.data?.[o.vault ? `vault:${o.vault.toLowerCase()}` : o.lenderId];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div className="label">Lend from your wallet</div>
@@ -106,7 +109,7 @@ export default function LendPanel() {
         <div key={o.vault ?? o.lenderId} className="card rise" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12, opacity: o.open ? 1 : 0.6, ...(i === 0 && o.open ? { boxShadow: "inset 0 0 0 2px var(--aqua), 0 10px 24px rgba(34,179,154,0.12)" } : {}) }}>
           <Logo name={o.logo ?? o.name} size={36} />
           <div style={{ flexGrow: 1, minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{o.name}{i === 0 && o.open && <span className="pill pill-deep">Best</span>}{!o.open && <span className="pill pill-none">{o.kind === "vault" ? "Full" : "Closed"}</span>}{o.open && o.liquidShare != null && o.liquidShare < BUSY_BELOW && <span className="pill pill-thin" title="Most of the money here is lent out: withdrawals may have to wait until borrowers repay.">Busy</span>}</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{o.name}<GradeBadge g={gradeOf(o)} />{i === 0 && o.open && <span className="pill pill-deep">Best</span>}{!o.open && <span className="pill pill-none">{o.kind === "vault" ? "Full" : "Closed"}</span>}{o.open && o.liquidShare != null && o.liquidShare < BUSY_BELOW && <span className="pill pill-thin" title="Most of the money here is lent out: withdrawals may have to wait until borrowers repay.">Busy</span>}</div>
             <div style={{ fontSize: 12, color: "var(--muted)" }}>{o.open ? <>{o.kind === "vault" ? "Morpho vault · " : ""}{usd(o.tvlUsd, true)} supplied{o.roomUsd != null && o.roomUsd < 1_000_000 ? ` · room ${usd(o.roomUsd, true)}` : ""}{o.liquidShare != null ? ` · ${o.liquidShare < 0.995 ? `${Math.round(o.liquidShare * 100)}%` : "all"} withdrawable now` : ""}{o.vault && <> · <Link href={`/vaults/${o.vault}`} style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>X-ray</Link></>}</> : `Not accepting deposits: ${o.reason}`}</div>
           </div>
           <div className="num" style={{ fontSize: 18, fontWeight: 600, color: "var(--aqua-deep)" }}>{pct(o.apy / 100, 2)}</div>

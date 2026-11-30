@@ -24,6 +24,7 @@ export default async function GradesPage() {
   const [gs, hist] = await Promise.all([grades().catch(() => [] as Grade[]), gradeHistory().catch(() => [])]);
   const lenders = gs.filter((g) => g.kind === "lender").sort((a, b) => b.sizeUsd - a.sizeUsd);
   const markets = gs.filter((g) => g.kind === "morpho").sort((a, b) => b.sizeUsd - a.sizeUsd);
+  const vaults = gs.filter((g) => g.kind === "vault").sort((a, b) => b.sizeUsd - a.sizeUsd);
   const spark = (key: string) => {
     const pts = hist.slice(-60).map((d) => d.s[key]).filter((x): x is number => typeof x === "number");
     if (pts.length < 2) return null;
@@ -64,6 +65,8 @@ export default async function GradesPage() {
       {gs.length === 0 && <div className="card" style={{ fontSize: 14 }}>Temporarily unavailable.</div>}
       {lenders.length > 0 && <div className="label" style={{ marginTop: 6 }}>Lenders</div>}
       {lenders.map((g) => <Row key={g.key} g={g} />)}
+      {vaults.length > 0 && <div className="label" style={{ marginTop: 6 }}>Morpho vaults · from the markets they lend to</div>}
+      {vaults.map((g) => <Row key={g.key} g={g} />)}
       {markets.length > 0 && <div className="label" style={{ marginTop: 6 }}>Morpho markets</div>}
       {markets.map((g) => <Row key={g.key} g={g} />)}
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Weights: oracle 30, liquidation depth 30, bad debt 15, withdrawals 15, concentration 10; checks that do not apply are left out. Grades are a starting point for your own research, not advice. <Link href="/lenders">Lender X-ray</Link> · <Link href="/morpho">Morpho markets</Link></p>

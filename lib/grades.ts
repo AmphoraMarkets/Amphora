@@ -3,6 +3,7 @@ import { aaveXray, felixXray } from "./lenderXray";
 import { readOracles, type OracleRow } from "./oracles";
 import { badDebt } from "./badDebt";
 import { loadRisk } from "./riskdata";
+import { morphoVaults } from "./morphoApi";
 import { riskCoin } from "./vaultFlags";
 import type { RiskRow } from "./risk";
 
@@ -16,7 +17,7 @@ import type { RiskRow } from "./risk";
  *  - Concentration (10): share of debt held by the five largest borrowers (Morpho only, from Morpho's API).
  */
 export type Check = { key: "oracle" | "depth" | "badDebt" | "liquidity" | "concentration"; label: string; score: number; weight: number; note: string };
-export type Grade = { key: string; kind: "lender" | "morpho"; name: string; href: string; sizeUsd: number; score: number; grade: "A" | "B" | "C" | "D"; checks: Check[] };
+export type Grade = { key: string; kind: "lender" | "morpho" | "vault"; name: string; href: string; sizeUsd: number; score: number; grade: "A" | "B" | "C" | "D"; checks: Check[] };
 
 const W = { oracle: 30, depth: 30, badDebt: 15, liquidity: 15, concentration: 10 } as const;
 const LABEL = { oracle: "Oracle", depth: "Liquidation depth", badDebt: "Bad debt", liquidity: "Withdrawals", concentration: "Concentration" } as const;
@@ -77,7 +78,7 @@ async function morphoGrades(risk: RiskRow[], oracles: OracleRow[]): Promise<Grad
     const ds = (debts.get(m.marketId.toLowerCase()) ?? []).sort((a, b) => b - a);
     const tot = ds.reduce((a, x) => a + x, 0);
     if (ds.length >= 3 && tot > 0) { const t5 = ds.slice(0, 5).reduce((a, x) => a + x, 0) / tot; checks.push(chk("concentration", 1 - (t5 - 0.5) / 0.45, `Five largest borrowers hold ${pc(t5)} of the debt.`)); }
-    return finish({ key: `morpho:${m.marketId}`, kind: "morpho", name, href: `/morpho/${m.marketId}`, sizeUsd: supply, checks });
+    return finish({ key: `morpho:${m.marketId.toLowerCase()}`, kind: "morpho", name, href: `/morpho/${m.marketId}`, sizeUsd: supply, checks });
   });
 }
 
@@ -117,6 +118,26 @@ async function felixGrade(risk: RiskRow[], oracles: OracleRow[]): Promise<Grade>
   return finish({ key: "felix", kind: "lender", name: "Felix", href: "/lenders/felix", sizeUsd: coll, checks });
 }
 
+/**
+ * A vault inherits the grades of the markets it lends to, weighted by allocation (idle cash counts as safe; markets
+ * too small to grade count as 60), plus its own withdrawal check.
+ */
+async function vaultGrades(markets: Grade[]): Promise<Grade[]> {
+  const byId = new Map(markets.map((g) => [g.key.slice("morpho:".length).toLowerCase(), g.score]));
+  const vs = (await morphoVaults()).filter((v) => v.tvlUsd >= 100_000 && v.alloc?.length);
+  return vs.map((v) => {
+    const alloc = v.alloc ?? [];
+    const tot = alloc.reduce((a, x) => a + x.usd, 0) || 1;
+    const graded = alloc.reduce((a, x) => a + x.usd * (x.collateral === "idle" ? 1 : byId.get(x.marketId.toLowerCase()) ?? 0.6), 0) / tot;
+    const weak = alloc.filter((x) => x.collateral !== "idle" && (byId.get(x.marketId.toLowerCase()) ?? 0.6) < 0.7 && x.usd / tot > 0.05).map((x) => x.collateral);
+    const checks: Check[] = [
+      { key: "depth", label: "Markets it lends to", score: clamp(graded), weight: 70, note: weak.length ? `More than 5% sits in lower-graded markets: ${[...new Set(weak)].join(", ")}.` : "Lends to well-graded markets." },
+      chk("liquidity", (v.liquidShare ?? 1) / 0.15, `${pc(v.liquidShare ?? 1)} can be withdrawn now.`)
+    ];
+    return finish({ key: `vault:${v.address.toLowerCase()}`, kind: "vault", name: v.name, href: `/vaults/${v.address}`, sizeUsd: v.tvlUsd, checks });
+  });
+}
+
 let memo: { at: number; v: Grade[] } | null = null;
 export async function grades(): Promise<Grade[]> {
   if (memo && Date.now() - memo.at < 10 * 60_000) return memo.v;
@@ -127,7 +148,9 @@ export async function grades(): Promise<Grade[]> {
     felixGrade(risk, oracles).catch(() => null),
     morphoGrades(risk, oracles).catch(() => [] as Grade[])
   ]);
-  const v = parts.flat().filter((g): g is Grade => !!g);
+  const base = parts.flat().filter((g): g is Grade => !!g);
+  const vaults = await vaultGrades(base.filter((g) => g.kind === "morpho")).catch(() => [] as Grade[]);
+  const v = [...base, ...vaults];
   memo = { at: Date.now(), v };
   return v;
 }
