@@ -50,7 +50,7 @@ export default function MyCascade({ positions, morpho, felix, mids }: { position
   if (!ls.length || !q.data) return null;
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}><div className="label">Your spot on the liquidation map</div><Link href="/liquidation-map" style={{ fontSize: 13, color: "var(--aqua-deep)", fontWeight: 600 }}>Full map</Link></div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}><div className="label">Your spot on the liquidation map</div><Link prefetch={false} href="/liquidation-map" style={{ fontSize: 13, color: "var(--aqua-deep)", fontWeight: 600 }}>Full map</Link></div>
       {ls.map((l) => {
         const c = q.data.coins.find((x) => x.coin === l.coin);
         if (!c) return null;

@@ -87,7 +87,7 @@ export default function Start() {
         </ul>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <a href="https://app.hyperliquid.xyz/portfolio" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, fontSize: 14 }}>Open Hyperliquid <Icon name="ext" size={14} /></a>
-          <Link href="/app/swap?to=HYPE" className="btn btn-ghost" style={{ minHeight: 44, fontSize: 14 }}>Swap for HYPE</Link>
+          <Link prefetch={false} href="/app/swap?to=HYPE" className="btn btn-ghost" style={{ minHeight: 44, fontSize: 14 }}>Swap for HYPE</Link>
         </div>
         {s1 && <P>Your HyperEVM balance: <b className="num">{hypeEvm.toLocaleString(undefined, { maximumFractionDigits: 4 })} HYPE</b>{!s2 ? ". Keep at least 0.05 HYPE for gas." : "."}</P>}
       </Step>
@@ -111,7 +111,7 @@ export default function Start() {
             ["/app/earn", "Stake to kHYPE", stake.data?.apy != null ? `${pct(stake.data.apy / 100, 2)} staking APY` : "Kinetiq staking", "earn"],
             ["/app/earn", "Hedge HYPE funding", funding != null ? `${pct(funding, 1)} APR right now` : "delta-neutral", "layers"]
           ].map(([href, t, sub, ic]) => (
-            <Link key={t} href={href} className="card lift" style={{ padding: 14, textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", gap: 6, background: "var(--surface-3)" }}>
+            <Link prefetch={false} key={t} href={href} className="card lift" style={{ padding: 14, textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", gap: 6, background: "var(--surface-3)" }}>
               <span style={{ width: 36, height: 36, borderRadius: 10, background: "#14213D", color: "var(--foam)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={ic} size={18} /></span>
               <span style={{ fontWeight: 600 }}>{t}</span>
               <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{sub}</span>
@@ -122,10 +122,10 @@ export default function Start() {
 
       <Step n={5} title="Try Elysium" done={s5} optional>
         <P>Bridge some HYPE to Elysium, Kinetiq&apos;s fast Hyperliquid L2, and explore its tokens. Deposits arrive in minutes.</P>
-        <div><Link href="/app/elysium" className="btn btn-ghost" style={{ minHeight: 44, fontSize: 14 }}>Open the bridge <Icon name="arrow" size={14} /></Link></div>
+        <div><Link prefetch={false} href="/app/elysium" className="btn btn-ghost" style={{ minHeight: 44, fontSize: 14 }}>Open the bridge <Icon name="arrow" size={14} /></Link></div>
       </Step>
 
-      {done === 4 && <div className="card" style={{ textAlign: "center", fontSize: 15 }}>You&apos;re set. <Link href="/app" style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>Go to your Dashboard</Link></div>}
+      {done === 4 && <div className="card" style={{ textAlign: "center", fontSize: 15 }}>You&apos;re set. <Link prefetch={false} href="/app" style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>Go to your Dashboard</Link></div>}
     </div>
   );
 }

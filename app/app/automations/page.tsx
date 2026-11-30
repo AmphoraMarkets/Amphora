@@ -34,7 +34,7 @@ export default function Automations() {
       {limits.data?.paused && <Notice tone="warn">Keepers are paused right now: they check positions but do not act.</Notice>}
       {!!limits.data?.maxUsd && <Notice tone="warn">Launch period: keepers act on positions up to ${limits.data.maxUsd.toLocaleString("en-US")}.</Notice>}
       {!isConnected ? <WalletButton /> : q.isLoading ? <div className="card" style={{ fontSize: 14, color: "var(--muted)" }}>Reading your settings…</div> : q.data?.error ? <Notice tone="error">{q.data.error}</Notice> : !list.length ? (
-        <div className="card" style={{ fontSize: 14, lineHeight: 1.6, color: "var(--ink-2)" }}>No automation is on. Set one up from a loan&apos;s menu on the <Link href="/app">Dashboard</Link> (protect, stop-loss, auto-refinance), from <Link href="/app/earn">Earn</Link> (auto-yield, auto-repay) or with a rate order on <Link href="/app/borrow">Borrow</Link>.</div>
+        <div className="card" style={{ fontSize: 14, lineHeight: 1.6, color: "var(--ink-2)" }}>No automation is on. Set one up from a loan&apos;s menu on the <Link prefetch={false} href="/app">Dashboard</Link> (protect, stop-loss, auto-refinance), from <Link prefetch={false} href="/app/earn">Earn</Link> (auto-yield, auto-repay) or with a rate order on <Link prefetch={false} href="/app/borrow">Borrow</Link>.</div>
       ) : (
         <>
           {list.map((a) => (
@@ -48,7 +48,7 @@ export default function Automations() {
             </div>
           ))}
           {list.length > 1 && <button onClick={() => off(list)} disabled={tx.running} className="btn btn-dark" style={{ minHeight: 48 }}>{tx.running ? "Confirm in your wallet…" : `Turn all ${list.length} off`}</button>}
-          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.55 }}>Turning one off stops the keeper; the permissions it used stay until you revoke them on <Link href="/app/permissions">Permissions</Link>. What keepers already did is in &ldquo;Done for you&rdquo; on the Dashboard and in <Link href="/app/history">History</Link>.</p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)", lineHeight: 1.55 }}>Turning one off stops the keeper; the permissions it used stay until you revoke them on <Link prefetch={false} href="/app/permissions">Permissions</Link>. What keepers already did is in &ldquo;Done for you&rdquo; on the Dashboard and in <Link prefetch={false} href="/app/history">History</Link>.</p>
         </>
       )}
       <StepList steps={tx.steps} />

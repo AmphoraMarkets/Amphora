@@ -31,7 +31,7 @@ export default async function CoinPage({ params }: { params: Promise<{ coin: str
   const path = pts.map((v, i) => `${i ? "L" : "M"}${(i / Math.max(1, pts.length - 1)) * 300} ${110 - ((v - lo) / (hi - lo || 1)) * 100}`).join(" ");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <Link href="/app/markets" style={{ display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, minHeight: 44, color: "var(--ink-2)", textDecoration: "none", fontWeight: 500 }}><Icon name="back" size={18} />Markets</Link>
+      <Link prefetch={false} href="/app/markets" style={{ display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 6, minHeight: 44, color: "var(--ink-2)", textDecoration: "none", fontWeight: 500 }}><Icon name="back" size={18} />Markets</Link>
       <div className="rise" style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <Logo name={r.coin === "HYPE" ? "HYPE" : r.coin} size={52} />
         <div style={{ flexGrow: 1 }}>
@@ -72,9 +72,9 @@ export default async function CoinPage({ params }: { params: Promise<{ coin: str
         <Stat label="24h volume" value={usd(r.dayVolumeUsd, true)} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-        <Link href="/app/earn" className="btn btn-ghost">Earn funding</Link>
-        <Link href={`/app/borrow?collateral=${r.coin === "HYPE" ? "HYPE" : r.coin === "BTC" ? "BTC" : r.coin === "ETH" ? "ETH" : "HYPE"}`} className="btn btn-dark">Borrow against</Link>
-        <Link href={`/s?t=market&coin=${r.coin}`} className="btn btn-ghost" style={{ gridColumn: "span 2" }}>Share {r.coin} safe LTV</Link>
+        <Link prefetch={false} href="/app/earn" className="btn btn-ghost">Earn funding</Link>
+        <Link prefetch={false} href={`/app/borrow?collateral=${r.coin === "HYPE" ? "HYPE" : r.coin === "BTC" ? "BTC" : r.coin === "ETH" ? "ETH" : "HYPE"}`} className="btn btn-dark">Borrow against</Link>
+        <Link prefetch={false} href={`/s?t=market&coin=${r.coin}`} className="btn btn-ghost" style={{ gridColumn: "span 2" }}>Share {r.coin} safe LTV</Link>
       </div>
     </div>
   );

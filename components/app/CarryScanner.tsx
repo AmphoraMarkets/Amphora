@@ -83,8 +83,8 @@ export default function CarryScanner() {
             <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>≈ {usd((borrowUsd * p.spread) / 100)}/yr</div>
           </div>
           <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Link href={`/app/borrow?collateral=${coll}&borrow=${p.stable}`} className="btn btn-dark" style={{ minHeight: 40, padding: "0 14px", fontSize: 13 }}>1 · Borrow {p.stable}</Link>
-            <Link href={`/app/earn?tab=pools&asset=${p.stable}`} className="btn btn-ghost" style={{ minHeight: 40, padding: "0 14px", fontSize: 13 }}>2 · Lend on {p.o.name}</Link>
+            <Link prefetch={false} href={`/app/borrow?collateral=${coll}&borrow=${p.stable}`} className="btn btn-dark" style={{ minHeight: 40, padding: "0 14px", fontSize: 13 }}>1 · Borrow {p.stable}</Link>
+            <Link prefetch={false} href={`/app/earn?tab=pools&asset=${p.stable}`} className="btn btn-ghost" style={{ minHeight: 40, padding: "0 14px", fontSize: 13 }}>2 · Lend on {p.o.name}</Link>
           </div>
         </div>
       ))}

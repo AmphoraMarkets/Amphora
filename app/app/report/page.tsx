@@ -113,7 +113,7 @@ export default function ReportPage() {
               {r.automated.slice(0, 20).map((a) => <a key={a.hash} href={`https://hyperevmscan.io/tx/${a.hash}`} target="_blank" rel="noopener" style={{ fontSize: 13 }}>{date(a.time)} · {a.action}</a>)}
             </div>
           )}
-          <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.6 }}>For your own records, not tax advice. Hyperliquid figures come from Hyperliquid&apos;s API; lending interest is an estimate; liquidation dates are approximate (from block numbers). Check with your accountant for how your country treats each item. <Link href="/app/history">History</Link></p>
+          <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.6 }}>For your own records, not tax advice. Hyperliquid figures come from Hyperliquid&apos;s API; lending interest is an estimate; liquidation dates are approximate (from block numbers). Check with your accountant for how your country treats each item. <Link prefetch={false} href="/app/history">History</Link></p>
         </>
       )}
     </div>

@@ -111,7 +111,7 @@ export default function DemoDashboard({ onExit }: { onExit: () => void }) {
 
       <div className="card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div style={{ fontSize: 15 }}><b>Ready with your own positions?</b> <span style={{ color: "var(--ink-2)" }}>Read straight from the chain; nothing moves until you sign.</span></div>
-        <span style={{ display: "flex", gap: 8 }}><WalletButton /><Link href="/app/borrow" className="btn btn-ghost" style={{ minHeight: 46, padding: "0 18px" }}>Compare rates</Link></span>
+        <span style={{ display: "flex", gap: 8 }}><WalletButton /><Link prefetch={false} href="/app/borrow" className="btn btn-ghost" style={{ minHeight: 46, padding: "0 18px" }}>Compare rates</Link></span>
       </div>
     </div>
   );

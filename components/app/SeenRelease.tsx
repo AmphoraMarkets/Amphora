@@ -21,7 +21,7 @@ export function WhatsNew() {
     return () => window.removeEventListener("amphora-seen", u);
   }, []);
   return (
-    <Link href="/changelog" aria-label={fresh ? "What's new (new updates)" : "What's new"} title="What's new" style={{ position: "relative", display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: 999, textDecoration: "none", color: "var(--ink-2)", boxShadow: "inset 0 0 0 1.5px var(--line-2)" }}>
+    <Link prefetch={false} href="/changelog" aria-label={fresh ? "What's new (new updates)" : "What's new"} title="What's new" style={{ position: "relative", display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: 999, textDecoration: "none", color: "var(--ink-2)", boxShadow: "inset 0 0 0 1.5px var(--line-2)" }}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z" /></svg>
       {fresh && <span style={{ position: "absolute", top: 7, right: 7, width: 9, height: 9, borderRadius: 999, background: "var(--aqua)", boxShadow: "0 0 0 2px var(--surface)" }} />}
     </Link>

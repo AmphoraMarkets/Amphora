@@ -58,7 +58,7 @@ export default function Markets() {
                       </div>
                     );
                   })}
-                  <Link href={`/app/markets/${r.coin}`} className="btn btn-dark" style={{ minHeight: 46, marginTop: 4, fontSize: 15 }}>Open market <Icon name="arrow" size={16} /></Link>
+                  <Link prefetch={false} href={`/app/markets/${r.coin}`} className="btn btn-dark" style={{ minHeight: 46, marginTop: 4, fontSize: 15 }}>Open market <Icon name="arrow" size={16} /></Link>
                 </div>
               )}
             </div>

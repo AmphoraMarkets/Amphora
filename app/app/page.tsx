@@ -135,7 +135,7 @@ export default function Dashboard() {
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE price</span><span className="num" style={{ fontWeight: 600 }}>{px ? <Ticker value={px} format={(n) => usd(n)} /> : risk.isLoading ? <Skeleton h={16} w={64} /> : "—"}</span></div>
             </>
           )}
-          <Link href="/app/markets" className="btn btn-ghost" style={{ minHeight: 46, fontSize: 15 }}>All markets <Icon name="arrow" size={16} /></Link>
+          <Link prefetch={false} href="/app/markets" className="btn btn-ghost" style={{ minHeight: 46, fontSize: 15 }}>All markets <Icon name="arrow" size={16} /></Link>
         </div>
       </div>
 
@@ -148,7 +148,7 @@ export default function Dashboard() {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6, maxWidth: 720 }}>
         {[["/app/borrow", "Borrow", "borrow"], ["/app/swap", "Swap", "swap"], ["/app/earn", "Earn", "earn"], ["/app/history", "History", "refresh"], ["/app/automations", "Automations", "lock"], ["/app/watch", "Watch", "search"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
-          <Link key={h} href={h} className="card lift" style={{ padding: "12px 4px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 12, fontWeight: 600 }}>
+          <Link prefetch={false} key={h} href={h} className="card lift" style={{ padding: "12px 4px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 12, fontWeight: 600 }}>
             <span style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>{l}
           </Link>
         ))}
@@ -190,7 +190,7 @@ export default function Dashboard() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Hyperliquid positions</div>{connected && <span style={{ fontSize: 13, color: "var(--muted)" }}>{positions.length} open</span>}</div>
         {!connected && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>Connect a wallet to see open positions.</div>}
         {connected && acct.isLoading && <Skeleton h={70} />}
-        {connected && !acct.isLoading && positions.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No open perp positions. <Link href="/app/earn" style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>Start a delta-neutral strategy</Link>.</div>}
+        {connected && !acct.isLoading && positions.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No open perp positions. <Link prefetch={false} href="/app/earn" style={{ color: "var(--aqua-deep)", fontWeight: 600 }}>Start a delta-neutral strategy</Link>.</div>}
         {positions.map((p) => {
           const sz = Number(p.position.szi);
           const coinRisk = risk.data?.assets.find((a) => a.coin === p.position.coin);
