@@ -4,6 +4,7 @@ const FelixOpen = dynamic(() => import("@/components/app/FelixOpen"), { ssr: fal
 const DirectBorrow = dynamic(() => import("@/components/app/DirectBorrow"), { ssr: false });
 const MorphoBorrow = dynamic(() => import("@/components/app/MorphoBorrow"), { ssr: false });
 const SplitBorrow = dynamic(() => import("@/components/app/SplitBorrow"), { ssr: false });
+const LoanBacktest = dynamic(() => import("@/components/app/LoanBacktest"), { ssr: false });
 import type { SplitPlan } from "@/lib/splitBorrow";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -80,6 +81,7 @@ function BorrowInner() {
     queryFn: async () => (await (await fetch(`/api/rates/split?collateral=${collateral}&borrow=${borrow}&amount=${sizeKey}&ltv=${ltv / 100}`)).json()) as SplitPlan
   });
   const [splitOpen, setSplitOpen] = useState(false);
+  const [bt, setBt] = useState(false);
   const impact = useQuery({
     queryKey: ["impact", collateral, borrow, sizeKey],
     enabled: sizeKey > 0 && borrow !== "feUSD",
@@ -164,6 +166,8 @@ function BorrowInner() {
         </div>
         {(racing || rates.isLoading) && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} h={86} />)}
         {!racing && !rates.isLoading && quotes.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No live lender offers {borrow} against {collateral} right now. Try another pair.</div>}
+        {qty > 0 && <button onClick={() => setBt(true)} className="btn btn-ghost" style={{ minHeight: 42, fontSize: 14, alignSelf: "flex-start" }}>Backtest this loan: what would the last 90 days have done to it?</button>}
+        {bt && <LoanBacktest collateral={collateral} borrow={borrow} amount={qty} ltv={ltv / 100} onClose={() => setBt(false)} />}
         {!racing && split.data && split.data.legs?.length > 1 && split.data.savingBps >= 5 && (
           <div className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 8, boxShadow: "inset 0 0 0 1.5px var(--aqua)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
