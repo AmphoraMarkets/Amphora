@@ -126,12 +126,13 @@ export default function Dashboard() {
 
         <div className="card rise" style={{ display: "flex", flexDirection: "column", gap: 12, animationDelay: ".08s" }}>
           <div className="label">Market pulse · live</div>
-          {risk.isLoading || rates.isLoading ? <Skeleton h={120} /> : (
+          {/* Each row fills in on its own: the depth feed is fast, the lender race can take a few seconds on a cold cache. */}
+          {(
             <>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, alignItems: "center" }}><span style={{ color: "var(--ink-2)", display: "flex", alignItems: "center", gap: 8 }}>{best && <Logo name={best.lender.name} size={20} />}Best USDC borrow vs HYPE</span><span className="num" style={{ fontWeight: 600 }}>{best ? <Ticker value={best.borrowApy / 100} format={(n) => pct(n, 2)} /> : "—"}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE funding now (APR)</span><span className="num" style={{ fontWeight: 600, color: "var(--aqua-deep)" }}>{hype ? <Ticker value={hype.fundingApr} format={(n) => pct(n)} /> : "—"}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE safe LTV</span><span className="num" style={{ fontWeight: 600 }}>{hype ? <Ticker value={hype.safeLtv} format={(n) => pct(n, 1)} /> : "—"}</span></div>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE price</span><span className="num" style={{ fontWeight: 600 }}>{px ? <Ticker value={px} format={(n) => usd(n)} /> : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, alignItems: "center" }}><span style={{ color: "var(--ink-2)", display: "flex", alignItems: "center", gap: 8 }}>{best && <Logo name={best.lender.name} size={20} />}Best USDC borrow vs HYPE</span><span className="num" style={{ fontWeight: 600 }}>{best ? <Ticker value={best.borrowApy / 100} format={(n) => pct(n, 2)} /> : rates.isLoading ? <Skeleton h={16} w={64} /> : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE funding now (APR)</span><span className="num" style={{ fontWeight: 600, color: "var(--aqua-deep)" }}>{hype ? <Ticker value={hype.fundingApr} format={(n) => pct(n)} /> : risk.isLoading ? <Skeleton h={16} w={64} /> : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE safe LTV</span><span className="num" style={{ fontWeight: 600 }}>{hype ? <Ticker value={hype.safeLtv} format={(n) => pct(n, 1)} /> : risk.isLoading ? <Skeleton h={16} w={64} /> : "—"}</span></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: "var(--ink-2)" }}>HYPE price</span><span className="num" style={{ fontWeight: 600 }}>{px ? <Ticker value={px} format={(n) => usd(n)} /> : risk.isLoading ? <Skeleton h={16} w={64} /> : "—"}</span></div>
             </>
           )}
           <Link href="/app/markets" className="btn btn-ghost" style={{ minHeight: 46, fontSize: 15 }}>All markets <Icon name="arrow" size={16} /></Link>

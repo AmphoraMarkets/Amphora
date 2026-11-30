@@ -24,8 +24,8 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
   );
 }
 
-export function Skeleton({ h = 64 }: { h?: number }) {
-  return <div className="shim" style={{ height: h, borderRadius: 18 }} />;
+export function Skeleton({ h = 64, w }: { h?: number; w?: number }) {
+  return <div className="shim" style={{ height: h, width: w, borderRadius: w ? 6 : 18, display: w ? "inline-block" : undefined }} />;
 }
 
 const BODY = "M52 38 C36 42 26 56 26 74 C26 96 40 112 60 121 C80 112 94 96 94 74 C94 56 84 42 68 38 Z";
