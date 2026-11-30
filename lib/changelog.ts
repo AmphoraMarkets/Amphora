@@ -3,6 +3,16 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 22, date: "2026-11-30", title: "Pending changes, incidents, data hub and API keys", tag: "New",
+    items: [
+      "Pending vault changes: what Morpho curators have queued behind their timelock, with countdowns and alerts to holders.",
+      "Incident pages open by themselves for large liquidations, oracles far off and bad debt jumps, with a timeline.",
+      "Data hub: rates, grades, bad debt, liquidations, changes and oracle incidents as CSV or JSON.",
+      "Developer portal: free API keys with 5x limits and a usage view.",
+      "Amphora's own Morpho liquidator, needing no capital (switches on once deployed)."
+    ]
+  },
+  {
     id: 21, date: "2026-11-30", title: "Curators, a risk sandbox and an MCP server", tag: "New",
     items: [
       "Curator scorecard: Morpho curators on HyperEVM compared on what they lend to, paid vs shown yield and activity.",
