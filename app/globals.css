@@ -115,6 +115,9 @@ button { font-family: inherit; }
 
 @media (max-width: 700px) { .hide-sm { display: none !important; } }
 @media (min-width: 701px) { .show-sm { display: none !important; } }
+/* App bar: top tabs only where they fit; tablets use the bottom tab bar like phones. */
+@media (max-width: 1000px) { .hide-md { display: none !important; } }
+@media (min-width: 1001px) { .show-md { display: none !important; } }
 @media (prefers-reduced-motion: reduce) {
   .float, .bar-fill, .bub, .rise { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
 }
@@ -172,3 +175,6 @@ html[data-theme="dark"] .hero-glow { opacity: 0.35; }
 html[data-theme="dark"] .glass.float { background: rgba(22,35,58,0.94); }
 .legal-body p { margin: 0 0 12px; }
 .legal-body ul { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Landing product cards: on tablets two sit side by side and the third spans the row instead of hanging alone. */
+@media (min-width: 701px) and (max-width: 1000px) { .products-grid > :last-child { grid-column: 1 / -1; } }

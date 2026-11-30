@@ -147,7 +147,7 @@ export default async function Landing() {
           {LBL_NUM("01", "What you can do")}
           <h2 className="serif" style={{ margin: 0, fontSize: "clamp(38px, 5.2vw, 72px)", lineHeight: 0.96 }}>Borrow better. <em className="grad">Stay safe.</em> Earn more.</h2>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 14 }}>
+        <div className="products-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 14 }}>
           {/* Borrow */}
           <Link prefetch={false} href="/app/borrow" className="lift" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none" }}>
             <div className="blob" style={{ width: 240, height: 240, right: -80, top: -100, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.4 }} />

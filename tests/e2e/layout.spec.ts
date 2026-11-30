@@ -82,3 +82,20 @@ test("quick search opens a market and a page @mobile", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/app\/markets\/HYPE/);
 });
+
+test.describe("tablet", () => {
+  test.use({ viewport: { width: 768, height: 1024 }, isMobile: false, hasTouch: true });
+  for (const path of ["/", "/app?demo=1", "/app/borrow", "/app/earn"]) {
+    test(`${path} fits a tablet @mobile`, async ({ page }) => {
+      await settle(page, path);
+      const m = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth;
+        const bar = document.querySelector("header");
+        const cut = bar ? [...bar.querySelectorAll("a, button")].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && s.display !== "none" && r.right > vw + 1; }).length : 0;
+        return { scrollW: document.documentElement.scrollWidth, vw, cut };
+      });
+      expect(m.scrollW).toBeLessThanOrEqual(m.vw + 1);
+      expect(m.cut, "top bar controls cut off").toBe(0);
+    });
+  }
+});

@@ -44,7 +44,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           <Link prefetch={false} href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", minHeight: 44 }}>
             <Mark size={26} id="hd" /><Wordmark size={22} />
           </Link>
-          <nav className="hide-sm" aria-label="App" style={{ display: "flex", gap: 4 }}>
+          <nav className="hide-md" aria-label="App" style={{ display: "flex", gap: 4 }}>
             {TABS.map((t) => (
               <Link prefetch={false} key={t.href} href={t.href} aria-current={active(t.href) ? "page" : undefined}
                 style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0 16px", borderRadius: 999, textDecoration: "none", fontSize: 15, fontWeight: 600, color: active(t.href) ? "var(--on-navy)" : "var(--ink-2)", background: active(t.href) ? "var(--navy)" : "transparent" }}>
@@ -56,7 +56,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main style={{ position: "relative", maxWidth: 1080, margin: "0 auto", padding: "28px 20px 130px" }}>{children}</main>
-      <nav className="show-sm glass" aria-label="App" style={{ position: "fixed", left: 14, right: 14, bottom: 16, zIndex: 20, display: "flex", gap: 2, padding: 6, borderRadius: 24 }}>
+      <nav className="show-md glass" aria-label="App" style={{ position: "fixed", left: 14, right: 14, maxWidth: 640, margin: "0 auto", bottom: 16, zIndex: 20, display: "flex", gap: 2, padding: 6, borderRadius: 24 }}>
         {TABS.map((t) => (
           <Link prefetch={false} key={t.href} href={t.href} aria-current={active(t.href) ? "page" : undefined}
             style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, padding: "7px 0", minHeight: 52, borderRadius: 18, textDecoration: "none", fontSize: 11, fontWeight: 600, color: active(t.href) ? "var(--on-navy)" : "var(--ink-2)", background: active(t.href) ? "var(--navy)" : "transparent" }}>
