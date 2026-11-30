@@ -60,7 +60,7 @@ KyberSwap, ERC-4626 vaults).
 ## How to run everything
 
 ```bash
-npm ci && npx hardhat test                 # 238 tests: unit, fuzz, invariants, hostile keeper / router, barrage
+npm ci && npx hardhat test                 # 240 tests: unit, fuzz (FUZZ_RUNS=200 for longer campaigns), invariants, hostile keeper / router, barrage
 npx hardhat coverage                       # coverage report (table below)
 # Fork tests on real HyperEVM state (repo root): see .github/workflows/ci.yml, e.g.
 npx hardhat node --fork https://rpc.hyperliquid.xyz/evm   # in contracts/
