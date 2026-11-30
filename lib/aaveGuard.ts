@@ -1,4 +1,4 @@
-import { createWalletClient, http, parseAbi, type Address, type Hex, type PublicClient } from "viem";
+import { createWalletClient, encodeAbiParameters, http, keccak256, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
@@ -6,6 +6,7 @@ import { evm } from "./onchain";
 import { AAVE_GUARD, AAVE_MARKETS, aaveGuardAbi, dataProviderAbi, poolAbi, reserveTokensAbi } from "./aave";
 import { swapBuild, swapQuote } from "./swap";
 import { logAction } from "./keeperLog";
+import { eachLimit, memo, serial } from "./keeperPool";
 
 /**
  * Keeper for AmphoraAaveGuard (HyperLend / HypurrFi). Borrowers register a guard (pool, collateral, debt) after
@@ -41,29 +42,45 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
   const account = privateKeyToAccount(key);
   const items = opts.items ?? (await readGuards());
   const results: { user: string; lender: string; action: string; status: string; hash?: string }[] = [];
-  const send = async (functionName: "protect" | "close", args: readonly unknown[]) => {
+  const once = serial(), cached = memo();
+  const send = (functionName: "protect" | "close", args: readonly unknown[]) => once(async () => {
     const sim = await client.simulateContract({ account, address: guard, abi: aaveGuardAbi, functionName, args: args as never });
     if (!opts.send) return "simulated";
     const est = await client.estimateContractGas({ account, address: guard, abi: aaveGuardAbi, functionName, args: args as never });
     const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
     const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
     return (await client.waitForTransactionReceipt({ hash })).status + ` ${hash}`;
-  };
-  for (const it of items.slice(0, 200)) {
+  });
+  const price = (pool: Address, a: Address) => cached(`p:${pool}:${a}`, () => client.readContract({ address: guard, abi: aaveGuardAbi, functionName: "price", args: [pool, a] }));
+  const decimals = (a: Address) => cached(`d:${a}`, () => client.readContract({ address: a, abi: decAbi, functionName: "decimals" }));
+  // 1. One multicall per 100 positions reads every guard and health factor; 2. only positions that are due go on,
+  // a few at a time; prices, decimals and token addresses are read once per run.
+  const live = items.filter((it) => AAVE_MARKETS[it.lender]);
+  const keyOf = (it: Item) => keccak256(encodeAbiParameters([{ type: "address" }, { type: "address" }, { type: "address" }], [AAVE_MARKETS[it.lender].pool, it.coll, it.debt]));
+  const state = new Map<Item, { g: readonly [bigint, bigint, bigint, bigint, number, boolean]; hf: bigint }>();
+  for (let i = 0; i < live.length; i += 100) {
+    const chunk = live.slice(i, i + 100);
+    const res = await client.multicall({ allowFailure: true, contracts: chunk.flatMap((it) => [
+      { address: guard, abi: aaveGuardAbi, functionName: "guards", args: [it.user, keyOf(it)] },
+      { address: guard, abi: aaveGuardAbi, functionName: "healthFactor", args: [AAVE_MARKETS[it.lender].pool, it.user] }
+    ] as const) });
+    chunk.forEach((it, j) => {
+      const g = res[2 * j], h = res[2 * j + 1];
+      if (g.status === "success" && h.status === "success") state.set(it, { g: g.result as never, hf: h.result as bigint });
+      else results.push({ user: it.user, lender: it.lender, action: "check", status: "failed: read" });
+    });
+  }
+  await eachLimit(live.filter((it) => state.get(it)?.g[5]), 6, async (it) => {
     const m = AAVE_MARKETS[it.lender];
-    if (!m) continue;
     try {
-      const k = await client.readContract({ address: guard, abi: aaveGuardAbi, functionName: "key", args: [m.pool, it.coll, it.debt] });
-      const [g, hf, pc, pd] = await Promise.all([
-        client.readContract({ address: guard, abi: aaveGuardAbi, functionName: "guards", args: [it.user, k] }),
-        client.readContract({ address: guard, abi: aaveGuardAbi, functionName: "healthFactor", args: [m.pool, it.user] }),
-        client.readContract({ address: guard, abi: aaveGuardAbi, functionName: "price", args: [m.pool, it.coll] }),
-        client.readContract({ address: guard, abi: aaveGuardAbi, functionName: "price", args: [m.pool, it.debt] })
-      ]);
+      const { g, hf } = state.get(it)!;
       const [trigger, target, stop, take, slip, active] = g;
-      if (!active) continue;
-      const [aColl] = await client.readContract({ address: m.dataProvider, abi: reserveTokensAbi, functionName: "getReserveTokensAddresses", args: [it.coll] });
-      const [dc, dd] = await Promise.all([client.readContract({ address: it.coll, abi: decAbi, functionName: "decimals" }), client.readContract({ address: it.debt, abi: decAbi, functionName: "decimals" })]);
+      if (!active) return;
+      const [pc, pd] = await Promise.all([price(m.pool, it.coll), price(m.pool, it.debt)]);
+      const due = (stop > 0n && pc <= stop) || (take > 0n && pc >= take) || (trigger > 0n && hf <= trigger);
+      if (!due) return;
+      const [aColl] = await cached(`a:${m.dataProvider}:${it.coll}`, () => client.readContract({ address: m.dataProvider, abi: reserveTokensAbi, functionName: "getReserveTokensAddresses", args: [it.coll] }));
+      const [dc, dd] = await Promise.all([decimals(it.coll), decimals(it.debt)]);
       // 1. Stop / take: close the whole loan.
       if ((stop > 0n && pc <= stop) || (take > 0n && pc >= take)) {
         const all = await client.readContract({ address: aColl, abi: decAbi, functionName: "balanceOf", args: [it.user] });
@@ -74,7 +91,7 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
         }
         results.push({ user: it.user, lender: it.lender, action: take > 0n && pc >= take ? "take-profit" : "stop-loss", status: st });
         if (opts.send) await logAction(it.user, "aaveGuard", `${take > 0n && pc >= take ? "Take-profit" : "Stop-loss"}: closed your ${m.name} loan`, st);
-        continue;
+        return;
       }
       // 2. Protect: deleverage to the target health factor.
       if (trigger > 0n && hf <= trigger) {
@@ -101,6 +118,6 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
         if (opts.send) await logAction(it.user, "aaveGuard", `Auto-protect: deleveraged your ${m.name} loan`, st);
       }
     } catch (e) { results.push({ user: it.user, lender: it.lender, action: "check", status: `failed: ${String((e as Error).message).slice(0, 100)}` }); }
-  }
+  });
   return { watched: items.length, results };
 }
