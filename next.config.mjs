@@ -32,6 +32,7 @@ const nextConfig = {
       { source: "/api/v1/changes", destination: "/api/changes" },
       { source: "/api/v1/oracles", destination: "/api/oracles" },
       { source: "/api/v1/bad-debt", destination: "/api/bad-debt" },
+      { source: "/api/v1/curators", destination: "/api/curators" },
       { source: "/api/v1/vault", destination: "/api/vault" },
       { source: "/api/v1/webhooks", destination: "/api/webhooks" },
       { source: "/api/v1/webhooks/:path*", destination: "/api/webhooks/:path*" },
