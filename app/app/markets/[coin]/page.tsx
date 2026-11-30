@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ coin: str
   const r = await loadCoin(coin).catch(() => null);
   const ltv = r?.safeLtv ? `${Math.round(r.safeLtv * 100)}%` : "not borrowable";
   const description = `${coin} safe LTV right now: ${ltv}. Live order-book depth, liquidity tier, funding and 24h safe-LTV history on Amphora.`;
-  return { title: `${coin} safe LTV and depth`, description, alternates: { canonical: `/app/markets/${coin}` }, openGraph: { title: `${coin} · Amphora`, description } };
+  return { title: `${coin} safe LTV and depth`, description, alternates: { canonical: `/app/markets/${coin}` }, openGraph: { title: `${coin} · Amphora`, description, images: [{ url: `/api/card?t=market&coin=${encodeURIComponent(coin)}`, width: 1200, height: 630 }] }, twitter: { card: "summary_large_image", images: [`/api/card?t=market&coin=${encodeURIComponent(coin)}`] } };
 }
 
 export default async function CoinPage({ params }: { params: Promise<{ coin: string }> }) {
