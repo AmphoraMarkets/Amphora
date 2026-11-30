@@ -5,6 +5,7 @@ import { hyperEvm } from "./chains";
 import { evm } from "./onchain";
 import { MORPHO, REFINANCER, morphoAbi, oracleAbi, refinancerAbi, toParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
+import { eachLimit, memo } from "./keeperPool";
 
 /**
  * Auto-refinance keeper. Borrowers approve a set of Morpho markets and two limits on AmphoraRefinancer; every 30
@@ -41,26 +42,31 @@ export async function findMoves(client: PublicClient = evm as unknown as PublicC
   if (!list.length) return [];
   const mk = new Map((await morphoMarkets()).map((m) => [m.id.toLowerCase(), m]));
   const out: Move[] = [];
-  for (const user of list.slice(0, 200)) {
+  // Rules of every wallet in one multicall per 100; only wallets with auto-refinance on are checked, 6 at a time.
+  const rules = new Map<Address, readonly [number, number, boolean]>();
+  for (let i = 0; i < list.length; i += 100) {
+    const chunk = list.slice(i, i + 100);
+    const res = await client.multicall({ allowFailure: true, contracts: chunk.map((u) => ({ address: refinancer, abi: refinancerAbi, functionName: "rules", args: [u] }) as const) });
+    chunk.forEach((u, j) => { if (res[j].status === "success") rules.set(u, res[j].result as never); });
+  }
+  const marketState = memo();
+  await eachLimit(list.filter((u) => rules.get(u)?.[2]), 6, async (user) => {
     try {
-      const [rule, ids] = await Promise.all([
-        client.readContract({ address: refinancer, abi: refinancerAbi, functionName: "rules", args: [user] }),
-        client.readContract({ address: refinancer, abi: refinancerAbi, functionName: "marketsOf", args: [user] })
-      ]);
-      if (!rule[2]) continue;
+      const rule = rules.get(user)!;
+      const ids = await client.readContract({ address: refinancer, abi: refinancerAbi, functionName: "marketsOf", args: [user] });
       const markets = ids.map((i) => mk.get(i.toLowerCase())).filter((m): m is MorphoMarket => !!m);
       const pos = await client.multicall({ allowFailure: true, contracts: markets.map((m) => ({ address: MORPHO, abi: morphoAbi, functionName: "position" as const, args: [m.id as Hex, user] as const })) });
       const i = pos.findIndex((p) => p.status === "success" && (p.result as readonly bigint[])[1] > 0n);
-      if (i < 0) continue;
+      if (i < 0) return;
       const src = markets[i];
       const [, shares, coll] = pos[i].result as readonly [bigint, bigint, bigint];
-      const st = (await client.readContract({ address: MORPHO, abi: morphoAbi, functionName: "market", args: [src.id as Hex] })) as readonly bigint[];
+      const st = (await marketState(src.id, () => client.readContract({ address: MORPHO, abi: morphoAbi, functionName: "market", args: [src.id as Hex] }))) as readonly bigint[];
       const debt = (shares * (st[2] + 1n) + (st[3] + 1000000n) - 1n) / (st[3] + 1000000n);
       const others = markets.filter((m) => m.id !== src.id && m.loan.address.toLowerCase() === src.loan.address.toLowerCase() && m.collateral.address.toLowerCase() === src.collateral.address.toLowerCase());
-      if (!others.length) continue;
+      if (!others.length) return;
       const [now, ...after] = await client.multicall({ allowFailure: true, contracts: [src, ...others].map((m, j) => ({ address: refinancer, abi: refinancerAbi, functionName: "rateWith" as const, args: [toParams(m.params), j === 0 ? 0n : debt] as const })) });
       const px = await client.multicall({ allowFailure: true, contracts: others.map((m) => ({ address: m.params.oracle, abi: oracleAbi, functionName: "price" as const })) });
-      if (now.status !== "success") continue;
+      if (now.status !== "success") return;
       const gap = (BigInt(rule[0]) * 10n ** 14n) / BigInt(SEC_YEAR);
       let best: Move | null = null;
       others.forEach((d, j) => {
@@ -74,7 +80,7 @@ export async function findMoves(client: PublicClient = evm as unknown as PublicC
       });
       if (best) out.push(best);
     } catch { /* skip this wallet this round */ }
-  }
+  });
   return out;
 }
 

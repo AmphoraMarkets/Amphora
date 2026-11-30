@@ -40,6 +40,7 @@ export async function runAutoYield(opts: { client?: PublicClient; send?: boolean
   const items = opts.items ?? (await readYieldUsers());
   const vaults = opts.vaults ?? (await morphoVaults().catch(() => []));
   const nowTs = Number((await client.getBlock()).timestamp);
+  const results: { user: string; job: string; status: string }[] = [];
   const send = async (functionName: "rebalance" | "harvestToRepay", args: readonly unknown[]) => {
     const sim = await client.simulateContract({ account, address: ay, abi: autoYieldAbi, functionName, args: args as never });
     if (!opts.send) return "simulated";
@@ -48,11 +49,26 @@ export async function runAutoYield(opts: { client?: PublicClient; send?: boolean
     const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
     return (await client.waitForTransactionReceipt({ hash })).status + ` ${hash}`;
   };
-  const results: { user: string; job: string; status: string }[] = [];
-  for (const it of items.slice(0, 300)) {
+  // Both settings of every wallet in one multicall per 50; wallets with nothing due skip the rest.
+  const cfgs = new Map<YieldItem, { y: readonly bigint[]; r: readonly (bigint | number)[] }>();
+  for (let i = 0; i < items.length; i += 50) {
+    const chunk = items.slice(i, i + 50);
+    const res = await client.multicall({ allowFailure: true, contracts: chunk.flatMap((it) => [
+      { address: ay, abi: autoYieldAbi, functionName: "yieldCfg", args: [it.user] },
+      { address: ay, abi: autoYieldAbi, functionName: "repayCfg", args: [it.user] }
+    ] as const) });
+    chunk.forEach((it, j) => {
+      const y = res[2 * j], r = res[2 * j + 1];
+      if (y.status === "success" && r.status === "success") cfgs.set(it, { y: y.result as never, r: r.result as never });
+      else results.push({ user: it.user, job: "check", status: "error: read" });
+    });
+  }
+  const yieldDue = (y: readonly bigint[]) => Number(y[0]) > 0 && nowTs >= Number(y[1]) + Number(y[0]);
+  const repayDue = (r: readonly (bigint | number)[]) => Number(r[5]) !== 0 && nowTs >= Number(r[4]) + Number(r[3]);
+  for (const it of items.filter((x) => { const c = cfgs.get(x); return c && (yieldDue(c.y) || repayDue(c.r)); })) {
     try {
       // 1. Auto-yield.
-      const cfg = await client.readContract({ address: ay, abi: autoYieldAbi, functionName: "yieldCfg", args: [it.user] });
+      const cfg = cfgs.get(it)!.y;
       const same = vaults.filter((v) => v.asset.address.toLowerCase() === it.asset.toLowerCase());
       const listed = (await Promise.all(same.map(async (v) => ({ v, ok: await client.readContract({ address: ay, abi: autoYieldAbi, functionName: "allowedVault", args: [it.user, v.address] }) })))).filter((x) => x.ok).map((x) => x.v);
       if (listed.length > 1 && Number(cfg[0]) > 0 && nowTs >= Number(cfg[1]) + Number(cfg[0])) {
@@ -67,7 +83,7 @@ export async function runAutoYield(opts: { client?: PublicClient; send?: boolean
         }
       }
       // 2. Auto-repay.
-      const rc = await client.readContract({ address: ay, abi: autoYieldAbi, functionName: "repayCfg", args: [it.user] });
+      const rc = cfgs.get(it)!.r as readonly [bigint, bigint, bigint, bigint, bigint, number];
       if (rc[5] !== 0 && nowTs >= Number(rc[4]) + Number(rc[3])) {
         const h = await client.readContract({ address: ay, abi: autoYieldAbi, functionName: "harvestable", args: [it.user] });
         if (h > 0n && h >= rc[2]) {

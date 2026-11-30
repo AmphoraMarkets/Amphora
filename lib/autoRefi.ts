@@ -7,6 +7,7 @@ import { AAVE_MARKETS, reserveTokensAbi } from "./aave";
 import { AUTO_REFI, MORPHO, autoRefiAbi, morphoAbi, toParams, type MarketParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
 import { logAction } from "./keeperLog";
+import { memo } from "./keeperPool";
 
 /**
  * Keeper for AmphoraAutoRefi. A borrower opts in for one loan (where it is now, its collateral and debt token). Every
@@ -45,15 +46,22 @@ export async function runAutoRefi(opts: { client?: PublicClient; send?: boolean;
   const markets = opts.markets ?? (await morphoMarkets().catch(() => []));
   const results: { user: string; status: string }[] = [];
   const nowTs = Number((await client.getBlock()).timestamp);
-  for (const it of items.slice(0, 200)) {
+  const cached = memo();
+  // Every opted-in wallet's settings in one multicall per 100; only active wallets past their cooldown go further.
+  const cfgs = new Map<RefiItem, readonly [number, number | bigint, number | bigint, boolean]>();
+  for (let i = 0; i < items.length; i += 100) {
+    const chunk = items.slice(i, i + 100);
+    const res = await client.multicall({ allowFailure: true, contracts: chunk.map((it) => ({ address: ar, abi: autoRefiAbi, functionName: "cfg", args: [it.user] }) as const) });
+    chunk.forEach((it, j) => { if (res[j].status === "success") cfgs.set(it, res[j].result as never); else results.push({ user: it.user, status: "error: read" }); });
+  }
+  for (const it of items.filter((x) => cfgs.get(x)?.[3])) {
     try {
-      const cfg = await client.readContract({ address: ar, abi: autoRefiAbi, functionName: "cfg", args: [it.user] });
-      if (!cfg[3]) continue;
+      const cfg = cfgs.get(it)!;
       if (nowTs < Number(cfg[2]) + Number(cfg[1])) { results.push({ user: it.user, status: "cooldown" }); continue; }
       // Where is the loan now?
       let from: Venue | null = null, debtAmt = 0n;
       for (const [id, m] of Object.entries(AAVE_MARKETS)) {
-        const [, , v] = await client.readContract({ address: m.dataProvider, abi: reserveTokensAbi, functionName: "getReserveTokensAddresses", args: [it.debt] }).catch(() => [0, 0, "0x0000000000000000000000000000000000000000"] as const);
+        const [, , v] = await cached(`rt:${m.dataProvider}:${it.debt}`, () => client.readContract({ address: m.dataProvider, abi: reserveTokensAbi, functionName: "getReserveTokensAddresses", args: [it.debt] })).catch(() => [0, 0, "0x0000000000000000000000000000000000000000"] as const);
         if (v === "0x0000000000000000000000000000000000000000") continue;
         const d = await client.readContract({ address: v as Address, abi: erc20, functionName: "balanceOf", args: [it.user] });
         if (d > 0n) { from = { kind: "aave", id, pool: m.pool }; debtAmt = d; break; }
@@ -64,7 +72,10 @@ export async function runAutoRefi(opts: { client?: PublicClient; send?: boolean;
         if (p[1] > 0n) { from = { kind: "morpho", market: toParams(x.params), id: x.id, name: `Morpho ${x.collateral.symbol}/${x.loan.symbol}` }; debtAmt = 1n; break; }
       }
       if (!from) { results.push({ user: it.user, status: "no loan" }); continue; }
-      const rate = async (v: Venue) => v.kind === "aave" ? client.readContract({ address: ar, abi: autoRefiAbi, functionName: "aaveRate", args: [v.pool, it.debt] }) : client.readContract({ address: ar, abi: autoRefiAbi, functionName: "morphoRate", args: [v.market] });
+      // Rates are the same for every wallet in a run: read each venue once.
+      const rate = (v: Venue) => v.kind === "aave"
+        ? cached(`ra:${v.pool}:${it.debt}`, () => client.readContract({ address: ar, abi: autoRefiAbi, functionName: "aaveRate", args: [v.pool, it.debt] }))
+        : cached(`rm:${v.id}`, () => client.readContract({ address: ar, abi: autoRefiAbi, functionName: "morphoRate", args: [v.market] }));
       const now = await rate(from);
       const debtUsd = from.kind === "aave" ? Number(debtAmt) / 1e6 : 0;
       const cands: Venue[] = [
