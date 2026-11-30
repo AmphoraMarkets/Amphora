@@ -25,6 +25,7 @@ const StressTest = dynamic(() => import("@/components/app/StressTest"), { ssr: f
 const GasTopUp = dynamic(() => import("@/components/app/GasTopUp"), { ssr: false });
 const CombinedRisk = dynamic(() => import("@/components/app/CombinedRisk"), { ssr: false });
 const ToHyperliquid = dynamic(() => import("@/components/app/ToHyperliquid"), { ssr: false });
+const EmergencyClose = dynamic(() => import("@/components/app/EmergencyClose"), { ssr: false });
 const LoanHedge = dynamic(() => import("@/components/app/LoanHedge"), { ssr: false });
 const ExitCost = dynamic(() => import("@/components/app/ExitCost"), { ssr: false });
 const MyCascade = dynamic(() => import("@/components/app/MyCascade"), { ssr: false });
@@ -45,6 +46,7 @@ export default function Dashboard() {
   const [rescue, setRescue] = useState<string | null>(null);
   const [toHl, setToHl] = useState(false);
   const [hedge, setHedge] = useState(false);
+  const [panic, setPanic] = useState(false);
   const [demo, setDemo] = useState(false);
   useEffect(() => { const q = new URLSearchParams(window.location.search); setRescue(q.get("rescue")); if (q.get("demo") === "1") setDemo(true); }, []);
   const [mounted, setMounted] = useState(false);
@@ -160,6 +162,8 @@ export default function Dashboard() {
             </button>
           )}
           {hedge && loans.data && <LoanHedge loans={loans.data} onClose={() => setHedge(false)} />}
+          {address && ((loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0) + (loans.data?.morpho?.length ?? 0)) > 0 && <button onClick={() => setPanic(true)} style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: "var(--err-fg)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0 }}>Emergency: close all my loans</button>}
+          {panic && loans.data && <EmergencyClose loans={loans.data} onClose={() => setPanic(false)} onDone={() => loans.refetch()} />}
           {address && (
             <button onClick={() => setToHl(true)} className="card lift" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, border: 0, cursor: "pointer", textAlign: "left", color: "var(--ink)" }}>
               <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name="bridge" size={20} /></span>
