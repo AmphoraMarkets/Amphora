@@ -94,7 +94,7 @@ export default function SwapPanel({ from: f0, to: t0 }: { from?: string | null; 
         </div>
       </div>
       <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}><span>You pay</span><button onClick={() => setAmount(String(Math.max(0, from.address === NATIVE ? bal - 0.02 : bal)))} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontSize: 12, cursor: "pointer", minHeight: 28 }}>{mounted && isConnected ? `Balance ${fmt(bal)}` : ""}</button></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)" }}><span>You pay</span>{mounted && isConnected && <button aria-label={`Use full balance, ${fmt(bal)}`} onClick={() => setAmount(String(Math.max(0, from.address === NATIVE ? bal - 0.02 : bal)))} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontSize: 12, cursor: "pointer", minHeight: 28 }}>{`Balance ${fmt(bal)}`}</button>}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <input inputMode="decimal" placeholder="0" aria-label="Amount to pay" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 26, fontWeight: 600, minHeight: 44, outline: "none", color: "var(--ink)" }} />
           <TokenSelect value={from} onChange={setFrom} exclude={to} />

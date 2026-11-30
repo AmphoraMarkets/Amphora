@@ -22,7 +22,7 @@ export default function Markets() {
         <Icon name="search" size={20} color="var(--muted)" />
         <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search market" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 15, minHeight: 48, outline: "none", color: "var(--ink)" }} />
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--muted)", padding: "0 4px 10px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--ink-2)", padding: "0 4px 10px" }}>
         <span>Market · tap for depth</span><span>Tier · safe LTV</span>
       </div>
       {isError && <div className="card">Live market data is unavailable right now. Try again in a moment.</div>}
