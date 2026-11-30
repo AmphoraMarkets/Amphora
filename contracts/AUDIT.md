@@ -265,6 +265,29 @@ Stop-loss and take-profit that close a Morpho position when the market oracle re
 - **Residual risks:** the oracle can lag the market and the keeper runs every 5 minutes, so a gap can pass the stop;
   the order then still executes at the next check if the sale fits the slippage, otherwise it waits.
 
+## AmphoraAaveGuard self-review
+
+Auto-protect and stop-loss / take-profit for HyperLend and HypurrFi (Aave v3 forks), one collateral and one debt
+asset per guard.
+
+- **Access:** only `keeper` calls `protect` / `close`; guards are written by the borrower for themselves; only pools
+  the owner whitelisted (with their data provider) are accepted. The borrower approves the guard on their collateral
+  aToken; turning the guard off in the app also revokes that approval.
+- **Flash loans:** from the pool itself (`flashLoanSimple`); the callback requires the pool of the active run as
+  sender, this contract as initiator and the run's debt asset, and only while a run is active.
+- **Protect:** only at or under `triggerHf` (pool's own health factor); after the run the health factor must be within
+  ±0.1 of `targetHf` (`OutsideTarget`), so the keeper cannot over-sell.
+- **Close:** only when the pool oracle price is at or below `stopPrice` or at or above `takePrice`; repays the whole
+  variable debt in that asset, withdraws all of that collateral, one use.
+- **Price:** the sale must return ≥ oracle value × (1 − slippage), converting with the pool oracle and token decimals,
+  and ≥ flash amount + premium (`TooLittleOut`). Extra proceeds in a protect run repay more debt.
+- **Funds:** router allowance reset; debt and collateral balances swept to the borrower; nothing held between runs.
+- **Tests:** 14 unit tests (`test/AaveGuard.test.js` with an Aave pool mock incl. health factor and flash premium)
+  and a fork test (`scripts/forkAaveGuard.mts`: a real HyperLend WHYPE→USDC loan at health 1.30 protected to 1.605,
+  then closed by a stop with about 5,064 USDC returned). Slither: same accepted classes as the other helpers.
+- **Limits:** the borrower's other debts still count toward health, so a close that would leave other debt
+  under-collateralized reverts in the pool and the guard waits.
+
 ## Run it yourself
 
 ```bash

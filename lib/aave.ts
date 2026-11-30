@@ -69,3 +69,17 @@ export function priceOf(symbol: string, mids: Record<string, number>): number {
   if (/HYPE/.test(symbol)) return mids.HYPE ?? 0;
   return mids[symbol] ?? mids[symbol.replace(/^U(?=BTC|ETH)/, "")] ?? 0;
 }
+
+/** AmphoraAaveGuard (auto-protect + stop/take for HyperLend and HypurrFi loans). Unset until deployed. */
+export const AAVE_GUARD = (process.env.NEXT_PUBLIC_AAVE_GUARD || "") as Address | "";
+export const aaveGuardAbi = parseAbi([
+  "function setGuard(address pool, address coll, address debt, uint64 triggerHf, uint64 targetHf, uint128 stopPrice, uint128 takePrice, uint16 slippageBps)",
+  "function cancel(bytes32 k)",
+  "function key(address pool, address coll, address debt) pure returns (bytes32)",
+  "function guards(address user, bytes32 k) view returns (uint64 triggerHf, uint64 targetHf, uint128 stopPrice, uint128 takePrice, uint16 slippageBps, bool active)",
+  "function healthFactor(address pool, address user) view returns (uint256)",
+  "function price(address pool, address asset) view returns (uint256)",
+  "function protect(address user, address pool, address coll, address debt, uint256 repayAmount, uint256 withdrawAmount, bytes swapData)",
+  "function close(address user, address pool, address coll, address debt, bytes swapData)"
+]);
+export const reserveTokensAbi = parseAbi(["function getReserveTokensAddresses(address asset) view returns (address aTokenAddress, address stableDebtTokenAddress, address variableDebtTokenAddress)"]);

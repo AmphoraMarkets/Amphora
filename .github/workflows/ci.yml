@@ -74,6 +74,8 @@ jobs:
         run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkLiquidator.mts
       - name: Stop orders (stop-loss closes a Morpho position end to end)
         run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkStops.mts
+      - name: HyperLend guard (auto-protect then stop on a real HyperLend loan)
+        run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkAaveGuard.mts
       - name: Logs on failure
         if: failure()
         run: tail -n 80 hardhat.log next.log || true

@@ -10,6 +10,7 @@ import { runKeeper } from "@/lib/keeper";
 import { runProtector } from "@/lib/protector";
 import { runLiquidator } from "@/lib/liquidator";
 import { runStops } from "@/lib/stops";
+import { runAaveGuard } from "@/lib/aaveGuard";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -30,6 +31,8 @@ export async function GET(req: Request) {
   const liquidations = await runLiquidator({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Stop-loss / take-profit orders on Morpho positions.
   const stops = await runStops({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  // HyperLend / HypurrFi guards: auto-protect and stop / take-profit.
+  const aaveGuard = await runAaveGuard({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Oracle monitor: new incidents go to wallets holding that asset on that lender (same path as parameter changes).
   const oracles = await monitorOracles().then(async ({ rows, events }) => ({
     watched: rows.length, off: rows.filter((r) => r.status === "bad").length, pushed: await runParamAlerts(events),
@@ -45,5 +48,5 @@ export async function GET(req: Request) {
   await beat("health", !("error" in health) && !("error" in index));
   // Self-monitoring last, so this run's own heartbeat counts.
   const status = await runStatus().catch((e) => ({ error: String(e).slice(0, 200) }));
-  return NextResponse.json({ ok: true, health, price, index, keeper, protect, liquidations, stops, oracles, hooks, incidents, status });
+  return NextResponse.json({ ok: true, health, price, index, keeper, protect, liquidations, stops, aaveGuard, oracles, hooks, incidents, status });
 }
