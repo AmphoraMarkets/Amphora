@@ -4,7 +4,9 @@ import { expect, test } from "@playwright/test";
 const PAGES: [string, RegExp][] = [
   ["/", /Launch app/i], ["/app", /Dashboard/i], ["/app/borrow", /Borrow|collateral/i], ["/app/earn", /Earn/i],
   ["/app/markets", /Markets?/i], ["/app/swap", /Swap on HyperEVM/i], ["/docs", /How Amphora/i], ["/help", /How to use Amphora/i],
-  ["/changelog", /What.s new/i], ["/numbers", /Amphora in numbers/i], ["/radar", /radar/i], ["/security", /Security/i]
+  ["/changelog", /What.s new/i], ["/numbers", /Amphora in numbers/i], ["/radar", /radar/i], ["/security", /Security/i],
+  ["/app/curate", /Build on Morpho/i], ["/stream", /Live, without polling/i], ["/safe", /Amphora inside your Safe/i],
+  ["/embed/borrow?collateral=HYPE&borrow=USDC", /Borrow via Amphora/i], ["/widget", /Borrow widget/i], ["/app/receive", /Receive a loan/i]
 ];
 
 for (const [path, text] of PAGES) {
@@ -30,4 +32,10 @@ test("demo mode shows a sample portfolio without a wallet @mobile", async ({ pag
 test("help entries open from an error link", async ({ page }) => {
   await page.goto("/help#err-gas");
   await expect(page.locator("details#err-gas")).toHaveAttribute("open", "");
+});
+
+test("backtest a loan from the borrow page", async ({ page }) => {
+  await page.goto("/app/borrow");
+  await page.getByRole("button", { name: /Backtest this loan/ }).click({ timeout: 60_000 });
+  await expect(page.getByText(/Survived|Liquidated/).first()).toBeVisible({ timeout: 90_000 });
 });
