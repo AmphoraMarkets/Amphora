@@ -64,3 +64,13 @@ export const morphoSwapAbi = parseAbi([
   `function leverage(${MP} m, uint256 addCollateral, uint256 borrowAssets, bytes swapData, uint256 minCollateralOut)`,
   `function close(${MP} m, bytes swapData, uint256 minLoanOut)`
 ]);
+
+/** AmphoraProtector (auto-protect: keeper deleverages to the borrower's own target). Unset until deployed. */
+export const PROTECTOR = (process.env.NEXT_PUBLIC_PROTECTOR || "") as Address | "";
+export const protectorAbi = parseAbi([
+  `function setProtection(${MP} m, uint16 triggerBps, uint16 targetBps, uint16 slippageBps)`,
+  "function cancel(bytes32 market)",
+  "function configs(address user, bytes32 market) view returns (uint16 triggerBps, uint16 targetBps, uint16 slippageBps, bool active)",
+  `function ltvBps(${MP} m, address user) view returns (uint256)`,
+  `function protect(${MP} m, address user, uint256 repayAssets, uint256 withdrawCollateral, bytes swapData)`
+]);

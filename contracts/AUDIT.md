@@ -176,6 +176,35 @@ per loan. It holds no user funds and no allowance from users; it only calls Morp
 Risks: the keeper key can only start runs that must end with `minProfit` in the loan token; a wrong swap reverts
 the whole transaction. The owner can change keeper and beneficiary.
 
+## AmphoraProtector self-review
+
+Auto-protect for Morpho borrowers. The borrower stores, on-chain, a trigger LTV, a target LTV and a maximum slippage
+for one market; the keeper may then deleverage that loan, and only within those settings.
+
+- **Who can act:** only `keeper` calls `protect`; only the owner changes the keeper. Settings are written by the
+  borrower alone (`configs[msg.sender]`), and `cancel` removes them. Morpho authorization of the contract is required
+  and can be revoked at any time.
+- **When:** `protect` reverts unless the loan's LTV, at the market's own oracle after `accrueInterest`, is at or
+  above the trigger. Settings must keep the trigger below LLTV and at least 5 points above the target, target ≥ 10%,
+  slippage 0 < s ≤ 5%.
+- **How much:** after the run the LTV must be within ±2 points of the target (`OutsideTarget`), so the keeper can
+  neither sell much more collateral than needed nor do a token run that leaves the loan exposed.
+- **At what price:** swap proceeds must be ≥ oracle value of the collateral sold × (1 − slippage) and ≥ the flash
+  loan (`TooLittleOut`). Only the fixed router is called; its approval is exactly the collateral withdrawn and reset
+  to zero afterwards.
+- **Funds:** the flash loan is repaid by Morpho pulling it back; any extra proceeds repay more debt (shares rounded
+  down so the assets pulled never exceed the extra) and anything left is swept to the borrower. No balance stays.
+- **Reentrancy:** `run_.user` is set before any external call and checked on entry; `onMorphoFlashLoan` accepts only
+  Morpho and only while a run is active. A re-entering router cannot start another run (tested).
+- **Tests:** 12 unit tests (`test/Protector.test.js`: target band, trigger, cancel, slippage, keeper-only, settings
+  bounds, callback access, reentrancy, failing router, USDT-style token, admin) and a fork test
+  (`scripts/forkProtector.mts`: a real kHYPE/USDC loan at 74% brought to 60.0% through KyberSwap). Slither: only the
+  same accepted classes as AmphoraMorphoSwap (low-level calls for non-standard tokens, state cleared after the flash
+  loan under the lock).
+- **Residual risks:** the oracle defines "price"; a manipulated or stale oracle could trigger a sale, but only within
+  the borrower's own slippage bound and only down to the borrower's own target. The keeper runs every 5 minutes, so a
+  fast crash can still reach liquidation first.
+
 ## Run it yourself
 
 ```bash

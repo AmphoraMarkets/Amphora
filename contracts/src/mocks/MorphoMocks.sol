@@ -156,3 +156,9 @@ contract MockPreLiquidation {
         return (seized, repay);
     }
 }
+
+/// @dev Morpho-style oracle stand-in: price of one collateral unit in loan units, scaled by 1e36.
+contract MockOracle {
+    uint256 public price;
+    function set(uint256 p) external { price = p; }
+}

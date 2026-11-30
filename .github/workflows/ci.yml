@@ -64,6 +64,8 @@ jobs:
           cd contracts && npx hardhat run scripts/forkMorphoSwap.js --network localhost
       - name: Pre-liquidation keeper (soft liquidation end to end)
         run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkKeeper.mts
+      - name: Auto-protect (deleverage to the borrower's target end to end)
+        run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkProtector.mts
       - name: Logs on failure
         if: failure()
         run: tail -n 80 hardhat.log next.log || true
