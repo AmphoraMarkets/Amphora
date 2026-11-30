@@ -16,6 +16,7 @@ const LIMITS: [RegExp, number][] = [
   [/^\/api\/report/, 12],            // pages a wallet's whole year from Hyperliquid
   [/^\/api\/webhooks/, 10],          // creates and tests outbound deliveries
   [/^\/api\/keys/, 10],              // creates API keys
+  [/^\/api\/treasury/, 30],          // reads every wallet of a treasury
   [/^\/api\/sandbox/, 20],           // replays every position of a lender
   [/^\/api\/mcp/, 60],               // AI agents
   [/^\/api\//, 240]

@@ -156,3 +156,5 @@ html[data-theme="dark"] .lift:hover { box-shadow: 0 18px 40px rgba(0,0,0,0.45); 
 html[data-theme="dark"] input, html[data-theme="dark"] select { color: var(--ink); }
 html[data-theme="dark"] select, html[data-theme="dark"] option { background: var(--surface); }
 html[data-theme="dark"] ::selection { background: #1f6f63; color: #fff; }
+
+@media print { .no-print { display: none !important; } }
