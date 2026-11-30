@@ -71,6 +71,12 @@ const FOOTER: [string, [string, string][]][] = [
   ["Amphora", [["Help center", "/help"], ["What's new", "/changelog"], ["Status", "/status"], ["Security", "/security"], ["Elysium explorer", "https://elysium.kinetiq.xyz/explorer"]]]
 ];
 
+const AUTOPILOT: { ic: string; t: string; items: string[] }[] = [
+  { ic: "lock", t: "Protect", items: ["Auto-protect sells just enough collateral to bring health back to your target", "Stop-loss and take-profit close the whole loan at your price", "Soft liquidation instead of the full penalty on Morpho"] },
+  { ic: "swap", t: "Move", items: ["Swap the debt token without closing the loan", "Move a loan to a cheaper lender in one transaction", "Hand a loan to another wallet, or close it with its own collateral"] },
+  { ic: "refresh", t: "Automate", items: ["Auto-refinance when another lender is cheaper by your margin", "Rate orders: borrow only at or under your rate", "Auto-yield between your vaults, and repay a loan from its yield"] }
+];
+
 export default async function Landing() {
   const f = await liveFacts();
   const hypeD2 = f.hype?.depth.find((d) => d.band === 0.02)?.bidUsd;
@@ -280,10 +286,37 @@ export default async function Landing() {
         </div>
       </section>
 
+      {/* Autopilot: protect, move, automate */}
+      <section id="autopilot" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(20px, 4vw, 60px)", paddingBottom: "clamp(40px, 6vw, 90px)" }}>
+        {LBL_NUM("03", "Your loan, on autopilot")}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 20, flexWrap: "wrap", margin: "14px 0 22px" }}>
+          <h2 className="serif" style={{ margin: 0, fontSize: "clamp(38px, 5vw, 68px)", lineHeight: 0.96, maxWidth: 760 }}>Protect it, move it, <em className="grad">let it run.</em></h2>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }} aria-label="Works with HyperLend, HypurrFi, Felix and Morpho">
+            {["HyperLend", "HypurrFi", "Felix", "Morpho"].map((n) => <Logo key={n} name={n} size={34} />)}
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(clamp(220px, 28vw, 340px), 1fr))", gap: 10 }}>
+          {AUTOPILOT.map((c) => (
+            <div key={c.t} className="card" style={{ padding: "clamp(16px, 2.2vw, 24px)", display: "flex", flexDirection: "column", gap: 12 }}>
+              <span aria-hidden style={{ width: 44, height: 44, borderRadius: 13, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={c.ic} size={22} /></span>
+              <div className="serif" style={{ fontSize: "clamp(28px, 3vw, 36px)", lineHeight: 1.02 }}>{c.t}</div>
+              <ul style={{ margin: 0, paddingLeft: 18, fontSize: 15, lineHeight: 1.6, color: "var(--ink-2)", display: "flex", flexDirection: "column", gap: 4 }}>
+                {c.items.map((it) => <li key={it}>{it}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginTop: 18 }}>
+          <p style={{ margin: 0, flex: "1 1 360px", fontSize: 15, lineHeight: 1.6, color: "var(--ink-2)" }}>Your limits live in the contract, not with us: the keeper can only act at your trigger, inside your price limit, and never takes funds. See everything that is on, and switch it off in one tap.</p>
+          <Link href="/app/automations" className="btn btn-dark" style={{ minHeight: 48 }}>Your automations <Icon name="arrow" size={16} /></Link>
+          <Link href="/docs/automation" className="btn btn-ghost" style={{ minHeight: 48 }}>How it works</Link>
+        </div>
+      </section>
+
       {/* How it works */}
       <section id="how" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(40px, 6vw, 90px)", paddingBottom: "clamp(40px, 6vw, 90px)" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 28, maxWidth: 720 }}>
-          {LBL_NUM("03", "How it works")}
+          {LBL_NUM("04", "How it works")}
           <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 5.4vw, 76px)", lineHeight: 0.96 }}>Most lending breaks when liquidity is <em className="grad">thin.</em> Ours reads it.</h2>
           <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: "var(--ink-2)" }}>Other lenders trust an oracle price. Amphora checks how much the market can actually absorb, then sets every limit from it.</p>
         </div>
@@ -318,7 +351,7 @@ export default async function Landing() {
         <Landscape variant="dark" peakX={0.72} top={0.35} />
         <div className="wrap" style={{ position: "relative", paddingTop: "clamp(70px, 9vw, 130px)", paddingBottom: "clamp(70px, 9vw, 130px)", display: "flex", flexWrap: "wrap", gap: 48, alignItems: "center" }}>
           <div style={{ flex: "1 1 380px", display: "flex", flexDirection: "column", gap: 18 }}>
-            {LBL_NUM("04", "Risk engine", true)}
+            {LBL_NUM("05", "Risk engine", true)}
             <h2 className="serif" style={{ margin: 0, fontSize: "clamp(42px, 5.6vw, 80px)", lineHeight: 0.95 }}>Safe limits from <em style={{ color: "var(--foam)" }}>real</em> depth.</h2>
             <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: "#A9B4CC", maxWidth: 440 }}>Every market is scored live from the HyperCore order book. Thin markets get small limits, or none at all. Builders can use the same data through the open Risk API.</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
@@ -347,7 +380,7 @@ export default async function Landing() {
       <section id="security" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(70px, 9vw, 130px)", paddingBottom: "clamp(30px, 4vw, 60px)" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 40, alignItems: "flex-start" }}>
           <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 12 }}>
-            {LBL_NUM("05", "Security")}
+            {LBL_NUM("06", "Security")}
             <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 5vw, 68px)", lineHeight: 0.96 }}>Built to be <em>boring</em> where it matters.</h2>
           </div>
           <div style={{ flex: "1.4 1 460px", display: "flex", flexDirection: "column" }}>
@@ -372,7 +405,7 @@ export default async function Landing() {
       {/* FAQ */}
       <section className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(50px, 7vw, 100px)", paddingBottom: "clamp(50px, 7vw, 100px)", display: "flex", flexWrap: "wrap", gap: 40 }}>
         <div style={{ flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 10 }}>
-          {LBL_NUM("06", "FAQ")}
+          {LBL_NUM("07", "FAQ")}
           <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 5vw, 68px)", lineHeight: 0.96 }}>Questions, <em>answered.</em></h2>
         </div>
         <div style={{ flex: "1.4 1 460px", display: "flex", flexDirection: "column", gap: 12 }}>
