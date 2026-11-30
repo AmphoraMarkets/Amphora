@@ -1,6 +1,7 @@
 import { createConfig, createConnector, http, injected } from "wagmi";
 import { walletConnect } from "wagmi/connectors/walletConnect";
 import { coinbaseWallet } from "wagmi/connectors/coinbaseWallet";
+import { safe } from "wagmi/connectors/safe";
 import { elysium, hyperEvm } from "./chains";
 
 const wcProjectId = process.env.NEXT_PUBLIC_WC_PROJECT_ID;
@@ -33,9 +34,14 @@ function lazyCoinbase() {
   });
 }
 
+/** Safe{Wallet} UIs Amphora may run inside as a Safe App (multisig: every step becomes one Safe transaction). */
+export const SAFE_DOMAINS = [/^app\.safe\.global$/, /\.safe\.global$/, /^safe\.onchainden\.com$/];
+export const inIframe = () => { try { return typeof window !== "undefined" && window.self !== window.top; } catch { return true; } };
+
 export const wagmiConfig = createConfig({
   chains: [elysium, hyperEvm],
   connectors: [
+    ...(inIframe() ? [safe({ allowedDomains: SAFE_DOMAINS, shimDisconnect: false })] : []),
     injected(),
     ...(wcProjectId ? [walletConnect({ projectId: wcProjectId, showQrModal: true, metadata: { name: "Amphora", description: "Credit that knows the market", url: site, icons: [`${site}/icons/icon-192.png`] } })] : []),
     lazyCoinbase()

@@ -1,4 +1,5 @@
 /** @type {import('next').NextConfig} */
+const SAFE_FRAME = "frame-ancestors 'self' https://app.safe.global https://*.safe.global https://safe.onchainden.com";
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -13,7 +14,11 @@ const nextConfig = {
         ]
       },
       // Everything except the embeddable widget refuses to be framed.
-      { source: "/((?!embed/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
+      { source: "/((?!embed/|app$|app/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
+      // The app can run as a Safe App: only Safe{Wallet} UIs may frame it.
+      { source: "/app", headers: [{ key: "Content-Security-Policy", value: SAFE_FRAME }] },
+      { source: "/app/:path*", headers: [{ key: "Content-Security-Policy", value: SAFE_FRAME }] },
+      { source: "/:p(manifest.json|app/manifest.json)", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }, { key: "Access-Control-Allow-Methods", value: "GET" }, { key: "Access-Control-Allow-Headers", value: "X-Requested-With, content-type, Authorization" }] },
       { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
       // Public API v1: open to any origin, read-only.
