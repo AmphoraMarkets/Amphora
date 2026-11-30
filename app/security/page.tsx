@@ -19,7 +19,7 @@ const P = ({ children }: { children: React.ReactNode }) => <p style={{ margin: "
 const SCOPE = "https://github.com/AmphoraMarkets/Amphora/blob/main/contracts/AUDIT-SCOPE.md";
 
 export default function Security() {
-  const stats = [["13", "unit tests passing"], ["5,000", "random actions fuzzed"], ["7", "invariants checked every step"], ["0", "Slither findings in our code"]];
+  const stats = [["240", "contract tests passing"], ["84.8%", "branch coverage in scope"], ["7", "invariants checked every step"], ["146", "Slither findings reviewed; new ones fail CI"]];
   const roles = [
     ["Owner", "Queue higher limits (24 h timelock), set caps and roles, take protocol reserves", "Touch user funds, swap the oracle, skip the timelock, exceed 70% LTV"],
     ["Guardian", "Pause new deposits and borrows", "Block repay, withdrawals or liquidations"],
