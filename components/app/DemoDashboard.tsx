@@ -6,6 +6,8 @@ import { useRates, useRisk } from "./hooks";
 import { Logo } from "../Logo";
 import { Mark } from "../Mark";
 import WalletButton from "./WalletButton";
+import { useState } from "react";
+import { Sheet } from "./Sheet";
 import type { LenderPosition } from "@/lib/aave";
 import type { ClearinghouseState } from "@/lib/hl";
 
@@ -15,13 +17,49 @@ const ExitCost = dynamic(() => import("./ExitCost"), { ssr: false });
 const MyCascade = dynamic(() => import("./MyCascade"), { ssr: false });
 
 const usd = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n) >= 100 ? Math.round(Math.abs(n)).toLocaleString("en-US") : Math.abs(n).toFixed(2)}`;
+const num = (n: number, d = 2) => n.toLocaleString("en-US", { maximumFractionDigits: d });
 const Z = "0x0000000000000000000000000000000000000000" as Address;
 
 /**
  * A sample portfolio built from live prices and live rates, so a visitor can see what Amphora does before connecting.
  * Read-only: nothing here can sign; every action points to connecting a wallet.
  */
+/** What each loan tool would do to a demo loan, with the new health and liquidation price. Read-only. */
+function DemoLoanSheet({ p, px, onClose }: { p: LenderPosition; px: number; onClose: () => void }) {
+  const qty = p.supplied[0].amount, debt = p.debtUsd, lt = p.liqThreshold, coin = p.supplied[0].symbol.replace(/^W|^U/, "");
+  const hf = (q: number, d: number) => (d > 0 ? (q * px * lt) / d : Infinity);
+  const liqPx = (q: number, d: number) => d / (q * lt);
+  const add = Math.round(qty * 0.25 * 1000) / 1000, sell = (debt * 0.3) / px;
+  const rows: [string, string, number, number][] = [
+    ["Repay 30%", `Pay back ${usd(debt * 0.3)} ${p.borrowed[0].symbol} from your wallet.`, qty, debt * 0.7],
+    [`Add ${add} ${coin}`, "More collateral; nothing is sold.", qty + add, debt],
+    ["Repay with collateral", `Sell about ${num(sell, coin === "BTC" ? 4 : 2)} ${coin} to clear 30% of the debt in one transaction.`, qty - sell, debt * 0.7],
+    ["Auto-protect at 1.30", "If health falls to 1.30, a keeper repays just enough to bring it back to your target. Off any time.", qty, debt]
+  ];
+  return (
+    <Sheet title={`${p.name} loan · demo`} onClose={onClose}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+          {[["Health", hf(qty, debt).toFixed(2)], ["Debt", usd(debt)], [`Liq. price`, usd(liqPx(qty, debt))]].map(([l, v]) => (
+            <div key={l} style={{ background: "var(--surface-3)", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 11, color: "var(--muted)" }}>{l}</div><div className="num" style={{ fontWeight: 600 }}>{v}</div></div>
+          ))}
+        </div>
+        {rows.map(([t, d, q, debtAfter]) => (
+          <div key={t} style={{ border: "1px solid var(--line)", borderRadius: 14, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 4 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><b style={{ fontSize: 15 }}>{t}</b>
+              <span className="num" style={{ fontSize: 13, whiteSpace: "nowrap" }}>{t.startsWith("Auto") ? "stays above 1.30" : <>health {hf(qty, debt).toFixed(2)} → <b style={{ color: "var(--ok-fg)" }}>{hf(q, debtAfter).toFixed(2)}</b></>}</span></div>
+            <span style={{ fontSize: 13, lineHeight: 1.5, color: "var(--ink-2)" }}>{d}{!t.startsWith("Auto") && <> Liquidation price {usd(liqPx(qty, debt))} → {usd(liqPx(q, debtAfter))}.</>}</span>
+          </div>
+        ))}
+        <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Demo numbers at today&apos;s live price, before fees and price impact. With a wallet connected, each of these is one guided flow you sign yourself.</p>
+        <WalletButton />
+      </div>
+    </Sheet>
+  );
+}
+
 export default function DemoDashboard({ onExit }: { onExit: () => void }) {
+  const [open, setOpen] = useState<string | null>(null);
   const risk = useRisk();
   const rates = useRates("HYPE", "USDC");
   const mids = Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid])) as Record<string, number>;
@@ -80,15 +118,16 @@ export default function DemoDashboard({ onExit }: { onExit: () => void }) {
 
       <div className="label">Loans across lenders</div>
       {positions.map((p) => (
-        <div key={p.id} className="card" style={card}>
+        <button key={p.id} onClick={() => setOpen(p.id)} className="card lift" aria-label={`${p.name} loan: see what repay, add collateral and protect would do`} style={{ ...card, width: "100%", border: 0, textAlign: "left", cursor: "pointer", font: "inherit", color: "inherit" }}>
           <Logo name={p.name} size={36} />
           <div style={{ flexGrow: 1 }}>
             <div style={{ fontSize: 16, fontWeight: 600 }}>{p.name} · {p.supplied[0].amount} {p.supplied[0].symbol.replace(/^W|^U/, "")} → {usd(p.debtUsd)} {p.borrowed[0].symbol}</div>
-            <div style={{ fontSize: 12, color: "var(--muted)" }}>Repay, add collateral, repay with collateral or swap collateral from here once connected</div>
+            <div style={{ fontSize: 12, color: "var(--muted)" }}>Tap to see what repay, add collateral or auto-protect would do</div>
           </div>
           <span className={`pill ${p.healthFactor! >= 1.5 ? "pill-deep" : p.healthFactor! >= 1.2 ? "pill-thin" : "pill-none"}`}>Health {p.healthFactor!.toFixed(2)}</span>
-        </div>
+        </button>
       ))}
+      {(() => { const p = positions.find((x) => x.id === open); return p ? <DemoLoanSheet p={p} px={p.id === "hyperlend" ? hype : btc} onClose={() => setOpen(null)} /> : null; })()}
       <div className="card" style={card}>
         <Logo name="Morpho" size={36} />
         <div style={{ flexGrow: 1 }}><div style={{ fontSize: 16, fontWeight: 600 }}>Earn · {usd(vault)} USDC in a Morpho vault</div><div style={{ fontSize: 12, color: "var(--muted)" }}>Amphora shows when a better vault opens up and moves it in one flow</div></div>
