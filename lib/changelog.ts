@@ -3,6 +3,16 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 21, date: "2026-11-30", title: "Curators, a risk sandbox and an MCP server", tag: "New",
+    items: [
+      "Curator scorecard: Morpho curators on HyperEVM compared on what they lend to, paid vs shown yield and activity.",
+      "Risk sandbox: test a liquidation threshold, LLTV or Felix MCR change against every known position before shipping it.",
+      "Your spot on the liquidation map: the dashboard shows where each of your loans sits in a market-wide cascade.",
+      "Live safety-grade badges for lenders, markets and vaults to embed anywhere.",
+      "Amphora MCP server: connect Claude or any AI agent to HyperEVM rates, grades and risk."
+    ]
+  },
+  {
     id: 20, date: "2026-11-30", title: "Grades everywhere, weekly report and auto-refinance", tag: "New",
     items: [
       "Every Borrow and Earn offer now shows its A–D safety grade, with a 'cheapest with safety' sort.",
