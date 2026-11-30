@@ -30,12 +30,12 @@ export default function EmbedCard({ initial, theme, site }: { initial: RiskRow; 
         <Logo name={r.coin} size={30} />
         <div style={{ flexGrow: 1, minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 600 }}>{r.coin}</div>
-          <div style={{ fontSize: 11, color: muted }}>Safe LTV · live order-book depth</div>
+          <div style={{ fontSize: 10, color: muted, fontFamily: "var(--font-mono), monospace", letterSpacing: "0.14em", textTransform: "uppercase" }}>Safe LTV · live depth</div>
         </div>
         <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 9px", borderRadius: 99, background: tb, color: tf }}>{r.tier}</span>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <span style={{ fontFamily: "var(--font-mono), monospace", fontSize: 38, fontWeight: 600, letterSpacing: "-0.02em" }}>{r.safeLtv ? fmtPct(r.safeLtv) : "—"}</span>
+        <span style={{ fontSize: 42, fontWeight: 760, letterSpacing: "-0.045em", lineHeight: 1 }}>{r.safeLtv ? fmtPct(r.safeLtv) : "—"}</span>
         <span style={{ fontSize: 12, color: muted }}>{r.safeLtv ? `liq. at ${fmtPct(r.liqThreshold)}` : "not borrowable"}</span>
       </div>
       <div style={{ height: 6, borderRadius: 3, background: dark ? "rgba(255,255,255,0.1)" : "rgba(20,33,61,0.08)" }}>
@@ -43,7 +43,7 @@ export default function EmbedCard({ initial, theme, site }: { initial: RiskRow; 
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: muted }}>
         <span style={{ fontFamily: "var(--font-mono), monospace" }}>Bids within 2%: {fmtUsd(bid2)}</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: fg, fontWeight: 600 }}><Mark size={14} />Amphora</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: fg, fontWeight: 600 }}><Mark size={14} />amphora<span style={{ color: "#22B39A" }}>.</span></span>
       </div>
     </a>
   );
