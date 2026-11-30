@@ -6,7 +6,7 @@ const PAGES: [string, RegExp][] = [
   ["/app/markets", /Markets?/i], ["/app/swap", /Swap on HyperEVM/i], ["/docs", /How Amphora/i], ["/help", /How to use Amphora/i],
   ["/changelog", /What.s new/i], ["/numbers", /Amphora in numbers/i], ["/radar", /radar/i], ["/security", /Security/i],
   ["/app/curate", /Build on Morpho/i], ["/stream", /Live, without polling/i], ["/safe", /Amphora inside your Safe/i],
-  ["/embed/borrow?collateral=HYPE&borrow=USDC", /Borrow via Amphora/i], ["/widget", /Borrow widget/i], ["/app/receive", /Receive a loan/i], ["/app/permissions", /Permissions/i]
+  ["/embed/borrow?collateral=HYPE&borrow=USDC", /Borrow via Amphora/i], ["/widget", /Borrow widget/i], ["/app/receive", /Receive a loan/i], ["/app/permissions", /Permissions/i], ["/app/automations", /Your automations/i]
 ];
 
 for (const [path, text] of PAGES) {

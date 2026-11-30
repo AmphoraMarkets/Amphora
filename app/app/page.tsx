@@ -146,7 +146,7 @@ export default function Dashboard() {
       {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6, maxWidth: 720 }}>
-        {[["/app/borrow", "Borrow", "borrow"], ["/app/swap", "Swap", "swap"], ["/app/earn", "Earn", "earn"], ["/app/history", "History", "refresh"], ["/app/watch", "Watch", "search"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
+        {[["/app/borrow", "Borrow", "borrow"], ["/app/swap", "Swap", "swap"], ["/app/earn", "Earn", "earn"], ["/app/history", "History", "refresh"], ["/app/automations", "Automations", "lock"], ["/app/watch", "Watch", "search"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
           <Link key={h} href={h} className="card lift" style={{ padding: "12px 4px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 12, fontWeight: 600 }}>
             <span style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>{l}
           </Link>

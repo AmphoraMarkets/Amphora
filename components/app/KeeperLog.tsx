@@ -31,7 +31,7 @@ export default function KeeperLog() {
             </span>
           </div>
         ))}
-        <div style={{ fontSize: 12, color: "var(--muted)" }}>Keepers only act within the limits you set on-chain. Turn any automation off from the loan&apos;s menu, or take every permission back on <a href="/app/permissions">Permissions</a>.</div>
+        <div style={{ fontSize: 12, color: "var(--muted)" }}>Keepers only act within the limits you set on-chain. Turn any automation off from the loan&apos;s menu, see them all on <a href="/app/automations">Your automations</a>, or take every permission back on <a href="/app/permissions">Permissions</a>.</div>
       </div>
     </details>
   );

@@ -133,6 +133,7 @@ export const DOCS: DocPage[] = [
         <li><b>Credit delegation</b> (borrowing in your name on HyperLend / HypurrFi): capped at your debt plus 10%.</li>
         <li><b>Felix managers</b>: turning a Felix guard off hands both roles back to you.</li>
       </UL>
+      <P>Every automation you switched on, with its limits and an off switch, is on <A href="/app/automations">Your automations</A>.</P>
       <P>All of these are listed live on <A href="/app/permissions">Permissions</A>, where you can revoke one or all of them in one go.</P>
       <H2>Watching the keepers</H2>
       <UL>
