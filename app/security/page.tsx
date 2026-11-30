@@ -17,6 +17,16 @@ const H = ({ n, children }: { n: string; children: React.ReactNode }) => (
 );
 const P = ({ children }: { children: React.ReactNode }) => <p style={{ margin: "0 0 14px", fontSize: 16, lineHeight: 1.7, color: "var(--ink-2)" }}>{children}</p>;
 
+const SCOPE = "https://github.com/AmphoraMarkets/Amphora/blob/main/contracts/AUDIT-SCOPE.md";
+// Flip BOUNTY_LIVE and fill the amounts when the funded program opens.
+const BOUNTY_LIVE = false;
+const BOUNTY: [string, string, string][] = [
+  ["Critical", "Any loss or freeze of user funds, or a keeper key able to take funds", "TBD"],
+  ["High", "Actions on a position beyond the limits its owner set (trigger, slippage, rate cap)", "TBD"],
+  ["Medium", "A user's automation can be blocked or griefed so it fails when needed", "TBD"],
+  ["Low", "Wrong numbers or misleading state in the app with no direct loss", "TBD"]
+];
+
 export default function Security() {
   const stats = [["13", "unit tests passing"], ["5,000", "random actions fuzzed"], ["7", "invariants checked every step"], ["0", "Slither findings in our code"]];
   const roles = [
@@ -73,11 +83,17 @@ export default function Security() {
         <H n="03">Report a vulnerability</H>
         <P>Found something? Report it privately on GitHub. Please don&apos;t open a public issue for anything that could put funds at risk. We acknowledge reports within 72 hours.</P>
         <ul style={{ margin: "0 0 16px", paddingLeft: 20, fontSize: 16, lineHeight: 1.8, color: "var(--ink-2)" }}>
-          <li><b>In scope:</b> Amphora&apos;s market contract, the web app&apos;s transaction flows, and the public APIs.</li>
+          <li><b>In scope:</b> every contract in <a href={SCOPE} target="_blank" rel="noopener noreferrer">the audit scope</a> (loan mover, guards, auto-protect, stops, refinancers, auto-yield, rate orders, liquidators, risk oracle), the keepers that call them, the web app&apos;s transaction flows and the public APIs.</li>
           <li><b>Out of scope:</b> the protocols Amphora routes to, volume-based denial of service, social engineering.</li>
           <li><b>Rules:</b> test on your own accounts or local forks only; no disclosure before a fix ships. Good-faith research is welcome.</li>
-          <li><b>Rewards:</b> a funded bug bounty opens with the first deployment of Amphora&apos;s own contracts, after the audit. Until then, valid reports are credited publicly.</li>
+          <li><b>Rewards:</b> {BOUNTY_LIVE ? "paid in USDC on HyperEVM once the fix ships, by severity:" : "the funded program opens with the first deployment of Amphora's own contracts. Until then, valid reports are credited publicly; the severity scale below is the one rewards will follow."}</li>
         </ul>
+        <div style={{ overflowX: "auto", margin: "0 0 16px" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+            <thead><tr style={{ textAlign: "left", color: "var(--muted)" }}><th style={{ padding: "8px 10px" }}>Severity</th><th style={{ padding: "8px 10px" }}>Example</th><th style={{ padding: "8px 10px" }}>Reward</th></tr></thead>
+            <tbody>{BOUNTY.map(([sev, ex, amt]) => <tr key={sev} style={{ borderTop: "1px solid var(--line)", verticalAlign: "top" }}><td style={{ padding: "10px", fontWeight: 600 }}>{sev}</td><td style={{ padding: "10px", color: "var(--ink-2)" }}>{ex}</td><td className="num" style={{ padding: "10px", whiteSpace: "nowrap" }}>{BOUNTY_LIVE ? amt : "at launch"}</td></tr>)}</tbody>
+          </table>
+        </div>
         <a href={REPORT} target="_blank" rel="noopener noreferrer" className="btn btn-dark" style={{ minHeight: 50 }}>Report privately on GitHub <Icon name="ext" size={15} /></a>
       </main>
     </div>

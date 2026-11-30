@@ -4,7 +4,7 @@ Repository: github.com/AmphoraMarkets/Amphora, folder `contracts/`. Freeze the c
 `git rev-parse HEAD`; nothing in scope changes after that without a written diff for the auditors.
 Compiler: solc 0.8.24, optimizer 500 runs, EVM cancun. Chain: HyperEVM (999); AmphoraRiskOracle on Elysium (99901).
 
-## In scope (2,402 nSLOC)
+## In scope (2,143 nSLOC)
 
 | Contract | nSLOC | What it does | Holds funds between txs? |
 |---|---|---|---|
