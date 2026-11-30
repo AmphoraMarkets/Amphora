@@ -51,7 +51,7 @@ jobs:
         env: { NEXT_TELEMETRY_DISABLED: "1" }
       - name: Start fork and app
         run: |
-          (cd contracts && nohup npx hardhat node --fork "${HYPEREVM_FORK_RPC:-https://rpc.hypurrscan.io}" --port 8545 > ../hardhat.log 2>&1 &)
+          (cd contracts && nohup npx hardhat node --fork "${HYPEREVM_FORK_RPC:-https://rpc.hyperliquid.xyz/evm}" --port 8545 > ../hardhat.log 2>&1 &)
           # Signed-quote AMMs need live state a fork cannot have; route around them in tests only.
           SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm nohup npx next start -p 3100 > next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null localhost:8545 -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}' && curl -sf -o /dev/null localhost:3100/api/v1/risk/HYPE && break; sleep 2; done
@@ -97,7 +97,7 @@ jobs:
         working-directory: contracts
       - run: npx playwright install --with-deps chromium
       - name: Start fork
-        run: (cd contracts && nohup npx hardhat node --fork "${HYPEREVM_FORK_RPC:-https://rpc.hypurrscan.io}" --port 8545 > ../hardhat.log 2>&1 &)
+        run: (cd contracts && nohup npx hardhat node --fork "${HYPEREVM_FORK_RPC:-https://rpc.hyperliquid.xyz/evm}" --port 8545 > ../hardhat.log 2>&1 &)
         env: { HYPEREVM_FORK_RPC: "${{ secrets.HYPEREVM_FORK_RPC }}" }
       - name: Build the app against the fork
         run: npx next build
