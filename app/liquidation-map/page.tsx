@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Mark, Wordmark } from "@/components/Mark";
+import StatusSubscribe from "@/components/app/StatusSubscribe";
 import { Logo } from "@/components/Logo";
 import { cascade, type Cascade } from "@/lib/cascade";
 
@@ -29,6 +30,7 @@ export default async function MapPage() {
           Each bar is the collateral lenders would sell by the time the coin is down that much. The dashed line is the Hyperliquid bid depth within 5%: bars above it are more selling than the book holds.
         </p>
       </div>
+      <StatusSubscribe kind="system" />
       {!c ? <div className="card" style={{ fontSize: 14 }}>Temporarily unavailable.</div> : c.coins.map((k) => {
         const max = Math.max(k.bidDepth5, ...k.steps.map((s) => s.soldUsd), 1);
         const W = 640, H = 180, bw = W / k.steps.length;

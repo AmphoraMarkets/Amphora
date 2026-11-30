@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Mark, Wordmark } from "@/components/Mark";
+import StatusSubscribe from "@/components/app/StatusSubscribe";
 import { Logo } from "@/components/Logo";
 import { grades, gradeHistory, type Grade } from "@/lib/grades";
 
@@ -62,6 +63,7 @@ export default async function GradesPage() {
           A is 85+, B 70+, C 55+, D below. Tap a row for the reasons.
         </p>
       </div>
+      <StatusSubscribe kind="system" />
       {gs.length === 0 && <div className="card" style={{ fontSize: 14 }}>Temporarily unavailable.</div>}
       {lenders.length > 0 && <div className="label" style={{ marginTop: 6 }}>Lenders</div>}
       {lenders.map((g) => <Row key={g.key} g={g} />)}

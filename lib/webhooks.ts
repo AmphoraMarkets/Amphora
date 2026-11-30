@@ -14,7 +14,8 @@ export const EVENTS = {
   "liquidation": "A liquidation on HyperEVM lenders at or above your minimum size.",
   "oracle.alert": "A lender's oracle drifted from Hyperliquid's price or stopped updating.",
   "param.change": "A lender or vault curator changed a risk setting (LTV, threshold, caps, freeze, pause, allocation).",
-  "status.incident": "An Amphora data source or job went down."
+  "status.incident": "An Amphora data source or job went down.",
+  "risk.system": "A lender, Morpho market or vault's safety grade fell, or liquidations would outrun the order book at a smaller drop."
 } as const;
 export type EventType = keyof typeof EVENTS;
 

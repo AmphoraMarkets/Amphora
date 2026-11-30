@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { runAlerts, runLiquidity, runParamAlerts } from "@/lib/alerts";
+import { runAlerts, runLiquidity, runParamAlerts, runSystem } from "@/lib/alerts";
+import { watchSystem } from "@/lib/systemRisk";
 import { watchParams } from "@/lib/paramWatch";
 import { recordBadDebt } from "@/lib/badDebt";
 import { recordGrades } from "@/lib/grades";
@@ -31,7 +32,13 @@ export async function GET(req: Request) {
   }).catch((e) => ({ error: String(e).slice(0, 200) }));
   const badDebt = await recordBadDebt().catch((e) => ({ error: String(e).slice(0, 200) }));
   const yieldIndex = await recordYieldIndex().catch((e) => ({ error: String(e).slice(0, 200) }));
+  // System risk: grade drops and a nearer liquidation cascade, to push subscribers and webhooks.
+  const system = await watchSystem().then(async (ev) => ({
+    events: ev.length,
+    push: await runSystem(ev.map((e) => ({ title: e.title, body: e.body, url: e.url }))),
+    hooks: await emit("risk.system", ev.map((e) => ({ key: e.key, data: { kind: e.kind, subject: e.subject, from: e.from, to: e.to, title: e.title, detail: e.body } }))).catch(() => null)
+  })).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system });
 }

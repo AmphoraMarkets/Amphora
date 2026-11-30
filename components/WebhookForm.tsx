@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-const EVENTS: [string, string][] = [["position.health", "Wallet health"], ["liquidation", "Liquidations"], ["oracle.alert", "Oracle alerts"], ["param.change", "Parameter changes"], ["status.incident", "Amphora incidents"]];
+const EVENTS: [string, string][] = [["position.health", "Wallet health"], ["liquidation", "Liquidations"], ["oracle.alert", "Oracle alerts"], ["param.change", "Parameter changes"], ["status.incident", "Amphora incidents"], ["risk.system", "System risk"]];
 type Created = { hook: { id: string }; token: string; signingSecret: string };
 
 export function WebhookForm() {

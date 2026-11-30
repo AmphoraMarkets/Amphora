@@ -24,6 +24,7 @@ export type Rule =
   | { id: string; type: "digest"; wallet: `0x${string}` }
   | { id: string; type: "price"; coin: "HYPE" | "BTC" | "ETH"; dir: "above" | "below"; px: number }
   | { id: string; type: "status" }
+  | { id: string; type: "system" }
   | { id: string; type: "liquidity"; wallet: `0x${string}` };
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 type Entry = { sub: PushSub; rules: Rule[]; created: number; last: Record<string, number> };
@@ -47,6 +48,7 @@ async function write(s: Store) {
 
 const validRule = (r: Rule): boolean =>
   r?.type === "status" ? r.id === "status" :
+  r?.type === "system" ? r.id === "system" :
   r?.type === "liquidity" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) :
   r?.type === "price" ? typeof r.id === "string" && r.id.length <= 60 && ["HYPE", "BTC", "ETH"].includes(r.coin) && (r.dir === "above" || r.dir === "below") && r.px > 0 && r.px < 1e7 :
   r?.type === "digest" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) :
@@ -97,7 +99,7 @@ export async function runAlerts() {
   for (const id of ids) {
     const e = store[id];
     for (const r of e.rules) {
-      if (r.type === "health" || r.type === "digest" || r.type === "price" || r.type === "status" || r.type === "liquidity") continue;
+      if (r.type === "health" || r.type === "digest" || r.type === "price" || r.type === "status" || r.type === "system" || r.type === "liquidity") continue;
       if (now - (e.last[r.id] ?? 0) < COOLDOWN_MS) continue;
       const qs = quotes(r.collateral, r.borrow).filter((q) => q.open);
       const best = [...qs].sort((a, b) => a.apy - b.apy)[0];
@@ -334,4 +336,21 @@ export async function runParamAlerts(events: ParamEvent[]) {
   }
   if (removed) await write(store);
   return { events: events.length, sent, removed };
+}
+
+/** System-risk alerts: a lender, market or vault's safety grade fell, or a liquidation cascade got closer. */
+export async function runSystem(events: { title: string; body: string; url: string }[]) {
+  if (!events.length) return { sent: 0 };
+  vapid();
+  const store = await read();
+  let sent = 0, removed = 0;
+  for (const [id, e] of Object.entries(store)) {
+    if (!e.rules.some((r) => r.type === "system")) continue;
+    for (const n of events.slice(0, 5)) {
+      try { await webpush.sendNotification(e.sub, JSON.stringify(n), { TTL: 6 * 3600 }); sent++; }
+      catch (err) { const code = (err as { statusCode?: number }).statusCode; if (code === 404 || code === 410) { delete store[id]; removed++; break; } }
+    }
+  }
+  if (removed) await write(store);
+  return { sent, removed };
 }
