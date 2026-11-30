@@ -6,6 +6,7 @@ import { evm } from "./onchain";
 import { AUTO_YIELD, autoYieldAbi, type MorphoVault } from "./morpho";
 import { morphoVaults } from "./morphoApi";
 import { logAction } from "./keeperLog";
+import { canaryAllows } from "./killSwitch";
 
 /**
  * Keeper for AmphoraAutoYield.
@@ -67,6 +68,7 @@ export async function runAutoYield(opts: { client?: PublicClient; send?: boolean
   const repayDue = (r: readonly (bigint | number)[]) => Number(r[5]) !== 0 && nowTs >= Number(r[4]) + Number(r[3]);
   for (const it of items.filter((x) => { const c = cfgs.get(x); return c && (yieldDue(c.y) || repayDue(c.r)); })) {
     try {
+      if (!(await canaryAllows(it.user))) { results.push({ user: it.user, job: "check", status: "skipped: canary phase, this wallet is not on the test list" }); continue; }
       // 1. Auto-yield.
       const cfg = cfgs.get(it)!.y;
       const same = vaults.filter((v) => v.asset.address.toLowerCase() === it.asset.toLowerCase());

@@ -60,6 +60,16 @@ const hfAfter = Number((await pub.readContract({ address: HL.pool, abi, function
 if (hfAfter > 1.35) fail("the loan should be untouched");
 console.log("ok: guarded launch left a $%s loan alone", Math.round(Number(acct[0]) / 1e8 / 1.3 * (Number(acct[3]) / 1e4)));
 
+// 2b. Canary phase: with a wallet list set, the same loan is skipped because its wallet is not on the list.
+delete process.env.KEEPER_MAX_USD;
+process.env.KEEPER_CANARY = "0x000000000000000000000000000000000000c0de";
+const { resetLaunchMemo } = await import("../lib/killSwitch");
+resetLaunchMemo();
+const rc = await runAaveGuard({ client: pub, send: true, items: [{ user, lender: "hyperlend", coll: WHYPE, debt: USDC }], guard, key: KEY });
+if (!("results" in rc) || !rc.results.some((x) => /canary phase/.test(x.status))) fail(`expected the canary list to skip the wallet, got ${JSON.stringify(rc)}`);
+console.log("ok: canary phase skipped a wallet that is not on the list");
+delete process.env.KEEPER_CANARY; resetLaunchMemo();
+
 // 3. Role watcher: baseline, then an unexpected keeper change is flagged.
 process.env.NEXT_PUBLIC_AAVE_GUARD = guard;
 const { checkRoles } = await import("../lib/contractWatch");
@@ -69,5 +79,5 @@ await pub.waitForTransactionReceipt({ hash: await kw.writeContract({ address: gu
 const after = await checkRoles();
 if (after[0]?.ok !== false || !/keeper is 0x0000…dead, expected/i.test(after[0].detail)) fail(`watcher should flag the keeper change: ${JSON.stringify(after)}`);
 console.log("ok: role watcher flagged", after[0].detail);
-console.log("OK: emergency stop, guarded launch and role watcher");
+console.log("OK: emergency stop, guarded launch, canary list and role watcher");
 process.exit(0);

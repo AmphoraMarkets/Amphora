@@ -8,7 +8,7 @@ import { AUTO_REFI, MORPHO, autoRefiAbi, morphoAbi, toParams, type MarketParams,
 import { morphoMarkets } from "./morphoApi";
 import { logAction } from "./keeperLog";
 import { memo } from "./keeperPool";
-import { overLimit } from "./killSwitch";
+import { launchGuard } from "./killSwitch";
 
 /**
  * Keeper for AmphoraAutoRefi. A borrower opts in for one loan (where it is now, its collateral and debt token). Every
@@ -81,7 +81,7 @@ export async function runAutoRefi(opts: { client?: PublicClient; send?: boolean;
         const mm = pair.find((x) => x.id === mid);
         sizeUsd = st[3] ? (Number(p[1]) * Number(st[2])) / Number(st[3]) / 10 ** (mm?.loan.decimals ?? 6) * (mm?.loan.priceUsd || 1) : 0;
       }
-      const lim = await overLimit(sizeUsd);
+      const lim = await launchGuard(it.user, sizeUsd);
       if (lim) { results.push({ user: it.user, status: lim }); continue; }
       // Rates are the same for every wallet in a run: read each venue once.
       const rate = (v: Venue) => v.kind === "aave"

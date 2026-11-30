@@ -4,6 +4,7 @@ import { hyperEvm } from "./chains";
 import { evm } from "./onchain";
 import { RATE_ORDER, rateOrderAbi } from "./morpho";
 import { logAction } from "./keeperLog";
+import { canaryAllows } from "./killSwitch";
 
 /**
  * Keeper for AmphoraRateOrder. Orders live on-chain; every 30 minutes each open, unexpired order is simulated and
@@ -22,6 +23,7 @@ export async function runRateOrders(opts: { client?: PublicClient; send?: boolea
   for (let id = n - 1; id >= Math.max(0, n - 500); id--) {
     const o = await client.readContract({ address: ro, abi: rateOrderAbi, functionName: "orders", args: [BigInt(id)] });
     if (!o[2] || Number(o[3]) < now) continue;
+    if (!(await canaryAllows(o[0] as string))) { results.push({ id, status: "skipped: canary phase" }); continue; }
     try {
       const sim = await client.simulateContract({ account, address: ro, abi: rateOrderAbi, functionName: "fill", args: [BigInt(id)] });
       if (!opts.send) { results.push({ id, status: "fillable" }); continue; }

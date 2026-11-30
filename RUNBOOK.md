@@ -18,6 +18,10 @@ curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
 Checks and alerts keep running; no keeper sends a transaction. `/status` shows "Keeper emergency stop: ON".
 If the API itself is down, set `KEEPERS_PAUSED=1` in Vercel and redeploy.
 
+## Canary phase
+
+See `CANARY.md`: `{"canary": ["0x…"]}` restricts keepers and the loan tools to the team's wallets; `{"canary": null}` opens them.
+
 ## Guarded launch limit
 
 For the first weeks keepers only act on positions up to a USD limit; bigger ones are checked and reported, not touched.

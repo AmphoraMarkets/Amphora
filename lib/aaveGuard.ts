@@ -7,7 +7,7 @@ import { AAVE_GUARD, AAVE_MARKETS, aaveGuardAbi, dataProviderAbi, poolAbi, reser
 import { swapBuild, swapQuote } from "./swap";
 import { logAction } from "./keeperLog";
 import { eachLimit, memo, serial } from "./keeperPool";
-import { overLimit } from "./killSwitch";
+import { launchGuard } from "./killSwitch";
 
 /**
  * Keeper for AmphoraAaveGuard (HyperLend / HypurrFi). Borrowers register a guard (pool, collateral, debt) after
@@ -82,7 +82,7 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
       if (!due) return;
       // Guarded launch: larger loans are reported but left alone.
       const sizeUsd = Number((await client.readContract({ address: m.pool, abi: poolAbi, functionName: "getUserAccountData", args: [it.user] }))[1]) / 1e8;
-      const lim = await overLimit(sizeUsd);
+      const lim = await launchGuard(it.user, sizeUsd);
       if (lim) { results.push({ user: it.user, lender: it.lender, action: "limit", status: lim }); return; }
       const [aColl] = await cached(`a:${m.dataProvider}:${it.coll}`, () => client.readContract({ address: m.dataProvider, abi: reserveTokensAbi, functionName: "getReserveTokensAddresses", args: [it.coll] }));
       const [dc, dd] = await Promise.all([decimals(it.coll), decimals(it.debt)]);

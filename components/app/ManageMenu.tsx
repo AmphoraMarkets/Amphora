@@ -3,6 +3,7 @@ import { Children, isValidElement, useState } from "react";
 import { Icon } from "../Icon";
 import { trackOpen } from "./track";
 import { useQuery } from "@tanstack/react-query";
+import { useAccount } from "wagmi";
 
 type Group = { title: string; hint: string; items: React.ReactNode[] };
 
@@ -12,7 +13,9 @@ type Group = { title: string; hint: string; items: React.ReactNode[] };
  */
 export default function ManageMenu({ groups }: { groups: Group[] }) {
   const [open, setOpen] = useState(false);
-  const limits = useQuery({ queryKey: ["keeper-limits"], enabled: open, staleTime: 5 * 60_000, queryFn: async () => (await (await fetch("/api/keeper-limits")).json()) as { paused?: boolean; maxUsd?: number | null } });
+  const { address } = useAccount();
+  const limits = useQuery({ queryKey: ["keeper-limits", address], enabled: open, staleTime: 5 * 60_000, queryFn: async () => (await (await fetch(`/api/keeper-limits${address ? `?user=${address}` : ""}`)).json()) as { paused?: boolean; maxUsd?: number | null; canary?: boolean; allowed?: boolean } });
+  const locked = !!limits.data?.canary && !limits.data.allowed;
   const live = groups.map((g) => ({ ...g, items: Children.toArray(g.items).filter((x) => isValidElement(x)) })).filter((g) => g.items.length);
   if (!live.length) return null;
   const n = live.reduce((a, g) => a + g.items.length, 0);
@@ -27,7 +30,12 @@ export default function ManageMenu({ groups }: { groups: Group[] }) {
           {limits.data.paused ? "Automation is paused right now: keepers are checking positions but not acting. Your own buttons work as usual." : `Launch period: automation acts on positions up to $${limits.data.maxUsd!.toLocaleString("en-US")}. Bigger positions keep their alerts but need your own action.`}
         </div>
       )}
-      {open && (
+      {open && locked && (
+        <div role="note" style={{ margin: "4px 12px 12px", padding: "10px 12px", borderRadius: 10, background: "var(--surface)", fontSize: 13, lineHeight: 1.55, color: "var(--ink-2)" }}>
+          These tools are in a short private test with the team&apos;s own wallets before they open to everyone. Your loan is unaffected; alerts keep working.
+        </div>
+      )}
+      {open && !locked && (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, padding: "4px 12px 12px" }}>
           {live.map((g) => (
             <div key={g.title} style={{ display: "flex", flexDirection: "column", gap: 2 }} onClickCapture={(e) => { const b = (e.target as HTMLElement).closest("button, a, summary"); const t = b?.textContent?.trim(); if (t) trackOpen(`${g.title}-${t.split(/[·(]/)[0]}`); }}>
