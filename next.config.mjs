@@ -1,5 +1,22 @@
 /** @type {import('next').NextConfig} */
-const SAFE_FRAME = "frame-ancestors 'self' https://app.safe.global https://*.safe.global https://safe.onchainden.com";
+// Enforced everywhere: no plugins, no <base> hijack, forms only post to Amphora (HSTS below keeps it on https).
+const BASE = "object-src 'none'; base-uri 'self'; form-action 'self'";
+const csp = (frame) => `${BASE}; ${frame}`;
+const SAFE_FRAME = csp("frame-ancestors 'self' https://app.safe.global https://*.safe.global https://safe.onchainden.com");
+// Full policy, report-only for now: violations go to /api/csp-report (shown on /stats) so it can be enforced once the
+// wallet SDKs are confirmed clean. Script nonces are not used because they would make every page dynamic.
+const REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://va.vercel-scripts.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https: wss:",
+  "frame-src 'self' https://verify.walletconnect.com https://verify.walletconnect.org https://*.reown.com https://*.walletconnect.com https://*.walletconnect.org",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "report-uri /api/csp-report"
+].join("; ");
 const nextConfig = {
   // Pages that read the chain at build can be slow on a busy RPC (and on CI forks); give them time instead of failing.
   staticPageGenerationTimeout: 180,
@@ -12,16 +29,20 @@ const nextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" }
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+          // Wallet popups (Coinbase, Safe) must keep a handle to the opener.
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+          { key: "Content-Security-Policy-Report-Only", value: REPORT_ONLY }
         ]
       },
       // Everything except the embeddable widget refuses to be framed.
-      { source: "/((?!embed/|app$|app/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
+      { source: "/((?!embed/|app$|app/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: csp("frame-ancestors 'self'") }] },
       // The app can run as a Safe App: only Safe{Wallet} UIs may frame it.
       { source: "/app", headers: [{ key: "Content-Security-Policy", value: SAFE_FRAME }] },
       { source: "/app/:path*", headers: [{ key: "Content-Security-Policy", value: SAFE_FRAME }] },
       { source: "/:p(manifest.json|app/manifest.json)", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }, { key: "Access-Control-Allow-Methods", value: "GET" }, { key: "Access-Control-Allow-Headers", value: "X-Requested-With, content-type, Authorization" }] },
-      { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }] },
+      { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: csp("frame-ancestors *") }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }, { key: "Service-Worker-Allowed", value: "/" }] },
       // Public API v1: open to any origin, read-only.
       { source: "/api/v1/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }, { key: "Access-Control-Allow-Methods", value: "GET, OPTIONS" }] },
