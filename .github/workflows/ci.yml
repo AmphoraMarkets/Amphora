@@ -81,6 +81,8 @@ jobs:
         run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkAaveGuard.mts
       - name: Migrator (HyperLend debt swap, HyperLend → Morpho, Morpho debt swap)
         run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkMigrator.mts
+      - name: Felix guard (auto-protect then stop on a real Felix trove)
+        run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkFelixGuard.mts
       - name: Logs on failure
         if: failure()
         run: tail -n 80 hardhat.log next.log || true

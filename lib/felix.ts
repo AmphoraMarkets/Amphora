@@ -71,3 +71,24 @@ export const delegateAbi = parseAbi([
   "function getInterestIndividualDelegateOf(uint256 _troveId) view returns ((address account, uint128 minInterestRate, uint128 maxInterestRate, uint256 minInterestRateChangePeriod))",
   "function adjustTroveInterestRate(uint256 _troveId, uint256 _newAnnualInterestRate, uint256 _upperHint, uint256 _lowerHint, uint256 _maxUpfrontFee)"
 ]);
+
+/** AmphoraFelixGuard (auto-protect + stop/take for Felix troves). Unset until deployed. */
+export const FELIX_GUARD = (process.env.NEXT_PUBLIC_FELIX_GUARD || "") as Address | "";
+export const felixGuardAbi = parseAbi([
+  "function setGuard(uint256 branch, uint256 troveId, uint64 triggerIcr, uint64 targetIcr, uint128 stopPrice, uint128 takePrice, uint16 slippageBps)",
+  "function cancelGuard(uint256 branch, uint256 troveId)",
+  "function guards(uint256 branch, uint256 troveId) view returns (address owner, uint64 triggerIcr, uint64 targetIcr, uint128 stopPrice, uint128 takePrice, uint16 slippageBps, bool active)",
+  "function state(uint256 branch, uint256 troveId) returns (uint256 debt, uint256 coll, uint256 price, uint256 icr)",
+  "function protect(uint256 branch, uint256 troveId, uint256 flashUsdc, bytes swapIn, uint256 collOut, bytes swapOut)",
+  "function close(uint256 branch, uint256 troveId, uint256 flashUsdc, bytes swapIn, bytes swapOut)",
+  "function allowBranch(uint256 id, (address bo, address tm, address nft, address feed, address coll) b)"
+]);
+export const managersAbi = parseAbi([
+  "function setRemoveManagerWithReceiver(uint256 troveId, address manager, address receiver)",
+  "function removeManagerReceiverOf(uint256 troveId) view returns (address, address)",
+  "function setRemoveManager(uint256 troveId, address manager)",
+  "function setAddManager(uint256 troveId, address manager)",
+  "function addManagerOf(uint256 troveId) view returns (address)"
+]);
+/** Branches the guard covers (collateral the router can sell): HYPE (WHYPE) and kHYPE. */
+export const GUARD_BRANCHES: FelixBranch[] = ["HYPE", "kHYPE"];

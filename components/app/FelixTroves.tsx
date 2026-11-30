@@ -2,6 +2,8 @@
 import dynamic from "next/dynamic";
 const FelixManage = dynamic(() => import("./FelixManage"), { ssr: false });
 const FelixAutoRate = dynamic(() => import("./FelixAutoRate"), { ssr: false });
+const FelixGuard = dynamic(() => import("./FelixGuard"), { ssr: false });
+import { FELIX_GUARD } from "@/lib/felix";
 const RedemptionLine = dynamic(() => import("./FelixAutoRate").then((m) => m.RedemptionLine), { ssr: false });
 import { useState } from "react";
 import type { FelixTrove } from "@/lib/felix";
@@ -14,6 +16,7 @@ const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "var(--err-bg)", "var(--
 /** Felix troves: fixed-rate feUSD loans with their own liquidation price. */
 export default function FelixTroves({ troves, onChange, rescueId }: { troves: FelixTrove[]; onChange?: () => void; rescueId?: string | null }) {
   const [auto, setAuto] = useState<string | null>(null);
+  const [guardId, setGuardId] = useState<string | null>(null);
   const [open, setOpen] = useState<{ id: string; mode: "repay" | "borrow" | "add" | "withdraw" | "rate" | "close" } | null>(rescueId && troves.some((t) => t.id === rescueId) ? { id: rescueId, mode: "repay" } : null);
   const sel = troves.find((t) => t.id === open?.id);
   return (
@@ -46,6 +49,7 @@ export default function FelixTroves({ troves, onChange, rescueId }: { troves: Fe
               ))}
             </div>
             <RedemptionLine trove={t} onOpen={() => setAuto(t.id)} />
+            {FELIX_GUARD && (t.branch === "HYPE" || t.branch === "kHYPE") && <button onClick={() => setGuardId(t.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6, alignSelf: "flex-start" }}><Icon name="lock" size={14} />Auto-protect and stops</button>}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
               <button onClick={() => setOpen({ id: t.id, mode: "repay" })} className="btn btn-dark" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Repay</button>
               <button onClick={() => setOpen({ id: t.id, mode: "add" })} className="btn btn-ghost" style={{ minHeight: 44, fontSize: 13, padding: 0 }}>Add</button>
@@ -55,6 +59,7 @@ export default function FelixTroves({ troves, onChange, rescueId }: { troves: Fe
           </div>
         );
       })}
+      {guardId && troves.find((x) => x.id === guardId) && <FelixGuard trove={troves.find((x) => x.id === guardId)!} onClose={() => { setGuardId(null); onChange?.(); }} />}
       {auto && troves.find((x) => x.id === auto) && <FelixAutoRate trove={troves.find((x) => x.id === auto)!} onClose={() => { setAuto(null); onChange?.(); }} />}
       {sel && open && <FelixManage trove={sel} initial={open.mode} onClose={() => setOpen(null)} onDone={() => onChange?.()} />}
     </>

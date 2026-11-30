@@ -330,3 +330,24 @@ set only after an independent review of the market and price feed contracts.
 - **Tests:** 14 unit tests (`test/Migrator.test.js`, incl. USDT-style tokens, delegation, reentrancy, short swaps) and a
   fork test (`scripts/forkMigrator.mts`) on real HyperLend and Morpho: 4,674 USDC → USD₮0 on HyperLend, the loan moved to
   Morpho WHYPE/USD₮0, then USD₮0 → USDC on Morpho, each in one transaction with nothing left in the contract.
+
+## AmphoraFelixGuard self-review
+
+- **What it does:** auto-protect (partial deleverage to a target collateral ratio) and stop-loss / take-profit closes for
+  Felix troves (Liquity V2 fork), HYPE and kHYPE branches. Runs on a free Morpho USDC flash loan because feUSD has no
+  deep flash source: USDC → feUSD, repay (or close) as the trove's manager, collateral → USDC, repay the flash loan.
+- **Roles:** the trove owner makes the guard its add manager and remove manager *with the guard itself as receiver*, so
+  collateral taken out can only land in the guard, which pays everything to the trove owner at the end of the same
+  transaction. `_start` re-checks both roles and that the NFT owner is still the address that set the guard (a sold
+  trove voids its guard). Owner-only `setGuard` / `cancelGuard`; keeper-only runs; only owner-whitelisted branches.
+- **Price checks (in the contract):** USDC → feUSD at ≥ 1:1 minus the owner's slippage; collateral → USDC at ≥ the
+  branch's own `fetchPrice()` minus slippage; the flash loan must be covered (`Shortfall`). Protect must land the
+  ratio within ±0.1 of the target (`OutsideTarget`). Slippage is capped at 5%.
+- **Locking / router:** `run_.payee` set before the flash loan and cleared after; the callback only accepts Morpho and an
+  active run. Calldata only goes to the fixed router; allowances reset to zero.
+- **Residual risks:** feUSD liquidity is thin (a $20K USDC → feUSD swap cost ~14% on 30 Nov 2026), so large closes can be
+  impossible within the owner's slippage; the UI shows today's cost. Felix's own min debt (1,000 feUSD) bounds
+  protect. Transactions use 8–15M gas, so the keeper must use HyperEVM big blocks (`scripts/bigBlocks.mts`).
+- **Tests:** 16 unit tests (`test/FelixGuard.test.js` with a one-branch Felix mock) and a fork test
+  (`scripts/forkFelixGuard.mts`): a real HYPE-branch trove at ratio 1.449 protected to 1.794, then closed by a stop with
+  1,433 USDC returned and nothing left in the guard.
