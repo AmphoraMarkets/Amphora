@@ -4,7 +4,9 @@ const ManageLoan = dynamic(() => import("./ManageLoan"), { ssr: false });
 const CollateralSwap = dynamic(() => import("./CollateralSwap"), { ssr: false });
 const RepayWithCollateral = dynamic(() => import("./RepayWithCollateral"), { ssr: false });
 const AaveGuard = dynamic(() => import("./AaveGuard"), { ssr: false });
+const AaveMove = dynamic(() => import("./AaveMove"), { ssr: false });
 import { AAVE_GUARD } from "@/lib/aave";
+import { MIGRATOR } from "@/lib/morpho";
 import { aaveAdapter } from "./RepayWithCollateral";
 import { useEffect, useRef, useState } from "react";
 import { COLLATERAL_TOKENS, type LenderPosition } from "@/lib/aave";
@@ -31,6 +33,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
   const [swapId, setSwapId] = useState<string | null>(null);
   const [rwcId, setRwcId] = useState<string | null>(null);
   const [guardId, setGuardId] = useState<string | null>(null);
+  const [moveId, setMoveId] = useState<string | null>(null);
   const alerted = useRef<Set<string>>(new Set());
   const rescued = useRef(false);
   useEffect(() => {
@@ -103,6 +106,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
                 <button onClick={() => setRwcId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="borrow" size={14} />Repay with collateral</button>
                 <button onClick={() => setSwapId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Swap collateral, keep the loan</button>
                 {AAVE_GUARD && (p.id === "hyperlend" || p.id === "hypurrfi") && <button onClick={() => setGuardId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="lock" size={14} />Auto-protect and stops</button>}
+                {MIGRATOR && (p.id === "hyperlend" || p.id === "hypurrfi") && <button onClick={() => setMoveId(p.id)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="swap" size={14} />Move to Morpho or swap debt</button>}
               </div>
             )}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 44px", gap: 6 }}>
@@ -114,6 +118,7 @@ export default function LenderHealth({ positions, loading, mids = {}, onChange, 
           </div>
         );
       })}
+      {moveId && (() => { const pos = positions.find((x) => x.id === moveId); return pos ? <AaveMove pos={pos} onClose={() => setMoveId(null)} onDone={() => onChange?.()} /> : null; })()}
       {guardId && (() => { const pos = positions.find((x) => x.id === guardId); return pos ? <AaveGuard pos={pos} onClose={() => { setGuardId(null); onChange?.(); }} /> : null; })()}
       {rwcId && (() => { const pos = positions.find((x) => x.id === rwcId); return pos ? <RepayWithCollateral adapter={aaveAdapter(pos, mids ?? {})} onClose={() => setRwcId(null)} onDone={() => onChange?.()} /> : null; })()}
       {swapId && (() => { const pos = positions.find((x) => x.id === swapId); return pos ? <CollateralSwap position={pos} mids={mids} onClose={() => setSwapId(null)} onDone={() => onChange?.()} /> : null; })()}

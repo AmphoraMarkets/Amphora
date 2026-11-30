@@ -305,3 +305,28 @@ slither src/AmphoraMorphoSwap.sol
 
 `scripts/deploy.js` refuses to run unless `I_HAVE_A_SECURITY_REVIEW=yes` is set. That flag is to be
 set only after an independent review of the market and price feed contracts.
+
+## AmphoraMigrator self-review
+
+- **What it does:** three one-transaction loan moves funded by Morpho's free flash loan: `morphoDebtSwap` (same
+  collateral, new loan token on Morpho), `aaveDebtSwap` (repay one debt asset, borrow another in a whitelisted
+  HyperLend / HypurrFi pool) and `aaveToMorpho` (carry one collateral and its debt from a whitelisted pool into a Morpho
+  market with the same pair, no swap).
+- **Who it acts for:** only `msg.sender`. Every Morpho call is `onBehalf = msg.sender` (needs their
+  `setAuthorization`), the Aave borrow is `onBehalfOf = msg.sender` (needs their own `approveDelegation` for an exact
+  amount) and the aToken pull is `transferFrom(msg.sender)`. A third party cannot move someone else's loan: it has no
+  debt of its own (`NoDebt`), and the approvals belong to the owner of the loan.
+- **Slippage:** the caller fixes the new debt (`maxBorrow`); the swap of exactly that amount must cover the whole old
+  debt (`Shortfall`) or the transaction reverts. Surplus goes back to the caller in the old token.
+- **Locking:** `run_.user` is set before any external call and cleared after; a reentering router cannot start a
+  second operation (`Busy`, tested). The flash callback checks `msg.sender == MORPHO` and an active run.
+- **Router:** calldata only ever goes to the fixed KyberSwap router; allowances to it are reset to zero after use.
+- **Pools:** only owner-whitelisted Aave pools and their data providers (debt and aToken addresses come from there,
+  never from the caller).
+- **Balances:** `_end` sweeps every touched token back to the caller; tests check the contract ends empty.
+- **Residual risks:** a user who leaves Morpho authorization or a large aToken approval on after use trusts this
+  contract's code with that position (the UI revokes Morpho authorization in the last step). Interest accrued between
+  the read and the transaction is covered by a 0.05% cushion in the sizing helper.
+- **Tests:** 14 unit tests (`test/Migrator.test.js`, incl. USDT-style tokens, delegation, reentrancy, short swaps) and a
+  fork test (`scripts/forkMigrator.mts`) on real HyperLend and Morpho: 4,674 USDC → USD₮0 on HyperLend, the loan moved to
+  Morpho WHYPE/USD₮0, then USD₮0 → USDC on Morpho, each in one transaction with nothing left in the contract.

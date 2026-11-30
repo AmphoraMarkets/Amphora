@@ -95,3 +95,17 @@ export const stopsAbi = parseAbi([
   `function triggered(${MP} m, address user) view returns (bool)`,
   `function execute(${MP} m, address user, bytes swapData)`
 ]);
+
+/** AmphoraMigrator (debt swap on Morpho or HyperLend/HypurrFi, and HyperLend/HypurrFi → Morpho moves). Unset until deployed. */
+export const MIGRATOR = (process.env.NEXT_PUBLIC_MIGRATOR || "") as Address | "";
+export const migratorAbi = parseAbi([
+  `function morphoDebtSwap(${MP} src, ${MP} dst, uint256 maxBorrow, bytes swapData)`,
+  "function aaveDebtSwap(address pool, address oldDebt, address newDebt, uint256 maxBorrow, bytes swapData)",
+  `function aaveToMorpho(address pool, ${MP} dst)`,
+  "function allowPool(address pool, address dataProvider)",
+  "function dataProvider(address pool) view returns (address)"
+]);
+export const delegationAbi = parseAbi([
+  "function approveDelegation(address delegatee, uint256 amount)",
+  "function borrowAllowance(address fromUser, address toUser) view returns (uint256)"
+]);

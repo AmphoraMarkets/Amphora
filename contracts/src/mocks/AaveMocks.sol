@@ -11,6 +11,14 @@ contract PoolToken is ERC20 {
     function decimals() public view override returns (uint8) { return _dec; }
     function mint(address to, uint256 a) external { require(msg.sender == pool, "pool"); _mint(to, a); }
     function burn(address from, uint256 a) external { require(msg.sender == pool, "pool"); _burn(from, a); }
+    /// @dev Aave credit delegation (only meaningful on debt tokens).
+    mapping(address => mapping(address => uint256)) public borrowAllowance;
+    function approveDelegation(address delegatee, uint256 a) external { borrowAllowance[msg.sender][delegatee] = a; }
+    function useDelegation(address from, address to, uint256 a) external {
+        require(msg.sender == pool, "pool");
+        require(borrowAllowance[from][to] >= a, "delegation");
+        borrowAllowance[from][to] -= a;
+    }
 }
 
 interface IFlashReceiver { function executeOperation(address asset, uint256 amount, uint256 premium, address initiator, bytes calldata params) external returns (bool); }
@@ -38,7 +46,7 @@ contract MockAavePool {
         r[asset].a.mint(onBehalf, amt);
     }
     function borrow(address asset, uint256 amt, uint256, uint16, address onBehalf) external {
-        require(msg.sender == onBehalf, "delegation not mocked");
+        if (msg.sender != onBehalf) r[asset].d.useDelegation(onBehalf, msg.sender, amt);
         r[asset].d.mint(onBehalf, amt);
         require(_hf(onBehalf) >= 1e18, "hf");
         require(IERC20(asset).transfer(msg.sender, amt), "out");
