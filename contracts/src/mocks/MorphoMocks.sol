@@ -20,6 +20,7 @@ library SafeT {
 }
 
 interface IFlashCallback { function onMorphoFlashLoan(uint256 assets, bytes calldata data) external; }
+interface ILiqCallback { function onMorphoLiquidate(uint256 repaidAssets, bytes calldata data) external; }
 
 /// @dev Tiny Morpho Blue stand-in for unit tests: share accounting with virtual shares, authorization,
 /// a fixed price per market (collateral -> loan, 1e36 scale like Morpho oracles) and an LLTV health check.
@@ -91,6 +92,24 @@ contract MockMorpho {
         k.tba = assets > k.tba ? 0 : k.tba - uint128(assets);
         SafeT.tf(m.loanToken, msg.sender, address(this), assets);
         return (assets, shares);
+    }
+    /// @dev Morpho's liquidation: only when unhealthy; LIF = min(1.15, 1 / (1 - 0.3 (1 - lltv))); collateral first,
+    /// then the `onMorphoLiquidate` callback, then the repayment is pulled.
+    function liquidate(MarketParams memory m, address borrower, uint256 seized, uint256, bytes calldata data) external returns (uint256, uint256) {
+        bytes32 i = id(m);
+        require(!_healthy(m, borrower), "position is healthy");
+        uint256 lif = 1e36 / (1e18 - (3e17 * (1e18 - m.lltv)) / 1e18);
+        if (lif > 1.15e18) lif = 1.15e18;
+        uint256 repaid = ((seized * price[i] + 1e36 - 1) / 1e36 * 1e18 + lif - 1) / lif;
+        Mkt storage k = mkt[i];
+        uint256 shares = (repaid * (uint256(k.tbs) + 1e6)) / (uint256(k.tba) + 1);
+        pos[i][borrower].borrowShares -= uint128(shares);
+        pos[i][borrower].collateral -= uint128(seized);
+        k.tbs -= uint128(shares); k.tba -= uint128(repaid);
+        SafeT.t(m.collateralToken, msg.sender, seized);
+        ILiqCallback(msg.sender).onMorphoLiquidate(repaid, data);
+        SafeT.tf(m.loanToken, msg.sender, address(this), repaid);
+        return (seized, repaid);
     }
     function flashLoan(address token, uint256 assets, bytes calldata data) external {
         SafeT.t(token, msg.sender, assets);

@@ -228,6 +228,23 @@ Auto-refinance between Morpho markets the borrower approved. No router and no sw
   limits this with `maxLtvBps` and by which markets they approve. Rates can change right after a move; the gap
   avoids moving back and forth on noise.
 
+## AmphoraLiquidator self-review
+
+Amphora's own Morpho liquidator; the liquidation bonus is protocol revenue. Same shape as AmphoraPreLiquidator.
+
+- **Who:** only `keeper` calls `run`; only the owner changes keeper, beneficiary or owner.
+- **Capital:** none. Morpho sends the seized collateral, calls `onMorphoLiquidate`, then pulls the repayment; the
+  swap through the fixed router must cover it or the whole transaction reverts.
+- **Callback:** accepted only from Morpho and only while `active` (the run's collateral token, set before the
+  external call) is non-zero; a re-entering router cannot start another run (tested).
+- **Profit floor:** `minProfit` in loan token must remain after repayment (`TooLittleProfit`).
+- **Allowances and balances:** router allowance is the seized balance and reset to zero; Morpho's allowance is reset
+  to zero after the run; loan and collateral balances are swept to the beneficiary in the same transaction.
+- **Morpho enforces** that the position is unhealthy and caps the repayment at the debt.
+- **Tests:** 9 unit tests (`test/Liquidator.test.js`, with Morpho's liquidation incentive formula in the mock) and a
+  fork test (`scripts/forkLiquidator.mts`: a real kHYPE/USDC loan pushed past 77% by interest, liquidated through
+  KyberSwap, bonus paid to the treasury). Slither: same accepted classes as the other keepers.
+
 ## Run it yourself
 
 ```bash
