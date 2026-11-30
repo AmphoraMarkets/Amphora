@@ -58,6 +58,18 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
         ))}
         {txTotal === 0 && <div style={{ fontSize: 14, color: "var(--ink-2)" }}>No transactions recorded yet.</div>}
       </div>
+      {(() => {
+        const opens: Record<string, number> = {};
+        for (const d of s.days) for (const [k, v] of Object.entries(d.opens)) opens[k] = (opens[k] ?? 0) + v;
+        const rows = Object.entries(opens).sort((a, b) => b[1] - a[1]);
+        return (
+          <div className="card" style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div className="label">Tools opened (loan menu)</div>
+            {rows.map(([k, v]) => <div key={k} className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 14, paddingTop: 6, borderTop: "1px solid var(--line)" }}><span style={{ fontFamily: "var(--font-sans)" }}>{k}</span><span>{v}</span></div>)}
+            {!rows.length && <div style={{ fontSize: 14, color: "var(--ink-2)" }}>Nothing opened yet. Tools nobody opens after a few weeks are candidates to fold away.</div>}
+          </div>
+        );
+      })()}
       <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.6 }}>Counted when a transaction signed through Amphora confirms. Wallets are stored only as salted hashes. Volume is tracked for borrow, swap, leverage and hedge. Page views and visitors are in Vercel Analytics.</p>
     </div>
   );

@@ -5,7 +5,7 @@ import { createHash } from "crypto";
  * Anonymous usage counters, one private blob per UTC day. Wallets are stored only as salted hashes.
  * Small read-modify-write per event: good for early traffic; move to a KV store if it grows.
  */
-type Day = { wallets: Record<string, 1>; connects: number; tx: Record<string, number>; usd: Record<string, number> };
+type Day = { wallets: Record<string, 1>; connects: number; tx: Record<string, number>; usd: Record<string, number>; opens?: Record<string, number> };
 export const FEATURES = ["borrow", "repay", "refinance", "felix", "swap", "lend", "stake", "leverage", "hedge", "bridge", "claim", "other"] as const;
 export type Feature = (typeof FEATURES)[number];
 
@@ -24,6 +24,17 @@ async function readDay(d: string): Promise<Day> {
   } catch { return empty; }
 }
 
+/** Which loan / earn tools people open (no wallet attached), to see what is used before trimming the app. */
+export async function recordOpen(tool: string) {
+  if (!process.env.BLOB_READ_WRITE_TOKEN || !/^[a-z0-9-]{2,40}$/.test(tool)) return;
+  const d = dayKey();
+  const day = await readDay(d);
+  day.opens = day.opens ?? {};
+  if (!(tool in day.opens) && Object.keys(day.opens).length >= 200) return;
+  day.opens[tool] = (day.opens[tool] ?? 0) + 1;
+  await put(path(d), JSON.stringify(day), { access: "private", allowOverwrite: true, addRandomSuffix: false, contentType: "application/json" });
+}
+
 export async function recordEvent(e: { type: "connect" | "tx"; address: string; feature?: Feature; usd?: number }) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return;
   const d = dayKey();
@@ -39,7 +50,7 @@ export async function recordEvent(e: { type: "connect" | "tx"; address: string; 
 }
 
 export async function readStats(days = 30) {
-  const out: { day: string; wallets: number; connects: number; tx: Record<string, number>; usd: Record<string, number> }[] = [];
+  const out: { day: string; wallets: number; connects: number; tx: Record<string, number>; usd: Record<string, number>; opens: Record<string, number> }[] = [];
   const all = new Set<string>();
   const keys = Array.from({ length: days }, (_, j) => dayKey(Date.now() - (days - 1 - j) * 86400_000));
   const all_ = await Promise.all(keys.map((d) => readDay(d)));
@@ -47,7 +58,7 @@ export async function readStats(days = 30) {
     const d = keys[j];
     const x = all_[j];
     Object.keys(x.wallets).forEach((w) => all.add(w));
-    out.push({ day: d, wallets: Object.keys(x.wallets).length, connects: x.connects, tx: x.tx, usd: x.usd });
+    out.push({ day: d, wallets: Object.keys(x.wallets).length, connects: x.connects, tx: x.tx, usd: x.usd, opens: x.opens ?? {} });
   }
   return { days: out, uniqueWallets: all.size };
 }
