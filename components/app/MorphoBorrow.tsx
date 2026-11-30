@@ -1,6 +1,8 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { PUBLIC_ALLOCATOR, publicAllocatorAbi, type ReallocationPlan } from "@/lib/publicAllocator";
 const ToHyperliquid = dynamic(() => import("./ToHyperliquid"), { ssr: false });
 import { useAccount } from "wagmi";
 import { formatUnits, parseUnits, type Address } from "viem";
@@ -23,11 +25,23 @@ export default function MorphoBorrow({ market, collateral, collateralAmount, bor
   const ltv = (amt * market.loan.priceUsd) / Math.max(1e-9, collateralAmount * market.collateral.priceUsd);
   // Morpho has a single LTV line: crossing it liquidates. Keep a buffer below it.
   const cap = market.lltv - 0.05;
-  const blocked = amt < 1 ? "Set an amount" : ltv > cap ? `Lower to ${pct(cap, 0)} LTV or less` : null;
+  // Morpho Public Allocator: when the market is short of liquidity, pull it from vaults' other markets first.
+  const ra = useQuery({
+    queryKey: ["reallocate", market.id, borWei.toString()],
+    queryFn: async () => (await (await fetch(`/api/morpho/reallocate?market=${market.id}&amount=${borWei}`)).json()) as ReallocationPlan,
+    staleTime: 30_000
+  });
+  const liq = ra.data ? BigInt(ra.data.liquidity) : null;
+  const short = liq != null && borWei > liq;
+  const moves = short ? ra.data!.reallocations : [];
+  const covered = liq != null && liq + BigInt(ra.data?.reallocatable ?? "0") >= borWei;
+  const feeWei = moves.reduce((a, r) => a + BigInt(r.fee), 0n);
+  const blocked = amt < 1 ? "Set an amount" : ltv > cap ? `Lower to ${pct(cap, 0)} LTV or less` : short && !covered ? `Only ${formatUnits(liq! + BigInt(ra.data?.reallocatable ?? "0"), market.loan.decimals)} ${market.loan.symbol} can be borrowed here now` : null;
   const plan = [
     ...(col.native ? [{ key: "wrap", label: "Wrap HYPE to WHYPE" }] : []),
     { key: "approve", label: `Approve ${col.symbol}` },
     { key: "supply", label: `Supply ${collateralAmount} ${col.symbol} as collateral` },
+    ...moves.map((r, i) => ({ key: `realloc${i}`, label: `Bring ${formatUnits(BigInt(r.amount), market.loan.decimals)} ${market.loan.symbol} from ${r.vaultName} into this market` })),
     { key: "borrow", label: `Borrow ${amt.toLocaleString()} ${market.loan.symbol}` }
   ];
 
@@ -55,6 +69,9 @@ export default function MorphoBorrow({ market, collateral, collateralAmount, bor
       ]);
       const maxWei = (pos[2] * price) / 10n ** 36n * BigInt(Math.floor(cap * 1e6)) / 1_000_000n;
       if (borWei > maxWei) throw new Error(`Morpho's oracle allows about ${formatUnits(maxWei, market.loan.decimals)} ${market.loan.symbol} at a safe LTV. Lower the amount and try again; your collateral is already supplied.`);
+      for (const [i, r] of moves.entries()) {
+        await send(`realloc${i}`, { address: PUBLIC_ALLOCATOR, abi: publicAllocatorAbi, functionName: "reallocateTo", value: BigInt(r.fee), args: [r.vault, r.withdrawals.map((w) => ({ marketParams: { ...w.marketParams, lltv: BigInt(w.marketParams.lltv) }, amount: BigInt(w.amount) })), params] });
+      }
       await send("borrow", { address: MORPHO, abi: morphoAbi, functionName: "borrow", args: [params, borWei, 0n, address, address] });
     }, () => amt * market.loan.priceUsd);
   }
@@ -69,6 +86,7 @@ export default function MorphoBorrow({ market, collateral, collateralAmount, bor
           </div>
           <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--ink-2)" }}><span>Borrow APY now</span><span>{pct(market.borrowApy / 100, 2)}</span></div>
           <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "var(--ink-2)" }}><span>Your LTV · liquidation at</span><span>{pct(ltv, 0)} · {pct(market.lltv, 0)}</span></div>
+          {moves.length > 0 && <Notice tone="ok">This market has only {formatUnits(liq!, market.loan.decimals)} {market.loan.symbol} free. Morpho&apos;s Public Allocator first moves the rest in from {moves.map((r) => r.vaultName).join(", ")} (the vault&apos;s own markets, within its curator&apos;s limits){feeWei > 0n ? `, for a ${formatUnits(feeWei, 18)} HYPE fee` : ""}.</Notice>}
           <Notice tone="warn">This is an isolated {market.collateral.symbol}/{market.loan.symbol} market. If your LTV reaches {pct(market.lltv, 0)}, a liquidator can repay your debt and take collateral plus a bonus.</Notice>
         </>
       )}

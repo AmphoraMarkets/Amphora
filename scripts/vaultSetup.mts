@@ -8,6 +8,7 @@ import { createPublicClient, createTestClient, createWalletClient, decodeEventLo
 import { privateKeyToAccount } from "viem/accounts";
 import { METAMORPHO_FACTORY, USDC, metaMorphoAbi, runCurator, vaultPlan } from "../lib/curator";
 import { toParams } from "../lib/morpho";
+import { PUBLIC_ALLOCATOR, publicAllocatorAbi, reallocationPlan } from "../lib/publicAllocator";
 
 const fork = process.argv.includes("--fork");
 const RPC = fork ? "http://127.0.0.1:8545" : process.argv[process.argv.indexOf("--rpc") + 1];
@@ -57,6 +58,9 @@ for (const r of plan.rows) {
   await tx(vault, encodeFunctionData({ abi: metaMorphoAbi, functionName: "submitCap", args: [p, cap] }), `cap ${r.market.collateral.symbol} $${Math.round(r.capUsd)}`);
   await tx(vault, encodeFunctionData({ abi: metaMorphoAbi, functionName: "acceptCap", args: [p] }), `accept ${r.market.collateral.symbol}`);
 }
+// Morpho Public Allocator: let borrowers pull up to a quarter of each market's cap in or out when a market runs dry.
+await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setIsAllocator", args: [PUBLIC_ALLOCATOR, true] }), "allocator → Public Allocator");
+await tx(PUBLIC_ALLOCATOR, encodeFunctionData({ abi: publicAllocatorAbi, functionName: "setFlowCaps", args: [vault, plan.rows.map((r) => { const c = (BigInt(Math.floor(r.capUsd)) * 1_000_000n) / 4n; return { id: r.market.id as Hex, caps: { maxIn: c, maxOut: c } }; })] }), "Public Allocator flow caps (25% of each cap)");
 const queue = [...plan.rows].sort((a, b) => b.supplyApy - a.supplyApy).map((r) => r.market.id as Hex);
 await tx(vault, encodeFunctionData({ abi: metaMorphoAbi, functionName: "setSupplyQueue", args: [queue] }), "supply queue");
 await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "submitTimelock", args: [3n * 86_400n] }), "timelock 3 days");
@@ -76,5 +80,20 @@ if (fork) {
   const total = Number(await pub.readContract({ address: vault, abi: metaMorphoAbi, functionName: "totalAssets" })) / 1e6;
   console.log("vault total", total);
   if (!(total > 99_900)) { console.error("FAIL"); process.exit(1); }
-  console.log("OK: vault created, configured, funded and curated on the fork");
+  // Public Allocator: move liquidity into one of the vault's markets the way a borrower's batch would.
+  const morphoAbi2 = parseAbi(["function position(bytes32,address) view returns (uint256,uint128,uint128)"]);
+  let moved = false;
+  for (const row of plan.rows) {
+    const p = await reallocationPlan(row.market.id as Hex, 10n ** 15n, pub, [{ address: vault, name: "Amphora USDC" }]);
+    const mine = p.reallocations.find((x) => x.vault.toLowerCase() === vault.toLowerCase());
+    if (!mine) continue;
+    const before = (await pub.readContract({ address: "0x68e37dE8d93d3496ae143F2E900490f6280C57cD", abi: morphoAbi2, functionName: "position", args: [row.market.id as Hex, vault] }))[0];
+    await tx(PUBLIC_ALLOCATOR, encodeFunctionData({ abi: publicAllocatorAbi, functionName: "reallocateTo", args: [vault, mine.withdrawals.map((w) => ({ marketParams: { ...w.marketParams, lltv: BigInt(w.marketParams.lltv) }, amount: BigInt(w.amount) })), toParams(row.market.params)] }), `Public Allocator → ${row.market.collateral.symbol}: ${Number(mine.amount) / 1e6} USDC`);
+    const after = (await pub.readContract({ address: "0x68e37dE8d93d3496ae143F2E900490f6280C57cD", abi: morphoAbi2, functionName: "position", args: [row.market.id as Hex, vault] }))[0];
+    if (!(after > before)) { console.error("FAIL public allocator"); process.exit(1); }
+    moved = true;
+    break;
+  }
+  if (!moved) { console.error("FAIL: no Public Allocator move possible"); process.exit(1); }
+  console.log("OK: vault created, configured, funded and curated on the fork; Public Allocator moved liquidity");
 }
