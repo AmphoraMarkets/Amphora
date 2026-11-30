@@ -3,6 +3,15 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 28, date: "2026-11-30", title: "Rate orders, loan transfers, curator tools and an emergency button", tag: "New",
+    items: [
+      "Rate orders: borrow automatically once a lender's rate drops to your target.",
+      "Move a loan to another wallet (a Safe, a hardware wallet) in one transaction; the receiving wallet says yes first.",
+      "Curator tools: create a Morpho market or your own vault, checked against Amphora's depth line.",
+      "Emergency button: close every loan with its own collateral in one go."
+    ]
+  },
+  {
     id: 27, date: "2026-11-30", title: "Hands-free credit: auto-refinance, auto-yield, auto-repay", tag: "New",
     items: [
       "Auto-refinance across lenders: your loan moves between HyperLend, HypurrFi and Morpho when one is cheaper by your margin.",
