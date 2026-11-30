@@ -3,6 +3,16 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 19, date: "2026-11-30", title: "Liquidation map, safety grades and auto-protect", tag: "New",
+    items: [
+      "Liquidation map: how much collateral lenders would sell at each HYPE, BTC and ETH drop, against the order book.",
+      "Safety grades: A to D for every lender and Morpho market, with the five checks behind each grade.",
+      "Real yield: what vaults and pools actually paid over 7, 30 and 90 days next to the APY they showed.",
+      "Webhooks: wallet health, liquidations, oracle alerts and parameter changes pushed to your app, signed.",
+      "Auto-protect for Morpho loans: pick the LTV to act at and the LTV to return to; the contract enforces both (switches on once deployed)."
+    ]
+  },
+  {
     id: 18, date: "2026-11-30", title: "Oracles, bad debt and the cost of getting out", tag: "New",
     items: [
       "Oracle monitor: every lender oracle on HyperEVM next to Hyperliquid's price, with how long ago it last updated, and alerts when one drifts.",
