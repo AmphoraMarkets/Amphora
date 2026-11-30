@@ -32,7 +32,7 @@ export function morphoApr(u: number, rateAtTargetPerSec: number) {
   return (coeff * err + 1) * rateAtTargetPerSec * YEAR;
 }
 
-async function aaveCurve(lenderId: string, asset: Address) {
+export async function aaveCurve(lenderId: string, asset: Address) {
   const m = AAVE_MARKETS[lenderId];
   const [rd, dp] = await Promise.all([
     evm.readContract({ address: m.pool, abi: poolAbi, functionName: "getReserveData", args: [asset] }),

@@ -3,6 +3,8 @@ import dynamic from "next/dynamic";
 const FelixOpen = dynamic(() => import("@/components/app/FelixOpen"), { ssr: false });
 const DirectBorrow = dynamic(() => import("@/components/app/DirectBorrow"), { ssr: false });
 const MorphoBorrow = dynamic(() => import("@/components/app/MorphoBorrow"), { ssr: false });
+const SplitBorrow = dynamic(() => import("@/components/app/SplitBorrow"), { ssr: false });
+import type { SplitPlan } from "@/lib/splitBorrow";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRates, useRisk } from "@/components/app/hooks";
@@ -70,6 +72,14 @@ function BorrowInner() {
     const t = setTimeout(() => { const n = borrowUsd >= 1000 ? Number(borrowUsd.toPrecision(2)) : 0; setSizeKey(n); }, 450);
     return () => clearTimeout(t);
   }, [borrowUsd]);
+  // Split borrow: for a large size, the cheapest way may be to spread it over several lenders.
+  const split = useQuery({
+    queryKey: ["split", collateral, borrow, sizeKey, ltv],
+    enabled: sizeKey >= 20_000 && borrow !== "feUSD",
+    staleTime: 60_000,
+    queryFn: async () => (await (await fetch(`/api/rates/split?collateral=${collateral}&borrow=${borrow}&amount=${sizeKey}&ltv=${ltv / 100}`)).json()) as SplitPlan
+  });
+  const [splitOpen, setSplitOpen] = useState(false);
   const impact = useQuery({
     queryKey: ["impact", collateral, borrow, sizeKey],
     enabled: sizeKey > 0 && borrow !== "feUSD",
@@ -154,6 +164,17 @@ function BorrowInner() {
         </div>
         {(racing || rates.isLoading) && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} h={86} />)}
         {!racing && !rates.isLoading && quotes.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No live lender offers {borrow} against {collateral} right now. Try another pair.</div>}
+        {!racing && split.data && split.data.legs?.length > 1 && split.data.savingBps >= 5 && (
+          <div className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 8, boxShadow: "inset 0 0 0 1.5px var(--aqua)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+              <div><div style={{ fontWeight: 600, fontSize: 16 }}>Split across {split.data.legs.length} lenders</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{split.data.legs.map((l) => `${l.name} ${Math.round(l.share * 100)}%`).join(" · ")}</div></div>
+              <div style={{ textAlign: "right" }}><div className="num" style={{ fontSize: 18, fontWeight: 600 }}>{pct(split.data.blendedApy / 100, 2)}</div><div className="num" style={{ fontSize: 12, color: "var(--ok-fg)", fontWeight: 600 }}>{(split.data.savingBps / 100).toFixed(2)} pts cheaper</div></div>
+            </div>
+            <div style={{ fontSize: 12, color: "var(--muted)" }}>A borrow this size pushes one lender&apos;s rate up. Spread out, it saves about <b className="num" style={{ color: "var(--ink)" }}>{usd((borrowUsd * split.data.savingBps) / 10_000)}</b> a year vs {split.data.bestSingle?.name} alone.</div>
+            <button onClick={() => setSplitOpen(true)} disabled={qty <= 0} className="btn btn-dark" style={{ minHeight: 46 }}>Borrow split</button>
+          </div>
+        )}
+        {splitOpen && split.data && <SplitBorrow plan={split.data} collateralAmount={qty} borrowAmount={borrowUsd * Math.min(1, split.data.amount / Math.max(1, sizeKey))} onClose={() => setSplitOpen(false)} />}
         {!racing && quotes.map((q, i) => {
           const fits = ltv / 100 <= q.maxLtv;
           const open = q.open !== false;
