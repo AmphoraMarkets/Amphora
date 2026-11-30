@@ -245,6 +245,26 @@ Amphora's own Morpho liquidator; the liquidation bonus is protocol revenue. Same
   fork test (`scripts/forkLiquidator.mts`: a real kHYPE/USDC loan pushed past 77% by interest, liquidated through
   KyberSwap, bonus paid to the treasury). Slither: same accepted classes as the other keepers.
 
+## AmphoraStops self-review
+
+Stop-loss and take-profit that close a Morpho position when the market oracle reaches the borrower's price.
+
+- **Who:** only `keeper` calls `execute`; orders are written by the borrower for themselves only, `cancel` removes
+  them, and each order is deleted when it runs (one use). Morpho authorization is required and revocable.
+- **When:** the market's own oracle must be at or below the stop, or at or above the take-profit (`NotTriggered`);
+  take must be above stop; slippage 0 < s ≤ 5%.
+- **At what price:** the sale of all collateral must return at least oracle value × (1 − slippage) and at least the
+  flash loan (`TooLittleOut`); only the fixed router is called and its allowance is reset.
+- **Whole position:** debt repaid by shares, all collateral withdrawn and sold; whatever is left is sent to the
+  borrower in the loan token, and any unsold collateral dust back to them.
+- **Reentrancy:** `user` is set before any external call; the callback is Morpho-only during a run (tested with a
+  re-entering router); a failing router reverts everything and the order survives.
+- **Tests:** 13 unit tests (`test/Stops.test.js`) and a fork test (`scripts/forkStops.mts`: a real kHYPE/USDC loan at
+  50% LTV closed by a hit stop, about 3,400 USDC returned to the borrower). Slither: same accepted classes as the other
+  helpers, plus a conservative rounding (divide before multiply) in the slippage floor.
+- **Residual risks:** the oracle can lag the market and the keeper runs every 5 minutes, so a gap can pass the stop;
+  the order then still executes at the next check if the sale fits the slippage, otherwise it waits.
+
 ## Run it yourself
 
 ```bash

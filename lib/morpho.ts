@@ -85,3 +85,13 @@ export const refinancerAbi = parseAbi([
   `function rateWith(${MP} m, uint256 extraDebt) view returns (uint256)`,
   `function refinance(${MP} src, ${MP} dst, address user)`
 ]);
+
+/** AmphoraStops (stop-loss / take-profit that closes a Morpho position). Unset until deployed. */
+export const STOPS = (process.env.NEXT_PUBLIC_STOPS || "") as Address | "";
+export const stopsAbi = parseAbi([
+  `function setOrder(${MP} m, uint256 stopPrice, uint256 takePrice, uint16 slippageBps)`,
+  "function cancel(bytes32 market)",
+  "function orders(address user, bytes32 market) view returns (uint256 stopPrice, uint256 takePrice, uint16 slippageBps, bool active)",
+  `function triggered(${MP} m, address user) view returns (bool)`,
+  `function execute(${MP} m, address user, bytes swapData)`
+]);

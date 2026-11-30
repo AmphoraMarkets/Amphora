@@ -16,6 +16,8 @@ const AutoProtect = dynamic(() => import("./AutoProtect"), { ssr: false });
 const AutoProtectButton = dynamic(() => import("./AutoProtect").then((m) => m.AutoProtectButton), { ssr: false });
 const AutoRefinance = dynamic(() => import("./AutoRefinance"), { ssr: false });
 const AutoRefinanceButton = dynamic(() => import("./AutoRefinance").then((m) => m.AutoRefinanceButton), { ssr: false });
+const StopOrder = dynamic(() => import("./StopOrder"), { ssr: false });
+const StopOrderButton = dynamic(() => import("./StopOrder").then((m) => m.StopOrderButton), { ssr: false });
 const MorphoClose = dynamic(() => import("./MorphoLeverage").then((m) => m.MorphoClose), { ssr: false });
 
 const levelOf = (hf: number) => (hf < 1.1 ? ["At risk", "var(--err-bg)", "var(--err-fg)", "#E0704F"] : hf < 1.4 ? ["Careful", "var(--warn-bg)", "var(--warn-fg)", "#F2B544"] : ["Safe", "var(--ok-bg)", "var(--ok-fg)", "#22B39A"]);
@@ -30,6 +32,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
   const [soft, setSoft] = useState<MorphoPosition | null>(null);
   const [prot, setProt] = useState<MorphoPosition | null>(null);
   const [refi, setRefi] = useState<MorphoPosition | null>(null);
+  const [stop, setStop] = useState<MorphoPosition | null>(null);
   return (
     <>
       {loans.map((l) => {
@@ -68,6 +71,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
                 <SoftLiqButton pos={l} onOpen={() => setSoft(l)} />
                 <AutoProtectButton pos={l} onOpen={() => setProt(l)} />
                 <AutoRefinanceButton onOpen={() => setRefi(l)} />
+                <StopOrderButton pos={l} onOpen={() => setStop(l)} />
                 {MORPHO_SWAP && <button onClick={() => setCls(l)} style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, padding: 0, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="lock" size={14} />Close in one go</button>}
               </div>
             )}
@@ -80,6 +84,7 @@ export default function MorphoLoans({ loans, onChange, rescueId }: { loans: Morp
           </div>
         );
       })}
+      {stop && <StopOrder pos={stop} onClose={() => { setStop(null); onChange?.(); }} />}
       {refi && <AutoRefinance pos={refi} onClose={() => { setRefi(null); onChange?.(); }} />}
       {prot && <AutoProtect pos={prot} onClose={() => { setProt(null); onChange?.(); }} />}
       {soft && <MorphoSoftLiq pos={soft} onClose={() => { setSoft(null); onChange?.(); }} />}
