@@ -22,6 +22,18 @@ const nextConfig = {
   staticPageGenerationTimeout: 180,
   reactStrictMode: true,
   poweredByHeader: false,
+  // Once amphora.markets is live, set CANONICAL_HOST=amphora.markets so the old vercel.app address
+  // (and www) forward to it with a permanent redirect. Off by default so nothing breaks before the domain exists.
+  async redirects() {
+    const host = process.env.CANONICAL_HOST;
+    if (!host) return [];
+    return ["amphora-seven.vercel.app", `www.${host}`].map((from) => ({
+      source: "/:path*",
+      has: [{ type: "host", value: from }],
+      destination: `https://${host}/:path*`,
+      permanent: true
+    }));
+  },
   async headers() {
     return [
       {

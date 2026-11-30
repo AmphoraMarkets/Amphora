@@ -77,3 +77,11 @@ curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
 ```
 
 Watch `/status` for one full cycle (5 min for guards, 30 min for refinance and yield) before closing the incident.
+
+## Moving to amphora.markets
+
+1. Buy `amphora.markets` in Vercel (team nexforgecom). $9.99 first year, $16.99 renewal.
+2. Project → Domains: add `amphora.markets` (production) and `www.amphora.markets`. Vercel DNS sets the records itself.
+3. Env (Production): `NEXT_PUBLIC_SITE_URL=https://amphora.markets` and `CANONICAL_HOST=amphora.markets`, then redeploy.
+   The old `amphora-seven.vercel.app` and `www` then forward permanently to the new address (path kept).
+4. Update the WalletConnect allowed origins and any webhook URLs to the new domain. Admin curl calls above work on either host.
