@@ -9,7 +9,7 @@ type Q = { lender: { id: string; name: string; logo: string }; borrowApy: number
  * The embeddable "Borrow via Amphora" card. It never asks for a wallet inside the iframe: the button opens Amphora in
  * a new tab with the pair, amount and LTV filled in, so signing always happens on Amphora's own page.
  */
-export default function BorrowEmbed({ site, theme, collateral, borrow, amount, ltv, lock, ref: partner }: { site: string; theme: "light" | "dark"; collateral: string; borrow: string; amount: string; ltv: string; lock: boolean; ref: string }) {
+export default function BorrowEmbed({ site, theme, collateral, borrow, amount, ltv, lock, partner }: { site: string; theme: "light" | "dark"; collateral: string; borrow: string; amount: string; ltv: string; lock: boolean; partner: string }) {
   const [c, setC] = useState(COLL.includes(collateral as never) ? collateral : "HYPE");
   const [b, setB] = useState(BOR.includes(borrow as never) ? borrow : "USDC");
   const [amt, setAmt] = useState(amount);
