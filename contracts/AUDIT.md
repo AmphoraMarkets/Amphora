@@ -205,6 +205,29 @@ for one market; the keeper may then deleverage that loan, and only within those 
   the borrower's own slippage bound and only down to the borrower's own target. The keeper runs every 5 minutes, so a
   fast crash can still reach liquidation first.
 
+## AmphoraRefinancer self-review
+
+Auto-refinance between Morpho markets the borrower approved. No router and no swap: the same collateral moves.
+
+- **Who can act:** only `keeper` calls `refinance`; borrowers alone write their rule and market set (`setRule`
+  replaces the set; `cancel` clears it). Morpho authorization is required and revocable.
+- **Which markets:** both source and destination must be in the borrower's approved set, differ, and share loan and
+  collateral token (`NotApproved`, `Mismatch`).
+- **Only when cheaper:** the destination's IRM rate *with this debt added* (`borrowRateView` on a copy of the market
+  state with `totalBorrowAssets + debt`) plus the borrower's gap must not exceed the source's rate now
+  (`NotCheaper`). Interest is accrued on both markets first.
+- **Only within the borrower's risk limit:** after the move the LTV at the destination oracle must be ≤ `maxLtvBps`
+  (`LtvTooHigh`), and Morpho's own LLTV check applies to the new borrow.
+- **Whole position:** the old market must end with zero borrow shares and zero collateral; the flash loan is repaid
+  by Morpho pulling it back from the new borrow; dust is swept to the borrower.
+- **Reentrancy:** `user` is set before any external call; the callback accepts only Morpho during a run.
+- **Tests:** 12 unit tests (`test/Refinancer.test.js`, including the rate-after-debt case and the LLTV case) and a
+  fork test (`scripts/forkRefinancer.mts`: a real WHYPE/USDC loan moved from the 77% market at 5.15% APR to the
+  62.5% market at 2.58% through Morpho's live AdaptiveCurveIrm). Slither: same accepted classes as the other helpers.
+- **Residual risks:** a cheaper market can have a lower LLTV, leaving less room before liquidation; the borrower
+  limits this with `maxLtvBps` and by which markets they approve. Rates can change right after a move; the gap
+  avoids moving back and forth on noise.
+
 ## Run it yourself
 
 ```bash

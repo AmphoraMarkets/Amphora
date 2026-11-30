@@ -162,3 +162,16 @@ contract MockOracle {
     uint256 public price;
     function set(uint256 p) external { price = p; }
 }
+
+struct MarketM { uint128 totalSupplyAssets; uint128 totalSupplyShares; uint128 totalBorrowAssets; uint128 totalBorrowShares; uint128 lastUpdate; uint128 fee; }
+
+/// @dev IRM stand-in: a base per-second rate per market plus `slope` per loan unit borrowed (so more debt costs more).
+contract MockIrm {
+    mapping(bytes32 => uint256) public base;
+    uint256 public slope;
+    function set(MarketParams memory m, uint256 perSecond) external { base[keccak256(abi.encode(m))] = perSecond; }
+    function setSlope(uint256 s) external { slope = s; }
+    function borrowRateView(MarketParams memory m, MarketM memory k) external view returns (uint256) {
+        return base[keccak256(abi.encode(m))] + uint256(k.totalBorrowAssets) * slope;
+    }
+}

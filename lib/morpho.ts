@@ -74,3 +74,14 @@ export const protectorAbi = parseAbi([
   `function ltvBps(${MP} m, address user) view returns (uint256)`,
   `function protect(${MP} m, address user, uint256 repayAssets, uint256 withdrawCollateral, bytes swapData)`
 ]);
+
+/** AmphoraRefinancer (auto-refinance between Morpho markets the borrower approved). Unset until deployed. */
+export const REFINANCER = (process.env.NEXT_PUBLIC_REFINANCER || "") as Address | "";
+export const refinancerAbi = parseAbi([
+  "function setRule(bytes32[] markets, uint16 gapBps, uint16 maxLtvBps)",
+  "function cancel()",
+  "function rules(address user) view returns (uint16 gapBps, uint16 maxLtvBps, bool active)",
+  "function marketsOf(address user) view returns (bytes32[])",
+  `function rateWith(${MP} m, uint256 extraDebt) view returns (uint256)`,
+  `function refinance(${MP} src, ${MP} dst, address user)`
+]);

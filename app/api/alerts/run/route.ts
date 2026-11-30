@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAlerts, runLiquidity, runParamAlerts, runSystem } from "@/lib/alerts";
 import { watchSystem } from "@/lib/systemRisk";
+import { runRefinancer } from "@/lib/refinancer";
 import { watchParams } from "@/lib/paramWatch";
 import { recordBadDebt } from "@/lib/badDebt";
 import { recordGrades } from "@/lib/grades";
@@ -38,7 +39,9 @@ export async function GET(req: Request) {
     push: await runSystem(ev.map((e) => ({ title: e.title, body: e.body, url: e.url }))),
     hooks: await emit("risk.system", ev.map((e) => ({ key: e.key, data: { kind: e.kind, subject: e.subject, from: e.from, to: e.to, title: e.title, detail: e.body } }))).catch(() => null)
   })).catch((e) => ({ error: String(e).slice(0, 200) }));
+  // Auto-refinance: loans whose owners approved markets on AmphoraRefinancer, moved when one is cheaper enough.
+  const refinance = await runRefinancer({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance });
 }
