@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Mark, Wordmark } from "@/components/Mark";
 import { alertSubscribers, readStats, FEATURES } from "@/lib/stats";
+import { topClientErrors } from "@/lib/clientErrors";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Stats", robots: { index: false, follow: false } };
@@ -16,7 +17,7 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
     return <main style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--muted)" }}>Not found.</main>;
   }
   const days = Math.min(90, Math.max(7, Number(sp.days ?? 30)));
-  const [s, subs] = await Promise.all([readStats(days), alertSubscribers()]);
+  const [s, subs, errs] = await Promise.all([readStats(days), alertSubscribers(), topClientErrors(Math.min(days, 14))]);
   const tx: Record<string, number> = {}, vol: Record<string, number> = {};
   for (const d of s.days) { for (const [k, v] of Object.entries(d.tx)) tx[k] = (tx[k] ?? 0) + v; for (const [k, v] of Object.entries(d.usd)) vol[k] = (vol[k] ?? 0) + v; }
   const txTotal = Object.values(tx).reduce((a, b) => a + b, 0), volTotal = Object.values(vol).reduce((a, b) => a + b, 0);
@@ -70,6 +71,16 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
           </div>
         );
       })()}
+      <div className="card" style={{ ...card, display: "flex", flexDirection: "column", gap: 6 }}>
+        <div className="label">Browser errors · {errs.total.toLocaleString()} in the last {Math.min(days, 14)} days</div>
+        {errs.rows.map((r, i) => (
+          <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, fontSize: 13, paddingTop: 6, borderTop: "1px solid var(--line)" }}>
+            <span style={{ wordBreak: "break-word" }}><b>{r.path}</b> · {r.msg}{r.src ? <span style={{ color: "var(--muted)" }}> · {r.src}</span> : null} <span style={{ color: "var(--muted)" }}>({r.device}, last {new Date(r.last).toISOString().slice(0, 16).replace("T", " ")} UTC)</span></span>
+            <span className="num">{r.count}</span>
+          </div>
+        ))}
+        {!errs.rows.length && <div style={{ fontSize: 14, color: "var(--ink-2)" }}>No browser errors reported.</div>}
+      </div>
       <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.6 }}>Counted when a transaction signed through Amphora confirms. Wallets are stored only as salted hashes. Volume is tracked for borrow, swap, leverage and hedge. Page views and visitors are in Vercel Analytics.</p>
     </div>
   );

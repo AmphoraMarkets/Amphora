@@ -10,6 +10,7 @@ import { RISK_ORACLE, riskOracleAbi, assetKey } from "./riskOracle";
 import { privateKeyToAccount } from "viem/accounts";
 import { KEEPER_JOBS, readRuns } from "./keeperLog";
 import { pauseState } from "./killSwitch";
+import { errorsToday } from "./clientErrors";
 
 /**
  * Public status: each dependency Amphora relies on is probed, and the scheduled jobs leave a heartbeat.
@@ -103,6 +104,9 @@ export async function runChecks(): Promise<Check[]> {
     const hype = kb.v != null ? Number(kb.v) / 1e18 : null;
     out.push({ id: "keeper-gas", name: "Keeper gas wallet", group: "Keepers", status: hype == null ? "degraded" : hype < 0.01 ? "down" : hype < 0.05 ? "degraded" : "ok", ms: kb.ms, detail: hype == null ? kb.err ?? "balance unknown" : `${hype.toFixed(3)} HYPE${hype < 0.05 ? " · top up soon" : ""}` });
   }
+  // Browser errors reported today: a spike usually means a broken release.
+  const errs = await errorsToday().catch(() => null);
+  if (errs != null && hasBlob()) out.push({ id: "browser-errors", name: "App errors in browsers (today)", group: "Jobs", status: errs > 500 ? "down" : errs > 100 ? "degraded" : "ok", detail: `${errs.toLocaleString("en-US")} reported` });
   const pause = await pauseState();
   if (pause.paused) out.push({ id: "keeper-pause", name: "Keeper emergency stop", group: "Keepers", status: "degraded", detail: `ON: keepers send no transactions${pause.reason ? ` · ${pause.reason}` : ""}` });
   const runs = await readRuns();

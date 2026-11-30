@@ -13,6 +13,7 @@ const LIMITS: [RegExp, number][] = [
   [/^\/api\/(swap|pendle\/quote)/, 60],
   [/^\/api\/(net|lenders|v1\/wallets)/, 60],
   [/^\/api\/card/, 30],              // image rendering
+  [/^\/api\/client-error/, 20],      // browser error reports
   [/^\/api\/report/, 12],            // pages a wallet's whole year from Hyperliquid
   [/^\/api\/webhooks/, 10],          // creates and tests outbound deliveries
   [/^\/api\/keys/, 10],              // creates API keys
