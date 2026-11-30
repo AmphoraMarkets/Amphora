@@ -317,7 +317,7 @@ export async function runParamAlerts(events: ParamEvent[]) {
       for (const ev of events) {
         if (ev.vault) {
           const held = vaults.find((v) => v.vault.address.toLowerCase() === ev.vault);
-          if (held && (ev.field === "Markets" || ev.field === "Performance fee")) msgs.push({ title: `${ev.subject}: ${ev.field.toLowerCase()} changed`, body: `${ev.from || "none"} → ${ev.to || "none"}. You hold ${held.assets.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${held.vault.asset.symbol} there.`, url: `/vaults/${held.vault.address}` });
+          if (held && (ev.field === "Markets" || ev.field === "Performance fee" || ev.field === "Pending change")) msgs.push({ title: `${ev.subject}: ${ev.field.toLowerCase()} changed`, body: `${ev.from || "none"} → ${ev.to || "none"}. You hold ${held.assets.toLocaleString("en-US", { maximumFractionDigits: 2 })} ${held.vault.asset.symbol} there.`, url: `/vaults/${held.vault.address}` });
           continue;
         }
         if (ev.kind !== "risk") continue;

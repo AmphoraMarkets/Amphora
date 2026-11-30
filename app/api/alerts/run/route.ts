@@ -3,6 +3,7 @@ import { runAlerts, runLiquidity, runParamAlerts, runSystem } from "@/lib/alerts
 import { watchSystem } from "@/lib/systemRisk";
 import { runRefinancer } from "@/lib/refinancer";
 import { runCurator } from "@/lib/curator";
+import { watchPending } from "@/lib/pending";
 import { watchParams } from "@/lib/paramWatch";
 import { recordBadDebt } from "@/lib/badDebt";
 import { recordGrades } from "@/lib/grades";
@@ -44,7 +45,12 @@ export async function GET(req: Request) {
   const refinance = await runRefinancer({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Amphora USDC vault: caps and allocation follow the published rules (no-op until the vault exists).
   const curator = await runCurator({ send: true }).catch((e) => ({ error: String(e).slice(0, 200) }));
+  // Pending vault changes (timelocked caps, new markets, removals, timelock or guardian): tell holders and webhooks once.
+  const pending = await watchPending().then(async ({ items, events }) => ({
+    open: items.length, fresh: events.length, push: await runParamAlerts(events),
+    hooks: await emit("param.change", events.map((e) => ({ key: `pending:${e.subject}:${e.from}:${e.to}`, protocol: "morpho", data: e }))).catch(() => null)
+  })).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, curator });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, curator, pending });
 }
