@@ -133,6 +133,7 @@ export const DOCS: DocPage[] = [
         <li><b>Credit delegation</b> (borrowing in your name on HyperLend / HypurrFi): capped at your debt plus 10%.</li>
         <li><b>Felix managers</b>: turning a Felix guard off hands both roles back to you.</li>
       </UL>
+      <P>All of these are listed live on <A href="/app/permissions">Permissions</A>, where you can revoke one or all of them in one go.</P>
       <H2>Watching the keepers</H2>
       <UL>
         <li><b>Status page</b>: every keeper&apos;s last run (checked, acted, failed) and the keeper gas balance live on <A href="/status">/status</A>. Subscribers get a push when gas runs low or a keeper stops.</li>
