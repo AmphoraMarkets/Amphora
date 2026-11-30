@@ -4,6 +4,8 @@ pragma solidity 0.8.24;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {LatestTroveData} from "../AmphoraFelixGuard.sol";
 
+interface IMintable { function mint(address to, uint256 amt) external; }
+
 /// @dev One-branch Felix stand-in: BorrowerOperations + TroveManager + TroveNFT + price feed in one contract. Repaid
 /// feUSD is pulled from the caller (Felix burns it); collateral leaving a trove goes to the remove manager's receiver.
 contract MockFelix {
@@ -18,6 +20,17 @@ contract MockFelix {
 
     function open(uint256 id, address owner, uint256 c, uint256 d) external { require(coll.transferFrom(msg.sender, address(this), c)); t[id] = T(owner, d, c, 1, owner, owner, owner); }
     function setPrice(uint256 p) external { price = p; }
+    /// @dev Liquity V2 openTrove: collateral from the caller, feUSD minted to the caller, trove id keccak(owner, index).
+    function openTrove(address owner, uint256 idx, uint256 c, uint256 bold, uint256, uint256, uint256 rate, uint256, address add, address rm, address rcv) external returns (uint256 id) {
+        require(rate >= 5e15, "InterestRateTooLow");
+        require(bold >= MIN_DEBT, "DebtBelowMin");
+        require((c * price) / bold >= MCR, "ICRBelowMCR");
+        id = uint256(keccak256(abi.encode(owner, idx)));
+        require(t[id].status == 0, "TroveExists");
+        require(coll.transferFrom(msg.sender, address(this), c));
+        t[id] = T(owner, bold, c, 1, add, rm, rcv);
+        IMintable(address(feusd)).mint(msg.sender, bold);
+    }
     function fetchPrice() external view returns (uint256, bool) { return (price, false); }
     function ownerOf(uint256 id) external view returns (address) { require(t[id].owner != address(0), "ERC721: invalid token ID"); return t[id].owner; }
     function transferOwnership(uint256 id, address to) external { require(msg.sender == t[id].owner); t[id].owner = to; }

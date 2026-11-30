@@ -102,6 +102,10 @@ export const migratorAbi = parseAbi([
   `function morphoDebtSwap(${MP} src, ${MP} dst, uint256 maxBorrow, bytes swapData)`,
   "function aaveDebtSwap(address pool, address oldDebt, address newDebt, uint256 maxBorrow, bytes swapData)",
   `function aaveToMorpho(address pool, ${MP} dst)`,
+  `function morphoToFelix(${MP} src, (uint256 branch, uint256 ownerIndex, uint256 bold, uint256 rate, uint256 maxFee) p, bytes swapData)`,
+  "function aaveToFelix(address pool, address debtToken, (uint256 branch, uint256 ownerIndex, uint256 bold, uint256 rate, uint256 maxFee) p, bytes swapData)",
+  "function allowFelixBranch(uint256 id, address bo, address coll)",
+  "function setFeUsd(address t)",
   "function allowPool(address pool, address dataProvider)",
   "function dataProvider(address pool) view returns (address)"
 ]);

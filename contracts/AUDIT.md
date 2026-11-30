@@ -327,9 +327,14 @@ set only after an independent review of the market and price feed contracts.
 - **Residual risks:** a user who leaves Morpho authorization or a large aToken approval on after use trusts this
   contract's code with that position (the UI revokes Morpho authorization in the last step). Interest accrued between
   the read and the transaction is covered by a 0.05% cushion in the sizing helper.
-- **Tests:** 14 unit tests (`test/Migrator.test.js`, incl. USDT-style tokens, delegation, reentrancy, short swaps) and a
-  fork test (`scripts/forkMigrator.mts`) on real HyperLend and Morpho: 4,674 USDC → USD₮0 on HyperLend, the loan moved to
-  Morpho WHYPE/USD₮0, then USD₮0 → USDC on Morpho, each in one transaction with nothing left in the contract.
+- **Felix moves (`morphoToFelix`, `aaveToFelix`):** the old loan is closed as above, its collateral opens a trove with
+  `_owner = msg.sender` and the caller as add and remove manager and receiver; the borrowed feUSD (minted to this
+  contract) is sold for the old debt and must cover it. Only owner-whitelisted branches whose collateral equals the
+  loan's collateral. feUSD liquidity is thin, so the UI blocks a move when the swap costs over 3%.
+- **Tests:** 19 unit tests (`test/Migrator.test.js`, incl. USDT-style tokens, delegation, reentrancy, short swaps, Felix
+  moves against a Felix mock) and a fork test (`scripts/forkMigrator.mts`) on real HyperLend, Morpho and Felix: 4,700
+  USDC → USD₮0 on HyperLend, moved to Morpho WHYPE/USD₮0, USD₮0 → USDC on Morpho, then into a Felix HYPE trove, each
+  in one transaction with nothing left in the contract.
 
 ## AmphoraFelixGuard self-review
 

@@ -131,4 +131,58 @@ describe("AmphoraMigrator", () => {
       await rv(mg.connect(mallory).aaveToMorpho(pool.target, mA), "NoDebt");
     });
   });
+
+  describe("Move into a Felix trove", () => {
+    let fx, fe, P;
+    beforeEach(async () => {
+      const T = await ethers.getContractFactory("MockToken");
+      fe = await T.deploy("feUSD", "feUSD", 18);
+      fx = await (await ethers.getContractFactory("MockFelix")).deploy(hype.target, fe.target);
+      await mg.allowFelixBranch(0, fx.target, hype.target);
+      await mg.setFeUsd(fe.target);
+      P = (bold, idx = 0) => ({ branch: 0, ownerIndex: idx, bold, rate: E(0.06), maxFee: E(10) });
+    });
+    it("Morpho → Felix: the loan becomes a trove owned by the user", async () => {
+      await morpho.connect(alice).supplyCollateral(mA, E(100), alice.address, "0x");
+      await morpho.connect(alice).borrow(mA, U(1500), 0, alice.address, alice.address);
+      await morpho.connect(alice).setAuthorization(mg.target, true);
+      const d = await debtOf(mA, alice.address);
+      await mg.connect(alice).morphoToFelix(mA, P(E(1510)), swap(fe.target, usdc.target, E(1510), d + U(3)));
+      const id = BigInt(ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [alice.address, 0])));
+      const t = await fx.t(id);
+      expect(t.owner).to.equal(alice.address);
+      expect(t.coll).to.equal(E(100));
+      expect(t.debt).to.equal(E(1510));
+      expect((await posOf(mA, alice.address)).coll).to.equal(0n);
+      expect((await posOf(mA, alice.address)).shares).to.equal(0n);
+      await empty(); expect(await fe.balanceOf(mg.target)).to.equal(0n);
+    });
+    it("HyperLend → Felix", async () => {
+      await pool.connect(alice).supply(hype.target, E(100), alice.address, 0);
+      await pool.connect(alice).borrow(usdc.target, U(1500), 2, 0, alice.address);
+      await (await aHype()).connect(alice).approve(mg.target, ethers.MaxUint256);
+      await mg.connect(alice).aaveToFelix(pool.target, usdc.target, P(E(1505), 3), swap(fe.target, usdc.target, E(1505), U(1501)));
+      expect(await (await vDebt(usdc.target)).balanceOf(alice.address)).to.equal(0n);
+      const id = BigInt(ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [alice.address, 3])));
+      expect((await fx.t(id)).coll).to.equal(E(100));
+      expect(await usdc.balanceOf(mg.target)).to.equal(0n);
+    });
+    it("rejects a branch with other collateral, an unknown branch and a short swap", async () => {
+      await morpho.connect(alice).supplyCollateral(mT, E(100), alice.address, "0x");
+      await rv(mg.connect(alice).morphoToFelix({ ...mT, collateralToken: usdc.target }, P(E(1500)), "0x"), "CollateralMismatch");
+      await rv(mg.connect(alice).morphoToFelix(mA, { ...P(E(1500)), branch: 5 }, "0x"), "BranchNotAllowed");
+      await morpho.connect(alice).borrow(mA, U(1500), 0, alice.address, alice.address).catch(() => {});
+    });
+    it("a short feUSD swap reverts everything", async () => {
+      await morpho.connect(alice).supplyCollateral(mA, E(100), alice.address, "0x");
+      await morpho.connect(alice).borrow(mA, U(1500), 0, alice.address, alice.address);
+      await morpho.connect(alice).setAuthorization(mg.target, true);
+      await rv(mg.connect(alice).morphoToFelix(mA, P(E(1500)), swap(fe.target, usdc.target, E(1500), U(1490))), "Shortfall");
+      expect((await posOf(mA, alice.address)).coll).to.equal(E(100));
+    });
+    it("only the owner sets Felix branches and feUSD", async () => {
+      await rv(mg.connect(mallory).allowFelixBranch(1, mallory.address, mallory.address), "NotOwner");
+      await rv(mg.connect(mallory).setFeUsd(mallory.address), "NotOwner");
+    });
+  });
 });

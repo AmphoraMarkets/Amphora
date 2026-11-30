@@ -2,7 +2,8 @@
  * Fork test for AmphoraMigrator on real HyperLend and Morpho:
  *  A. HyperLend debt swap: a WHYPE-backed USDC loan becomes a USD₮0 loan in the same pool;
  *  B. HyperLend → Morpho: the whole loan moves into Morpho's WHYPE/USD₮0 market;
- *  C. Morpho debt swap: the USD₮0 debt becomes USDC in Morpho's WHYPE/USDC market.
+ *  C. Morpho debt swap: the USD₮0 debt becomes USDC in Morpho's WHYPE/USDC market;
+ *  D. Morpho → Felix: the loan becomes a Felix HYPE-branch trove (feUSD swapped to repay the USDC).
  * Run: SWAP_EXCLUDED_SOURCES=uscore-prop,metric-propamm npx tsx scripts/forkMigrator.mts
  */
 import { readFileSync } from "fs";
@@ -10,6 +11,7 @@ import { createPublicClient, createTestClient, createWalletClient, encodeFunctio
 import { privateKeyToAccount } from "viem/accounts";
 import { AAVE_MARKETS, reserveTokensAbi } from "../lib/aave";
 import { MORPHO, delegationAbi, migratorAbi, morphoAbi } from "../lib/morpho";
+import { FELIX, hintHelpersAbi, troveId, troveManagerAbi } from "../lib/felix";
 import { sizeDebtSwap } from "../lib/debtSwap";
 import { swapBuild, swapQuote } from "../lib/swap";
 
@@ -90,5 +92,24 @@ await tries(3, async (i) => {
 const pA = await pub.readContract({ address: MORPHO, abi: morphoAbi, functionName: "position", args: [await mid(M_USDT0), user] });
 const pB = await pub.readContract({ address: MORPHO, abi: morphoAbi, functionName: "position", args: [await mid(M_USDC), user] });
 if (pA[1] !== 0n || pA[2] !== 0n || pB[2] === 0n || pB[1] === 0n) fail("Morpho debt swap");
-for (const t of [USDC, USDT0, WHYPE]) if ((await bal(t, mg)) !== 0n) fail("migrator kept a balance");
-console.log("OK: HyperLend debt swap, HyperLend → Morpho move and Morpho debt swap all done in one transaction each");
+// D. Morpho WHYPE/USDC → Felix HYPE trove at 7%.
+const HB = FELIX.branches.HYPE;
+await pub.waitForTransactionReceipt({ hash: await dw.writeContract({ address: mg, abi: migratorAbi, functionName: "allowFelixBranch", args: [HB.collIndex, HB.bo, WHYPE], chain }) });
+await pub.waitForTransactionReceipt({ hash: await dw.writeContract({ address: mg, abi: migratorAbi, functionName: "setFeUsd", args: [FELIX.feUSD], chain }) });
+await tries(3, async (i) => {
+  const p = await pub.readContract({ address: MORPHO, abi: morphoAbi, functionName: "position", args: [await mid(M_USDC), user] });
+  if (p[1] === 0n) return;
+  const [, , tba, tbs] = await pub.readContract({ address: MORPHO, abi: morphoAbi, functionName: "market", args: [await mid(M_USDC)] });
+  const old = (BigInt(p[1]) * (BigInt(tba) + 1n)) / (BigInt(tbs) + 1_000_000n) + 1n;
+  const s = await sizeDebtSwap(USDC, FELIX.feUSD, old, quote, async (ti, to, a, sl) => { const r = await swapQuote(ti as Address, to as Address, a); const b = await swapBuild(r.routeSummary, mg, sl); return { data: b.data, amountOut: BigInt(b.amountOut) }; }, [50, 100, 200][i]);
+  const rate = 7n * 10n ** 16n;
+  const fee = await pub.readContract({ address: FELIX.hintHelpers, abi: hintHelpersAbi, functionName: "predictOpenTroveUpfrontFee", args: [HB.collIndex, s.maxBorrow, rate] });
+  await send(wu, mg, encodeFunctionData({ abi: migratorAbi, functionName: "morphoToFelix", args: [M_USDC, { branch: HB.collIndex, ownerIndex: 0n, bold: s.maxBorrow, rate, maxFee: (fee * 11n) / 10n + 1n }, s.swapData] }));
+  console.log(`D. Morpho → Felix: ${Number(old) / 1e6} USDC → ${Number(s.maxBorrow) / 1e18} feUSD trove`);
+});
+const tid = troveId(user, 0n);
+const st = await pub.readContract({ address: HB.tm, abi: troveManagerAbi, functionName: "getTroveStatus", args: [tid] });
+const pD = await pub.readContract({ address: MORPHO, abi: morphoAbi, functionName: "position", args: [await mid(M_USDC), user] });
+if (st !== 1 || pD[1] !== 0n || pD[2] !== 0n) fail("Morpho → Felix");
+for (const t of [USDC, USDT0, WHYPE, FELIX.feUSD]) if ((await bal(t, mg)) !== 0n) fail("migrator kept a balance");
+console.log("OK: HyperLend debt swap, HyperLend → Morpho, Morpho debt swap and Morpho → Felix all done in one transaction each");
