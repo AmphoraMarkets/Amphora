@@ -3,6 +3,16 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 26, date: "2026-11-30", title: "Felix guards, Felix moves, split borrows and loan hedges", tag: "New",
+    items: [
+      "Auto-protect, stop-loss and take-profit for Felix troves on the HYPE and kHYPE branches.",
+      "Move a Morpho, HyperLend or HypurrFi loan into a Felix trove at the rate you choose, in one transaction.",
+      "Split borrow: a large borrow is spread over HyperLend, HypurrFi and Morpho for the lowest blended rate.",
+      "Morpho Public Allocator: a borrow on a market short of liquidity first pulls it in from vaults.",
+      "Hedge your loans: one click shorts HYPE on Hyperliquid sized to your HYPE collateral."
+    ]
+  },
+  {
     id: 25, date: "2026-11-30", title: "Debt swap, loan moves, Safe App and a live stream", tag: "New",
     items: [
       "Debt swap: change what a Morpho, HyperLend or HypurrFi loan is owed in (USDC ↔ USD₮0) in one transaction, collateral untouched.",
