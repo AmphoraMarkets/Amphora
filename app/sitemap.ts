@@ -42,6 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/safe`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/stream`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/app/curate`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
+    ...["quickstart", "concepts", "borrowing", "loan-tools", "automation", "earning", "risk-engine", "safety", "safe-app", "curator-tools", "api", "sdk", "stream", "integrations", "contracts", "data-sources", "faq"].map((s) => ({ url: `${SITE}/docs/${s}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 })),
     { url: `${SITE}/bad-debt`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/oracles`, lastModified: now, changeFrequency: "hourly", priority: 0.5 },
     { url: `${SITE}/changes`, lastModified: now, changeFrequency: "hourly", priority: 0.5 },
