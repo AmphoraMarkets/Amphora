@@ -7,6 +7,7 @@ import { morphoMarkets } from "./morphoApi";
 import { PRE_LIQ_FACTORY, preLiqFactoryAbi, preLiquidation } from "./preLiquidation";
 import { readIndex, morphoPair } from "./borrowerIndex";
 import { swapBuild, swapQuote } from "./swap";
+import { recordEarning } from "./revenue";
 
 /**
  * Amphora's pre-liquidation keeper. Finds Morpho borrowers who turned on soft liquidation (authorized the market's
@@ -118,6 +119,7 @@ export async function runKeeper(opts: { client?: PublicClient; send?: boolean; p
       const est = await client.estimateContractGas({ account, address: liquidator, abi: preLiquidatorAbi, functionName: "run", args: b!.args });
       const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
       const rc = await client.waitForTransactionReceipt({ hash });
+      if (rc.status === "success") { const amt = Number(sim.result) / 10 ** c.market.loan.decimals; await recordEarning({ kind: "soft-liquidation", tx: hash, market: `${c.market.collateral.symbol}/${c.market.loan.symbol}`, earnedUsd: amt * (c.market.loan.priceUsd || 1), token: c.market.loan.symbol, amount: amt }, rc); }
       results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: rc.status, hash, profit: String(sim.result) });
     } catch (e) {
       results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: `failed: ${String((e as Error).message).slice(0, 120)}` });
