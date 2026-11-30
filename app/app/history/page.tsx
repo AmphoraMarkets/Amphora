@@ -38,6 +38,16 @@ export default function HistoryPage() {
     enabled: !!address,
     queryFn: async () => (await (await fetch(`/api/history-account?user=${address}&days=${days}`)).json()) as { hl: HlSummary | { error: string }; lending: LendingHistory }
   });
+  // Actions Amphora's keepers took for this wallet (auto-protect, stops, auto-refinance…), merged with what it signed.
+  const auto = useQuery({
+    queryKey: ["keeper-log", address],
+    enabled: !!address,
+    queryFn: async () => ((await (await fetch(`/api/keeper-log?user=${address}`)).json()) as { actions?: { at: number; action: string; hash?: string }[] }).actions ?? []
+  });
+  const rows = [
+    ...activity.map((a) => ({ ...a, auto: false })),
+    ...(auto.data ?? []).filter((x) => x.hash).map((x) => ({ hash: x.hash!, label: x.action, time: x.at, chainId: 999, auto: true }))
+  ].sort((a, b) => b.time - a.time);
   const hl = q.data && !("error" in q.data.hl) ? q.data.hl : null;
   const lend = q.data?.lending;
 
@@ -89,14 +99,14 @@ export default function HistoryPage() {
       )}
 
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Signed through Amphora</div>
-          {activity.length > 0 ? <button onClick={() => downloadCsv(`amphora-activity-${new Date().toISOString().slice(0, 10)}.csv`, [["time_utc", "chain", "action", "tx_hash", "explorer"], ...activity.map((a) => [new Date(a.time).toISOString(), a.chainId === 99901 ? "Elysium" : "HyperEVM", a.label, a.hash, `${EXPLORER[a.chainId] ?? EXPLORER[999]}${a.hash}`])])}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Through Amphora</div>
+          {rows.length > 0 ? <button onClick={() => downloadCsv(`amphora-activity-${new Date().toISOString().slice(0, 10)}.csv`, [["time_utc", "chain", "action", "by", "tx_hash", "explorer"], ...rows.map((a) => [new Date(a.time).toISOString(), a.chainId === 99901 ? "Elysium" : "HyperEVM", a.label, a.auto ? "automatic (Amphora keeper)" : "you", a.hash, `${EXPLORER[a.chainId] ?? EXPLORER[999]}${a.hash}`])])}
             style={{ border: 0, background: "transparent", color: "var(--aqua-deep)", fontWeight: 600, fontSize: 13, cursor: "pointer", minHeight: 36, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="download" size={14} />CSV</button>
-            : <span style={{ fontSize: 12, color: "var(--muted)" }}>this browser</span>}</div>
-        {activity.length === 0 && <div style={{ fontSize: 14, color: "var(--ink-2)" }}>Nothing yet. Borrows, repays, swaps, bridges and stakes you sign here will show up in this list.</div>}
-        {activity.slice(0, 40).map((a) => (
+            : <span style={{ fontSize: 12, color: "var(--muted)" }}>this browser + automations</span>}</div>
+        {rows.length === 0 && <div style={{ fontSize: 14, color: "var(--ink-2)" }}>Nothing yet. Borrows, repays, swaps, bridges and stakes you sign here, and anything your automations do, will show up in this list.</div>}
+        {rows.slice(0, 40).map((a) => (
           <div key={a.hash} style={{ display: "flex", alignItems: "center", gap: 10, paddingTop: 8, borderTop: "1px solid var(--line)", fontSize: 14 }}>
-            <span style={{ flexGrow: 1, minWidth: 0 }}>{a.label}<div style={{ fontSize: 12, color: "var(--muted)" }}>{when(a.time)} · {a.chainId === 99901 ? "Elysium" : "HyperEVM"}</div></span>
+            <span style={{ flexGrow: 1, minWidth: 0 }}>{a.label}{a.auto && <span className="pill" style={{ marginLeft: 8, fontSize: 11, padding: "2px 8px", background: "var(--surface-2)", color: "var(--ink-2)" }}>Automatic</span>}<div style={{ fontSize: 12, color: "var(--muted)" }}>{when(a.time)} · {a.chainId === 99901 ? "Elysium" : "HyperEVM"}</div></span>
             <a href={`${EXPLORER[a.chainId] ?? EXPLORER[999]}${a.hash}`} target="_blank" rel="noopener noreferrer" aria-label="View transaction" style={{ color: "var(--aqua-deep)", minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="ext" size={16} /></a>
           </div>
         ))}

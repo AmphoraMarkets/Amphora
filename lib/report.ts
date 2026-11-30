@@ -4,6 +4,7 @@ import { evm } from "./onchain";
 import { readHistory as readWorth, type Point } from "./portfolioHistory";
 import { readIndex } from "./borrowerIndex";
 import { lendingHistory } from "./historyData";
+import { readLog } from "./keeperLog";
 
 /**
  * Yearly report for one wallet: Hyperliquid realized PnL, fees and funding (paged through the whole year),
@@ -20,6 +21,8 @@ export type YearReport = {
   lending: { trackedDays: number; netInterestUsd: number; firstDay: string | null; worthStart: number | null; worthEnd: number | null;
     actions: { time: number; lender: string; kind: string; symbol: string; amount: number; hash: string }[]; actionsEnabled: boolean };
   liquidations: { protocol: string; block: number; approxTime: number; tx: string; amount: string }[];
+  /** Transactions Amphora's keepers sent for this wallet during the year (auto-protect, stops, auto-refinance…). */
+  automated: { time: number; job: string; action: string; hash: string }[];
 };
 
 const month = (t: number) => new Date(t).toISOString().slice(0, 7);
@@ -94,6 +97,7 @@ export async function yearReport(wallet: Address, year: number, mids: Record<str
       actions: (lend?.events ?? []).filter((e) => e.time >= from && e.time <= to).map((e) => ({ time: e.time, lender: e.lender, kind: e.kind, symbol: e.symbol, amount: e.amount, hash: e.hash })),
       actionsEnabled: !!lend?.enabled
     },
-    liquidations: liqs
+    liquidations: liqs,
+    automated: (await readLog(wallet).catch(() => [])).filter((a) => a.hash && a.at >= from && a.at <= to).map((a) => ({ time: a.at, job: a.job, action: a.action, hash: a.hash! }))
   };
 }

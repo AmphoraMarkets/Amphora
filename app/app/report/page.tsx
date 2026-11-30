@@ -30,6 +30,7 @@ function csv(r: YearReport) {
   for (const c of r.perps.byCoin) rows.push(["perps_coin", c.coin, String(r.year), c.pnl.toFixed(2), `fees ${c.fees.toFixed(2)}; funding ${c.funding.toFixed(2)}; volume ${c.volume.toFixed(2)}`]);
   for (const l of r.liquidations) rows.push(["liquidation", l.protocol, date(l.approxTime), "", `tx ${l.tx}`]);
   for (const a of r.lending.actions) rows.push(["lending_action", `${a.lender} ${a.kind}`, date(a.time), "", `${a.amount} ${a.symbol}; tx ${a.hash}`]);
+  for (const a of r.automated ?? []) rows.push(["automated_action", a.job, date(a.time), "", `${a.action}; tx ${a.hash}`]);
   return rows;
 }
 
@@ -105,6 +106,13 @@ export default function ReportPage() {
             {r.liquidations.map((l) => <a key={l.tx} href={`https://hyperevmscan.io/tx/${l.tx}`} target="_blank" rel="noopener" className="num" style={{ fontSize: 13, color: "var(--err-fg)" }}>Liquidated on {l.protocol} · about {date(l.approxTime)} · block {l.block.toLocaleString("en-US")}</a>)}
             {r.lending.actionsEnabled ? (r.lending.actions.length > 0 && <div className="num" style={{ fontSize: 13, color: "var(--muted)" }}>{r.lending.actions.length} lending actions on HyperLend and HypurrFi this year (in the CSV).</div>) : <div style={{ fontSize: 12, color: "var(--muted)" }}>Itemized supply, borrow and repay actions appear here once Amphora has an explorer key configured.</div>}
           </div>
+          {(r.automated?.length ?? 0) > 0 && (
+            <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="label">Done automatically · {r.automated.length}</div>
+              <div style={{ fontSize: 13, color: "var(--muted)" }}>Transactions Amphora&apos;s keepers sent for this wallet under the rules you set (also in the CSV).</div>
+              {r.automated.slice(0, 20).map((a) => <a key={a.hash} href={`https://hyperevmscan.io/tx/${a.hash}`} target="_blank" rel="noopener" style={{ fontSize: 13 }}>{date(a.time)} · {a.action}</a>)}
+            </div>
+          )}
           <p style={{ margin: 0, fontSize: 12, color: "var(--muted)", lineHeight: 1.6 }}>For your own records, not tax advice. Hyperliquid figures come from Hyperliquid&apos;s API; lending interest is an estimate; liquidation dates are approximate (from block numbers). Check with your accountant for how your country treats each item. <Link href="/app/history">History</Link></p>
         </>
       )}
