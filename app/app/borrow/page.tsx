@@ -22,6 +22,7 @@ import { GRADE_PENALTY, GradeBadge, useGrades } from "@/components/app/GradeBadg
 
 const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
+const CHIP_LOGO: Record<string, string> = { HYPE: "HYPE", kHYPE: "Kinetiq", BTC: "BTC", ETH: "ETH", feUSD: "Felix" };
 const RISK_COIN: Record<string, { coin: string; haircut: number }> = { HYPE: { coin: "HYPE", haircut: 1 }, kHYPE: { coin: "HYPE", haircut: 0.9 }, BTC: { coin: "BTC", haircut: 1 }, ETH: { coin: "ETH", haircut: 1 } };
 const BODY = "M52 38 C36 42 26 56 26 74 C26 96 40 112 60 121 C80 112 94 96 94 74 C94 56 84 42 68 38 Z";
 
@@ -33,7 +34,7 @@ function Select<T extends string>({ id, label, value, options, onChange }: { id:
         {options.map((o) => (
           <button key={o} role="radio" aria-checked={value === o} onClick={() => onChange(o)}
             style={{ minHeight: 44, padding: "0 14px", border: 0, borderRadius: 999, cursor: "pointer", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, background: value === o ? "var(--navy)" : "var(--surface)", color: value === o ? "var(--on-navy)" : "var(--ink)", boxShadow: value === o ? "none" : "inset 0 0 0 1px var(--line-2)" }}>
-            {(o === "HYPE" || o === "kHYPE") && <Logo name={o === "HYPE" ? "HYPE" : "Kinetiq"} size={20} />}{o}
+            {CHIP_LOGO[o] && <Logo name={CHIP_LOGO[o]} size={20} />}{o}
           </button>
         ))}
       </div>

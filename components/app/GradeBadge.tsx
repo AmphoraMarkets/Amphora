@@ -15,5 +15,5 @@ export function useGrades() {
 export function GradeBadge({ g }: { g?: { grade: "A" | "B" | "C" | "D"; score: number } }) {
   if (!g) return null;
   const [bg, fg] = TONE[g.grade];
-  return <Link href="/grades" title={`Safety grade ${g.grade} (score ${g.score}). Tap for the checks behind it.`} className="num" style={{ display: "inline-grid", placeItems: "center", minWidth: 22, height: 22, padding: "0 5px", borderRadius: 7, background: bg, color: fg, fontWeight: 700, fontSize: 12, textDecoration: "none" }}>{g.grade}</Link>;
+  return <Link href="/grades" title={`Safety grade ${g.grade} (score ${g.score}). Tap for the checks behind it.`} className="num" style={{ display: "inline-grid", placeItems: "center", minWidth: 24, height: 24, padding: "0 6px", borderRadius: 7, background: bg, color: fg, fontWeight: 700, fontSize: 12, textDecoration: "none" }}>{g.grade}</Link>;
 }
