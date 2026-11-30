@@ -12,6 +12,7 @@ import type { ClearinghouseState } from "@/lib/hl";
 const StressTest = dynamic(() => import("./StressTest"), { ssr: false });
 const CombinedRisk = dynamic(() => import("./CombinedRisk"), { ssr: false });
 const ExitCost = dynamic(() => import("./ExitCost"), { ssr: false });
+const MyCascade = dynamic(() => import("./MyCascade"), { ssr: false });
 
 const usd = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(n) >= 100 ? Math.round(Math.abs(n)).toLocaleString("en-US") : Math.abs(n).toFixed(2)}`;
 const Z = "0x0000000000000000000000000000000000000000" as Address;
@@ -97,6 +98,7 @@ export default function DemoDashboard({ onExit }: { onExit: () => void }) {
       <CombinedRisk perps={perps} mids={mids} positions={positions} />
       <StressTest positions={positions} mids={mids} />
       <ExitCost positions={positions} mids={mids} />
+      <MyCascade positions={positions} mids={mids} />
 
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="label">What an alert looks like</div>
