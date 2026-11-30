@@ -49,6 +49,9 @@ function BorrowInner() {
     const c = q.get("collateral") as (typeof COLL)[number] | null, b = q.get("borrow") as (typeof BOR)[number] | null;
     if (c && COLL.includes(c)) setCollateral(c);
     if (b && BOR.includes(b)) setBorrow(b);
+    const a = q.get("amount"), l = Number(q.get("ltv"));
+    if (a && /^\d+(\.\d+)?$/.test(a)) setAmount(a);
+    if (l >= 5 && l <= 80) setLtv(Math.round(l));
   }, []);
   const [amount, setAmount] = useState("100");
   const [ltv, setLtv] = useState(35);

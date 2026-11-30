@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mark, Wordmark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
 import WidgetBuilder from "@/components/WidgetBuilder";
+import BorrowWidgetSnippet from "@/components/BorrowWidgetSnippet";
 import { loadRisk } from "@/lib/riskdata";
 import { SITE } from "@/lib/site";
 
@@ -30,6 +31,10 @@ export default async function WidgetPage() {
         <h1 className="serif" style={{ margin: "6px 0 12px", fontSize: "clamp(48px, 7vw, 84px)", lineHeight: 0.95 }}>Show <em className="grad">live</em> safe LTV anywhere.</h1>
         <p style={{ margin: "0 0 32px", maxWidth: 620, fontSize: 17, lineHeight: 1.6, color: "var(--ink-2)" }}>One line puts Amphora&rsquo;s depth-based safe LTV on your dashboard, docs or community page. Free, no API key. Prefer raw data? Use the <Link href="/docs#api" style={{ color: "var(--aqua-deep)" }}>Risk API</Link>.</p>
         <WidgetBuilder coins={coins.length ? coins : ["HYPE", "BTC", "ETH"]} site={SITE} />
+        <div className="label" style={{ marginTop: 56 }}>Borrow widget</div>
+        <h2 className="serif" style={{ margin: "6px 0 10px", fontSize: "clamp(34px, 5vw, 52px)", lineHeight: 1 }}>Let your users <em className="grad">borrow</em> at the best rate.</h2>
+        <p style={{ margin: "0 0 22px", maxWidth: 620, fontSize: 16, lineHeight: 1.6, color: "var(--ink-2)" }}>A live card with the three cheapest lenders for a pair. &ldquo;Borrow via Amphora&rdquo; opens Amphora in a new tab with everything filled in, so the card never asks for a wallet on your page.</p>
+        <BorrowWidgetSnippet site={SITE} />
       </main>
     </div>
   );
