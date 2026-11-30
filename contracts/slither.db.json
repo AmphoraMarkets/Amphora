@@ -1,0 +1,1024 @@
+[
+ {
+  "id": "0b82387647975b0813be769264d45b8a444158fe39fbf7ed19cec0b829714178",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraLiquidator.run(MarketParams,address,uint256,bytes,uint256) (src/AmphoraLiquidator.sol#58-72): External call allowing reentrancy: - _approve(m.loanToken,address(MORPHO),0) (src/AmphoraLiquidator.sol#66) - TokenOps.approve(token,spender,amount) (src/AmphoraLiquidator.sol#111) - (o",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "19b5b7fda494339bcf5be7fa59500a22938adc6d8b8be5fbae06347a67135f45",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraAutoYield.rebalance(address,address,address,uint256) (src/AmphoraAutoYield.sol#100-115): External call allowing reentrancy: - got = IERC4626(to).convertToAssets(IERC4626(to).deposit(assets,user)) (src/AmphoraAutoYield.sol#111) Balance read before the call: - shares = IERC4626(fr",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1defce8e592fd5da02bae598e3148dfb58cdb0b6245673b3deb256046c0f0225",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraAutoYield.rebalance(address,address,address,uint256) (src/AmphoraAutoYield.sol#100-115): External call allowing reentrancy: - _approve(asset,to,assets) (src/AmphoraAutoYield.sol#110) - TokenOps.approve(token,spender,amount) (src/AmphoraAutoYield.sol#177) - (ok,r) = token.call(ab",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "39840226aea3b0640d0acb0cc765f0ac4c4304552f17d6bcd3713b0f5ae97403",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraPreLiquidator.run(IPreLiquidation,address,uint256,address,address,bytes,uint256) (src/AmphoraPreLiquidator.sol#91-112): External call allowing reentrancy: - _approve(loan,address(pl),type()(uint256).max) (src/AmphoraPreLiquidator.sol#103) - TokenOps.approve(token,spender,amount)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "39ef8d7cee9a877218c743d5b1b11811cd24b640c499915333e7cec1f17aed5b",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMorphoSwap._leverageCallback(address,uint256) (src/AmphoraMorphoSwap.sol#183-198): External call allowing reentrancy: - (ok,None) = ROUTER.call(route) (src/AmphoraMorphoSwap.sol#187) Balance read before the call: - before = IERC20(m.collateralToken).balanceOf(address(this)) (src",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "4e38255d78c1064f7fbad6bd2f7d84139ee22a6e94f394645a4fcb83e92a53f7",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMorphoSwap._leverageCallback(address,uint256) (src/AmphoraMorphoSwap.sol#183-198): External call allowing reentrancy: - _approve(m.loanToken,ROUTER,assets) (src/AmphoraMorphoSwap.sol#186) - TokenOps.approve(token,spender,amount) (src/AmphoraMorphoSwap.sol#219) - (ok,r) = token.c",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "59d65d3eec308b04d762e534ac5b6f0533d263ac5fd3a05d45d24dffdf466f40",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMorphoSwap._leverageCallback(address,uint256) (src/AmphoraMorphoSwap.sol#183-198): External call allowing reentrancy: - _approve(m.loanToken,ROUTER,0) (src/AmphoraMorphoSwap.sol#189) - TokenOps.approve(token,spender,amount) (src/AmphoraMorphoSwap.sol#219) - (ok,r) = token.call(a",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "6c352d951187d2184e15e192d4a1385e68924e4dcea8ded4331e066106167fcc",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMorphoSwap._closeCallback(address,uint256,uint256) (src/AmphoraMorphoSwap.sol#200-216): External call allowing reentrancy: - (ok,None) = ROUTER.call(route) (src/AmphoraMorphoSwap.sol#208) Balance read before the call: - before = IERC20(m.loanToken).balanceOf(address(this)) (src/",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "7bd4d5b167ddfe70134e7d788eb93bdeacf62ff5438e47198b562537517b53e9",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMigrator._closeAaveCb(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#368-380): External call allowing reentrancy: - _approve(r.coll,ROUTER,0) (src/AmphoraMigrator.sol#374) - TokenOps.approve(token,spender,amount) (src/AmphoraMigrator.sol#440) - (ok,r) = token.call(abi.enc",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "8ff2aacedf1f4924cd66fa803c9f9724cb561cbe01b5e5aabe2d8d621e105897",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMigrator._closeAaveCb(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#368-380): External call allowing reentrancy: - _approve(r.coll,ROUTER,c) (src/AmphoraMigrator.sol#371) - TokenOps.approve(token,spender,amount) (src/AmphoraMigrator.sol#440) - (ok,r) = token.call(abi.enc",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "9e80ea0b177676268ba483c9932b1c32c54592cff208849cb59ddb8377c83856",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraAutoYield.rebalance(address,address,address,uint256) (src/AmphoraAutoYield.sol#100-115): External call allowing reentrancy: - assets = IERC4626(from).redeem(shares,address(this),user) (src/AmphoraAutoYield.sol#109) Balance read before the call: - shares = IERC4626(from).balanceO",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "ad6a4e5bade58415e833d0708bc27a0bd9d195b33b50e19d16715d43c947f400",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMorphoSwap._closeCallback(address,uint256,uint256) (src/AmphoraMorphoSwap.sol#200-216): External call allowing reentrancy: - _approve(m.collateralToken,ROUTER,0) (src/AmphoraMorphoSwap.sol#210) - TokenOps.approve(token,spender,amount) (src/AmphoraMorphoSwap.sol#219) - (ok,r) = t",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "ae8ddb5b4647766fdb98f3b3e5aab28c882522fee7743d520a4226f943410da2",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraPreLiquidator.run(IPreLiquidation,address,uint256,address,address,bytes,uint256) (src/AmphoraPreLiquidator.sol#91-112): External call allowing reentrancy: - _approve(loan,address(pl),0) (src/AmphoraPreLiquidator.sol#105) - TokenOps.approve(token,spender,amount) (src/AmphoraPreLi",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "d92664dd997ffeceebb7b31121bc6813a2dede170f876536677efc21b4e7a337",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMigrator._closeAaveCb(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#368-380): External call allowing reentrancy: - (ok,None) = ROUTER.call(route) (src/AmphoraMigrator.sol#372) Balance read before the call: - b0 = IERC20(r.oldDebt).balanceOf(address(this)) (src/AmphoraMig",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "e5ef20fd810122e821b8a1385418bd7dbb600427cc7f602ddd991c3c03a42de3",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraLiquidator.run(MarketParams,address,uint256,bytes,uint256) (src/AmphoraLiquidator.sol#58-72): External call allowing reentrancy: - (None,repaid) = MORPHO.liquidate(m,borrower,seizedAssets,0,abi.encode(m.loanToken)) (src/AmphoraLiquidator.sol#63) Balance read before the call: - b",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "ed9f8eee0bb7d4844c853b53a9a450bad4db81a570cedd80ac20ad9d00588f65",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraPreLiquidator.run(IPreLiquidation,address,uint256,address,address,bytes,uint256) (src/AmphoraPreLiquidator.sol#91-112): External call allowing reentrancy: - (None,repaidAssets) = pl.preLiquidate(borrower,0,repaidShares,abi.encode(collateral,loan,swap)) (src/AmphoraPreLiquidator.",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "f0107af87637ec7cdd1fbcf3737407370f3747a062fc0a22836868d1b382fc0e",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraMorphoSwap._closeCallback(address,uint256,uint256) (src/AmphoraMorphoSwap.sol#200-216): External call allowing reentrancy: - _approve(m.collateralToken,ROUTER,coll) (src/AmphoraMorphoSwap.sol#207) - TokenOps.approve(token,spender,amount) (src/AmphoraMorphoSwap.sol#219) - (ok,r) ",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1365b3f307fe2b8c2d368195a6226d155f29edf001ca30df34429a44f7fb8af9",
+  "check": "divide-before-multiply",
+  "impact": "Medium",
+  "description": "AmphoraAaveGuard._flash(address,address,address,address,uint256,uint256,uint16,AmphoraAaveGuard.Op) (src/AmphoraAaveGuard.sol#208-213) performs a multiplication on the result of a division: - value = (withdrawAmount * price(pool,coll) * 10 ** _dec(debt)) / (price(pool,debt) * 10 ** _dec(coll)) (src/",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "413f698f59859938c45e26c8f856e08f7bf02552609e78bcc1ee397ddf505858",
+  "check": "divide-before-multiply",
+  "impact": "Medium",
+  "description": "AmphoraStops.execute(MarketParams,address,bytes) (src/AmphoraStops.sol#95-123) performs a multiplication on the result of a division: - minOut_ = ((uint256(coll) * p) / 1e36) * (10_000 - o.slippageBps) / 10_000 (src/AmphoraStops.sol#113)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "426327a01f4b5745486a24bb597a2044531d2000478a38af8f08666e4fd9247e",
+  "check": "divide-before-multiply",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._morphoSafe(MarketParams,address) (src/AmphoraAutoRefi.sol#214-221) performs a multiplication on the result of a division: - maxDebt = ((uint256(coll) * IMorphoOracle(m.oracle).price()) / 1e36) * m.lltv / 1e18 * MORPHO_LTV_MARGIN_BPS / 10_000 (src/AmphoraAutoRefi.sol#219)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "5138e8d0ed6ebefe57400121b65d5f1c1d27c5877359412e5cb0202ece4f5c2a",
+  "check": "divide-before-multiply",
+  "impact": "Medium",
+  "description": "AmphoraProtector._prepare(MarketParams,address,bytes32,uint16,uint256,uint256) (src/AmphoraProtector.sol#185-195) performs a multiplication on the result of a division: - value = (withdrawCollateral * IOracle(m.oracle).price()) / 1e36 (src/AmphoraProtector.sol#191) - run_ = Run(user,shares,withdrawC",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "5aff824bafc6855579dcd4cc5eafb55d29c57bb0eaac3eba1bdae7758e66294e",
+  "check": "divide-before-multiply",
+  "impact": "Medium",
+  "description": "AmphoraFelixGuard._sellColl(uint256,uint256) (src/AmphoraFelixGuard.sol#199-207) performs a multiplication on the result of a division: - minUsdc = ((sell * r.price) / 1e30) * (10_000 - r.slip) / 10_000 (src/AmphoraFelixGuard.sol#202)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "a46aa4b06f08503d68ca6d99ddfd5b1dba4109453ca5d597f7ff7ac4db990c8a",
+  "check": "divide-before-multiply",
+  "impact": "Medium",
+  "description": "AmphoraRateOrder._morphoSafe(MarketParams,address) (src/AmphoraRateOrder.sol#135-142) performs a multiplication on the result of a division: - maxDebt = ((uint256(coll) * IMorphoOracle(m.oracle).price()) / 1e36) * m.lltv / 1e18 * MORPHO_LTV_MARGIN_BPS / 10_000 (src/AmphoraRateOrder.sol#140)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "b9a5da9ac1eb7dc1cbeabf8d831dae49c8fa91aaba758501d2650537938123a9",
+  "check": "divide-before-multiply",
+  "impact": "Medium",
+  "description": "AmphoraProtector._prepare(MarketParams,address,bytes32,uint16,uint256,uint256) (src/AmphoraProtector.sol#185-195) performs a multiplication on the result of a division: - shares = (repayAssets * (uint256(tbs) + 1e6)) / (uint256(tba) + 1) (src/AmphoraProtector.sol#189) - (shares * (uint256(tba) + 1) ",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "00803a45defb6a21d5fa6f3d74a4876b1981b38a93cb5cc41eed3423c3536fe3",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "TokenOps.sweep(address,address,string) (src/lib/TokenOps.sol#34-39) uses a dangerous strict equality: - b == 0 (src/lib/TokenOps.sol#36)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "0494c185a1e7418f8fbf55513092983b7633eb2c3cada99e4499612d30d143d9",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket.utilization() (src/AmphoraMarket.sol#127-129) uses a dangerous strict equality: - totalSupplyAssets == 0 (src/AmphoraMarket.sol#128)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "0c7a54706945724046b9096524578366e9a4f10c9ddf42de0a8fdeda7b5c216c",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.transferAave(address,address,address,address) (src/AmphoraMigrator.sol#250-262) uses a dangerous strict equality: - debt == 0 (src/AmphoraMigrator.sol#257)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "10fe286705dbf0fc13e1d2c142ea5659f5ff1e4107e678fc780ed50fcb971ff6",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket._withinThreshold(address) (src/AmphoraMarket.sol#345-349) uses a dangerous strict equality: - debt == 0 (src/AmphoraMarket.sol#347)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1c4e0efcdec197402bcfeec72521e50cf9823ddf31d11060af3a50e6d5890ace",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket.accrue() (src/AmphoraMarket.sol#137-147) uses a dangerous strict equality: - dt == 0 (src/AmphoraMarket.sol#139)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "266a608135712e56062cd6bf2b30eadebd145474f2d00c819141982da31c1736",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket.accrue() (src/AmphoraMarket.sol#137-147) uses a dangerous strict equality: - totalBorrowAssets == 0 (src/AmphoraMarket.sol#141)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "2942493b487d206d9946785e7f8d642f540f7a5c82c158db4c3364539ed84d96",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.aaveToMorpho(address,MarketParams) (src/AmphoraMigrator.sol#163-177) uses a dangerous strict equality: - debt == 0 (src/AmphoraMigrator.sol#169)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "4f660f172630204df72391ba46064a2672a4262ae50e095b4edfcc9d80aae9c2",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.aaveDebtSwap(address,address,address,uint256,bytes) (src/AmphoraMigrator.sol#143-159) uses a dangerous strict equality: - debt == 0 (src/AmphoraMigrator.sol#150)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "69fe3a2f86b2f8530158ad360aa31ac2eef405058bb1c5ea56c67ed7f619d397",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket.repay(address,uint256) (src/AmphoraMarket.sol#208-219) uses a dangerous strict equality: - repaid == 0 (src/AmphoraMarket.sol#212)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "6babbf0a852c542f1357b0a94186720b060ffce2dcdc07bf4ae4dc7be11261b6",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraAaveGuard.executeOperation(address,uint256,uint256,address,bytes) (src/AmphoraAaveGuard.sol#154-178) uses a dangerous strict equality: - r.op == Op.Protect && got > owe (src/AmphoraAaveGuard.sol#172)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "6c2bb1686d40849101073c6d196780e7b6a60829e522c81880ecdf1026f1a4e2",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket.liquidate(address,uint256) (src/AmphoraMarket.sol#223-252) uses a dangerous strict equality: - repaid == 0 (src/AmphoraMarket.sol#229)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "76ff4df7a0fbeeff2c253f47726fcd9b38c01a6fe2a3b917e501badece58960b",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket._withinLtv(address) (src/AmphoraMarket.sol#339-343) uses a dangerous strict equality: - debt == 0 (src/AmphoraMarket.sol#341)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "94a679d0357ae95f7268dd8096944c8040f7990f8673a289b07e2e273418c309",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "TokenOps._ok(bool,bytes) (src/lib/TokenOps.sol#15) uses a dangerous strict equality: - ok && (r.length == 0 || abi.decode(r,(bool))) (src/lib/TokenOps.sol#15)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "a805cc5a7f73edf430c37cad8aef3c7436c58e2c2959a2821104fbe485ffe85d",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket.repay(address,uint256) (src/AmphoraMarket.sol#208-219) uses a dangerous strict equality: - repaid == debt (src/AmphoraMarket.sol#213)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "b118d5aed0335734f5fbbd0b55888d44cd5c04820026fc494d04408dcbf0edc4",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.closeAave(address,address,address,bytes,uint256) (src/AmphoraMigrator.sol#267-281) uses a dangerous strict equality: - debt == 0 (src/AmphoraMigrator.sol#273)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "c53a12de38a4f3d6532cafbf2a03415e6c33330667b88caaa01116a786eb1f55",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraAutoYield.harvestToRepay(address) (src/AmphoraAutoYield.sol#141-160) uses a dangerous strict equality: - y == 0 || y < c.minHarvest (src/AmphoraAutoYield.sol#147)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "cc0f225b8230b2776e3e09923f2638eb0cdb7cd204acdc267b0f00a7978a57d3",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraRiskOracle.safeLtvBps(bytes32,uint256) (src/AmphoraRiskOracle.sol#77-81) uses a dangerous strict equality: - r.updatedAt == 0 || block.timestamp - r.updatedAt > maxAge (src/AmphoraRiskOracle.sol#79)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "e763791ce45f27c2deb6257f50b64199fd019ef15a1e2c0745175e3636d90d65",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMarket.liquidate(address,uint256) (src/AmphoraMarket.sol#223-252) uses a dangerous strict equality: - repaid + badDebt == debt (src/AmphoraMarket.sol#243)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "f41050b30ee21a3a666bb57b7d9c8e7bb7820c8162e47f2a621755c77db1531d",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._aaveDebt(address,address,address) (src/AmphoraAutoRefi.sol#189-193) uses a dangerous strict equality: - d == 0 (src/AmphoraAutoRefi.sol#192)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "f83033b22fc4a11418d1ae96d353c0884af469efab8bbd81ff6bc5f44af74c81",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.aaveToFelix(address,address,AmphoraMigrator.FelixParams,bytes) (src/AmphoraMigrator.sol#202-220) uses a dangerous strict equality: - debt == 0 (src/AmphoraMigrator.sol#210)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "09d32da9359b5984f4d748fb45f80b0b8c88882f0c0c485d4212c4201c457ce3",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.transferMorpho(MarketParams,address) (src/AmphoraMigrator.sol#232-246): External calls: - MORPHO.accrueInterest(m) (src/AmphoraMigrator.sol#235) State variables written after the call(s): - run_.op = Op.MorphoTransfer (src/AmphoraMigrator.sol#240) AmphoraMigrator.run_ (",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "13ec93ddbda98e03c7172b5397e7dc6b76588356e36cd20c76a0e1713ea85974",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.morphoDebtSwap(MarketParams,MarketParams,uint256,bytes) (src/AmphoraMigrator.sol#122-139): External calls: - MORPHO.accrueInterest(src) (src/AmphoraMigrator.sol#126) State variables written after the call(s): - run_.op = Op.MorphoDebt (src/AmphoraMigrator.sol#131) Ampho",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1aadbf2312c0fdf7f9fc0f522e1befc15a8a6957f09cad08d13f3a835e22e39c",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraFelixGuard.close(uint256,uint256,uint256,bytes,bytes) (src/AmphoraFelixGuard.sol#152-161): External calls: - (take,coll,price) = _closeTrigger(g,branch,troveId) (src/AmphoraFelixGuard.sol#154) - (price,None) = IFelixPriceFeed(b.feed).fetchPrice() (src/AmphoraFelixGuard.sol#131) ",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1bde906e91d1d944db55acab8609f7702faba63100a7d98a2915722bcc4e9fbd",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.closeAave(address,address,address,bytes,uint256) (src/AmphoraMigrator.sol#267-281): External calls: - MORPHO.flashLoan(debtToken,debt,) (src/AmphoraMigrator.sol#278) - _end(debtToken,coll,address(0)) (src/AmphoraMigrator.sol#279) - TokenOps.sweep(token,to,sweep) (src/Am",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "395d92e5fc5cbc5334eeaa448c9622c9d8d5a0b6053e5d04beeb4a431109b48c",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraAaveGuard.close(address,address,address,address,bytes) (src/AmphoraAaveGuard.sol#123-133): External calls: - _flash(user,pool,coll,debt,owed,all,slip,Op.Close) (src/AmphoraAaveGuard.sol#129) - IAavePool(pool).flashLoanSimple(address(this),debt,amount,,0) (src/AmphoraAaveGuard.so",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "3ad3e37b365cf8a48a590e3e9a4bbc6f257c4fb81c2951c3324e6edef936141f",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.morphoDebtSwap(MarketParams,MarketParams,uint256,bytes) (src/AmphoraMigrator.sol#122-139): External calls: - MORPHO.accrueInterest(src) (src/AmphoraMigrator.sol#126) - MORPHO.flashLoan(src.loanToken,debt,) (src/AmphoraMigrator.sol#137) - _end(src.loanToken,dst.loanToken",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "7ee20ccd99e8c7ad52fbedaebd5fb73c720d88796ad6b06e2e398885d7a67d65",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.morphoToFelix(MarketParams,AmphoraMigrator.FelixParams,bytes) (src/AmphoraMigrator.sol#181-199): External calls: - MORPHO.accrueInterest(src) (src/AmphoraMigrator.sol#186) - MORPHO.flashLoan(src.loanToken,debt,) (src/AmphoraMigrator.sol#196) - _end(src.loanToken,fb.coll",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "8a8820190fdffee0beffc353813f42516e2e1a9361973de9785cc856963270a2",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.aaveToMorpho(address,MarketParams) (src/AmphoraMigrator.sol#163-177): External calls: - MORPHO.flashLoan(dst.loanToken,debt,) (src/AmphoraMigrator.sol#175) - _end(dst.loanToken,dst.collateralToken,address(0)) (src/AmphoraMigrator.sol#176) - TokenOps.sweep(token,to,sweep",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "915b99618b00ea3c2363ff054e14a6b1596e488416499d569b397391937d082c",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.aaveToFelix(address,address,AmphoraMigrator.FelixParams,bytes) (src/AmphoraMigrator.sol#202-220): External calls: - MORPHO.flashLoan(debtToken,debt,) (src/AmphoraMigrator.sol#217) - _end(debtToken,fb.coll,feUsd) (src/AmphoraMigrator.sol#219) - TokenOps.sweep(token,to,sw",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "a218926bd0b45b0fa372bae4b4308f704dc594f28c53d343696a84bc6461137c",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.aaveDebtSwap(address,address,address,uint256,bytes) (src/AmphoraMigrator.sol#143-159): External calls: - MORPHO.flashLoan(oldDebt,debt,) (src/AmphoraMigrator.sol#157) - _end(oldDebt,newDebt,address(0)) (src/AmphoraMigrator.sol#158) - TokenOps.sweep(token,to,sweep) (src/",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "b6c18b4279049c88d62c8ec95acad92f614790c19446fd9ca4c465ae3fe2d574",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraProtector.protect(MarketParams,address,uint256,uint256,bytes) (src/AmphoraProtector.sol#101-123): External calls: - MORPHO.accrueInterest(m) (src/AmphoraProtector.sol#108) State variables written after the call(s): - flash = _prepare(m,user,i,c.slippageBps,repayAssets,withdrawCo",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "c80a908bd7bac02470bed9b1ddf1a77061f27066fd4628bfad6d2ca6c69bc519",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.transferAave(address,address,address,address) (src/AmphoraMigrator.sol#250-262): External calls: - MORPHO.flashLoan(debtToken,debt,) (src/AmphoraMigrator.sol#260) - _end(debtToken,coll,address(0)) (src/AmphoraMigrator.sol#261) - TokenOps.sweep(token,to,sweep) (src/Ampho",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "ce3133f44427890e361061e8f19a5abba3386d1968cf230b281f39cf6736486f",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraProtector.protect(MarketParams,address,uint256,uint256,bytes) (src/AmphoraProtector.sol#101-123): External calls: - MORPHO.accrueInterest(m) (src/AmphoraProtector.sol#108) - MORPHO.flashLoan(m.loanToken,flash,) (src/AmphoraProtector.sol#114) State variables written after the cal",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "dec80f671f026653c6134ccb1bc1d67478e6b21f5c755c161dbf7699cca4cd57",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.morphoToFelix(MarketParams,AmphoraMigrator.FelixParams,bytes) (src/AmphoraMigrator.sol#181-199): External calls: - MORPHO.accrueInterest(src) (src/AmphoraMigrator.sol#186) State variables written after the call(s): - run_.op = Op.MorphoToFelix (src/AmphoraMigrator.sol#1",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "e7ebb768bbf0769993b0035c7f4692b99a4bdc783a72d50b6e73ebc503314e64",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraMigrator.transferMorpho(MarketParams,address) (src/AmphoraMigrator.sol#232-246): External calls: - MORPHO.accrueInterest(m) (src/AmphoraMigrator.sol#235) - MORPHO.flashLoan(m.loanToken,debt,) (src/AmphoraMigrator.sol#244) - _end(m.loanToken,m.collateralToken,address(0)) (src/Amp",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "f083ee516ec3c0f84147d5a624fe77b6412941a616e1a8293e082443c29690f9",
+  "check": "reentrancy-no-eth",
+  "impact": "Medium",
+  "description": "Reentrancy in AmphoraAaveGuard.protect(address,address,address,address,uint256,uint256,bytes) (src/AmphoraAaveGuard.sol#108-120): External calls: - _flash(user,pool,coll,debt,repayAmount,withdrawAmount,g.slippageBps,Op.Protect) (src/AmphoraAaveGuard.sol#115) - IAavePool(pool).flashLoanSimple(address",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "013e1827d3f29c070ebcb06eed1ea0a35fc3fbc958d120b335f1b82c84d552b6",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._withdrawAave(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#349-356) ignores return value by IAaveLendingPool(r.pool).repay(r.oldDebt,assets,2,r.user) (src/AmphoraMigrator.sol#351)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "074bbcc638c9c3fb04b57366e201c04790db3beb9f99872240f0c8549de13f15",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraProtector.onMorphoFlashLoan(uint256,bytes) (src/AmphoraProtector.sol#125-158) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(i) (src/AmphoraProtector.sol#148)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "0a2b53cca767182bd1b06be0a712803d363831e3fc5d3f0a67be1644052a8423",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._withdrawAave(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#349-356) ignores return value by (aToken,None,None) = IAaveDataProvider(dataProvider[r.pool]).getReserveTokensAddresses(r.coll) (src/AmphoraMigrator.sol#353)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "0bb5abcb0ef0d32af61830c717275e222bc9216c8ba997a41986fea0d256019b",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRateOrder._morphoSafe(MarketParams,address) (src/AmphoraRateOrder.sol#135-142) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(i) (src/AmphoraRateOrder.sol#138)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "0d5a54edb6cc3d31b68e0027adb6b939f3b373885e6d6ac97ac4d84c3a7eb76f",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraProtector._prepare(MarketParams,address,bytes32,uint16,uint256,uint256) (src/AmphoraProtector.sol#185-195) ignores return value by (None,userShares,None) = MORPHO.position(i,user) (src/AmphoraProtector.sol#187)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "0e0d69ea01ee9ded437bf8fa064ac7986d79507f46804782dc63b35e94bb4bf2",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._closeOld(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#391-409) ignores return value by IAaveLendingPool(r.pool).repay(loan,assets,2,r.user) (src/AmphoraMigrator.sol#403)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "0ef3bbf583a3e7cb2801b97db9bd893366331c033c62e3d0267e8ee48dc9446e",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraStops.onMorphoFlashLoan(uint256,bytes) (src/AmphoraStops.sol#125-142) ignores return value by MORPHO.repay(m,0,shares_,u,) (src/AmphoraStops.sol#131)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "16e078a733337d6d549e16dcd3f1a2a9c7083f3ff0e0aea72e5c50967345941b",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi.morphoToAave(address,MarketParams,address) (src/AmphoraAutoRefi.sol#128-142) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(keccak256(bytes)(abi.encode(src))) (src/AmphoraAutoRefi.sol#135)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1974caa290ad3f8a8a841a101e1782c31da33bd5949a3775388686d747c7a59f",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAaveGuard._amounts(address,address,address,address) (src/AmphoraAaveGuard.sol#146-151) ignores return value by (aColl,None,None) = IDataProvider(dataProvider[pool]).getReserveTokensAddresses(coll) (src/AmphoraAaveGuard.sol#148)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1c09120d4efc01244d682a60461c8a84eeda319c402cf543de7b4528c0e1e213",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._morphoSafe(MarketParams,address) (src/AmphoraAutoRefi.sol#214-221) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(i) (src/AmphoraAutoRefi.sol#217)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1dd57f9d8164374b116a8588b0a97a2a7f789b61519a59ba8926538591b2e0e8",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRateOrder.fill(uint256) (src/AmphoraRateOrder.sol#108-133) ignores return value by (None,None,None,None,None,hf) = IAaveRefiPool(o.pool).getUserAccountData(o.user) (src/AmphoraRateOrder.sol#127)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "1f538edd745385fea476b3212a064f42b66f0cc486c0cee6a1c5deaa66bb5851",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.aaveToFelix(address,address,AmphoraMigrator.FelixParams,bytes) (src/AmphoraMigrator.sol#202-220) ignores return value by (None,None,vDebt) = IAaveDataProvider(dp).getReserveTokensAddresses(debtToken) (src/AmphoraMigrator.sol#208)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "21321d89f78f8d385ede768ae15244bb12a582c8fb1d316ea39f4a4ca34c5a20",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi.aaveRate(address,address) (src/AmphoraAutoRefi.sol#105-108) ignores return value by (None,None,None,None,None,None,vr,None,None,None,None,None) = IRefiDataProvider(dataProvider[pool]).getReserveData(asset) (src/AmphoraAutoRefi.sol#106)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "21e1c01e83ed4690505b86a4a3e1bf9d58ad1888fcd36327173c5e4e02b9c29d",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._aaveToMorpho(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#320-334) ignores return value by (aToken,None,None) = IAaveDataProvider(dataProvider[r.pool]).getReserveTokensAddresses(r.coll) (src/AmphoraMigrator.sol#325)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "21eaa1779120caa4b62ef9db86e5a37f57ab127c92802de2fc96d9c405ed23b8",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap.close(MarketParams,bytes,uint256) (src/AmphoraMorphoSwap.sol#132-148) ignores return value by (None,shares,None) = MORPHO.position(id(m),msg.sender) (src/AmphoraMorphoSwap.sol#135)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "275d4935a461d5ab262d11a2b81649f0fe450b39a4c3c2075c5c5c8901958ba9",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRefinancer._finish(bytes32,MarketParams,address,uint16) (src/AmphoraRefinancer.sol#180-185) ignores return value by (None,left,leftColl) = MORPHO.position(si,u) (src/AmphoraRefinancer.sol#181)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "28a7a88b087e70d0812df54294f3b7337f49ed728af4aad5f60945efe0dd4e0d",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraStops.execute(MarketParams,address,bytes) (src/AmphoraStops.sol#95-123) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(i) (src/AmphoraStops.sol#109)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "29c8e95474a301d1defe3909ab308b816a034b24f463fa03b04b5005341b3c2f",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraProtector._state(MarketParams,address) (src/AmphoraProtector.sol#197-203) ignores return value by (None,shares,coll) = MORPHO.position(i,user) (src/AmphoraProtector.sol#199)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "30f1497db2800fa75c9295d349904a1f6d10ce761ee3cc652274c578e0528638",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRefinancer.onMorphoFlashLoan(uint256,bytes) (src/AmphoraRefinancer.sol#139-153) ignores return value by MORPHO.repay(s,0,shares_,u,) (src/AmphoraRefinancer.sol#146)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "314c0c0f331cd2ac981eecd5895c13fecf801908f788791759c670f987b9737b",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraProtector.onMorphoFlashLoan(uint256,bytes) (src/AmphoraProtector.sol#125-158) ignores return value by (None,left,None) = MORPHO.position(i,r.user) (src/AmphoraProtector.sol#146)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "325d229e6698359bf5296b1259f957b59045f5b1c1fb7679a67e8bd8826f0c10",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraStops.execute(MarketParams,address,bytes) (src/AmphoraStops.sol#95-123) ignores return value by (None,shares,coll) = MORPHO.position(i,u) (src/AmphoraStops.sol#107)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "385bf706921a49fd06946134e8e059c8f920d6c588d3242dbb89d00e9defb506",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap.swapCollateral(MarketParams,MarketParams,bytes,uint256) (src/AmphoraMorphoSwap.sol#84-109) ignores return value by (None,None,totalBorrowAssets,totalBorrowShares,None,None) = MORPHO.market(id(src)) (src/AmphoraMorphoSwap.sol#92)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "386181cc7b2728298314adf38cf0c72503a4deb0017b8adf3110bd1f43836a82",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRateOrder._morphoSafe(MarketParams,address) (src/AmphoraRateOrder.sol#135-142) ignores return value by (None,shares,coll) = MORPHO.position(i,user) (src/AmphoraRateOrder.sol#137)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "3bb316cdb3374d255affd63ea7c1590d235e0653baddb31d8afb968cc8224ca7",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.morphoDebtSwap(MarketParams,MarketParams,uint256,bytes) (src/AmphoraMigrator.sol#122-139) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(id(src)) (src/AmphoraMigrator.sol#129)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "3dbdf98df113599202ad25b7ff45fbc1456fa537448a1b59ca9a6f96bc7df310",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._closeAave(address,AmphoraAutoRefi.Run,uint256) (src/AmphoraAutoRefi.sol#194-201) ignores return value by IAaveRefiPool(pool).repay(r.debt,assets,2,r.user) (src/AmphoraAutoRefi.sol#196)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "404ba25a36bd043a4bf26777211825094a0493689c4fc3befc018eef12dda2c8",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._aaveToMorpho(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#320-334) ignores return value by IAaveLendingPool(r.pool).repay(r.oldDebt,assets,2,r.user) (src/AmphoraMigrator.sol#323)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "419210db1d3d43fc54b9067ad8fb57e15b6d9806720575fcc7b01261064e3b39",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi.morphoToAave(address,MarketParams,address) (src/AmphoraAutoRefi.sol#128-142) ignores return value by (None,shares,None) = MORPHO.position(keccak256(bytes)(abi.encode(src)),user) (src/AmphoraAutoRefi.sol#133)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "44c399d24e0b950f436cc79c008cd85e570eb54be1cd2c2304e80d8517f81160",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoYield._repayMorpho(address,uint256) (src/AmphoraAutoYield.sol#162-175) ignores return value by (None,shares,None) = MORPHO.position(id,user) (src/AmphoraAutoYield.sol#166)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "466555a3b74f00f0881e7319d236b82930a3af3b5316c42e592674947c914351",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._closeOld(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#391-409) ignores return value by MORPHO.repay(src,0,r.shares,r.user,) (src/AmphoraMigrator.sol#396)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "4765c811f4e95667c6a0e74cdedf13e399c08ffa701070c7ea671d5e6a895ddc",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.morphoDebtSwap(MarketParams,MarketParams,uint256,bytes) (src/AmphoraMigrator.sol#122-139) ignores return value by (None,shares,None) = MORPHO.position(id(src),msg.sender) (src/AmphoraMigrator.sol#127)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "47ded66787fd6294e69ba6cf3fdd2bbec1a134155978eff84c640770de4a50e3",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._closeMorpho(AmphoraAutoRefi.Run,uint256) (src/AmphoraAutoRefi.sol#202-209) ignores return value by (None,None,coll) = MORPHO.position(keccak256(bytes)(abi.encode(m)),r.user) (src/AmphoraAutoRefi.sol#206)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "4b88946b40bf3cae87c603ce8af8b32455177ab147c5c6577e93d6306e71b612",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._morphoSafe(MarketParams,address) (src/AmphoraAutoRefi.sol#214-221) ignores return value by (None,shares,coll) = MORPHO.position(i,user) (src/AmphoraAutoRefi.sol#216)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "5271626a6a382ff2e9eee8827cb3b33695d3a0f8f0f9a3f4e72128f5975e868c",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._closeOld(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#391-409) ignores return value by (aToken,None,None) = IAaveDataProvider(dataProvider[r.pool]).getReserveTokensAddresses(r.coll) (src/AmphoraMigrator.sol#405)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "53b71a81f191b1c5202b5eb784d3ba0a7cb0adbd6d98f994daf09e86a127297b",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRefinancer._ltvBps(MarketParams,address) (src/AmphoraRefinancer.sol#199-204) ignores return value by (None,shares,coll) = MORPHO.position(i,u) (src/AmphoraRefinancer.sol#201)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "572367aca63aec5d25bce4bf2e114c63e785e4416c46bdb87fd4e1370c907113",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraProtector.onMorphoFlashLoan(uint256,bytes) (src/AmphoraProtector.sol#125-158) ignores return value by MORPHO.repay(m,0,r.shares,r.user,) (src/AmphoraProtector.sol#131)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "593589c7a4f3860513c90c058629284db05bee26c099adccbd3a4de9f2cd8421",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._morphoDebt(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#297-309) ignores return value by MORPHO.borrow(dst,r.maxBorrow,0,r.user,address(this)) (src/AmphoraMigrator.sol#306)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "597592efa88d2256df321045ab81172b780783c759405f08cac7267d9c5608cb",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRefinancer.onMorphoFlashLoan(uint256,bytes) (src/AmphoraRefinancer.sol#139-153) ignores return value by (None,None,coll) = MORPHO.position(id(s),u) (src/AmphoraRefinancer.sol#147)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "5aad659fcf12c31b8f12a1f28475ea78cf49c58fc38e8681ee01adfbc3c28a22",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap.onMorphoFlashLoan(uint256,bytes) (src/AmphoraMorphoSwap.sol#151-181) ignores return value by MORPHO.repay(src,0,shares,u,) (src/AmphoraMorphoSwap.sol#163)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "5b072d30230fd45f04e8aae60dd6338c4cb5c9807fde5bb5dfdddc1d8d2b0a37",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraStops.onMorphoFlashLoan(uint256,bytes) (src/AmphoraStops.sol#125-142) ignores return value by (None,None,coll) = MORPHO.position(id(m),u) (src/AmphoraStops.sol#132)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "5eb96ad49b6c8dd152a844c32913a3b0f3c3842eddd682d55f439202fd133a51",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAaveGuard.executeOperation(address,uint256,uint256,address,bytes) (src/AmphoraAaveGuard.sol#154-178) ignores return value by IAavePool(r.pool).repay(r.debt,got - owe,2,r.user) (src/AmphoraAaveGuard.sol#174)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "61a63821256b1ab2075196f716a0443af51413badad3aa6a1298c7855622c035",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRefinancer.onMorphoFlashLoan(uint256,bytes) (src/AmphoraRefinancer.sol#139-153) ignores return value by MORPHO.borrow(d,assets,0,u,address(this)) (src/AmphoraRefinancer.sol#151)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "628ab53dc98208e395b586163f0aeb327e4c39b4357d56d356cb04d157f813b8",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.closeAave(address,address,address,bytes,uint256) (src/AmphoraMigrator.sol#267-281) ignores return value by (None,None,vDebt) = IAaveDataProvider(dp).getReserveTokensAddresses(debtToken) (src/AmphoraMigrator.sol#271)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "648157c990a5f7ba5e8b24f28b962e75908bfad3a50a4a1eba9fdd23cc9d7919",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoYield._repayMorpho(address,uint256) (src/AmphoraAutoYield.sol#162-175) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(id) (src/AmphoraAutoYield.sol#168)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "6b3d68c92d565491d2c55da8cc526c63dccd87f052b47799835cfcd029794f84",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._transferMorpho(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#336-347) ignores return value by (None,None,coll) = MORPHO.position(id(m),r.user) (src/AmphoraMigrator.sol#340)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "6d8d0171d9063f820616e6080bb33da4ebc8b54f1a4cc2f6aab3323857052bd4",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap._leverageCallback(address,uint256) (src/AmphoraMorphoSwap.sol#183-198) ignores return value by MORPHO.borrow(m,assets,0,u,address(this)) (src/AmphoraMorphoSwap.sol#195)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "6d9d8e99b7b1821451ad418a385f8e580cc821c3eae7bb217e3101292eeb6698",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoYield.harvestToRepay(address) (src/AmphoraAutoYield.sol#141-160) ignores return value by IERC4626(c.vault).withdraw(y,address(this),user) (src/AmphoraAutoYield.sol#150)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "6ef587107f0e9c01c0fd358a0e4903f8ad42404dc333280eb6bc8e09b30c86ec",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraLiquidator.run(MarketParams,address,uint256,bytes,uint256) (src/AmphoraLiquidator.sol#58-72) ignores return value by (None,repaid) = MORPHO.liquidate(m,borrower,seizedAssets,0,abi.encode(m.loanToken)) (src/AmphoraLiquidator.sol#63)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "71d2ae2e0655b4a9a18723eedf5880e08a40bb35321e36d716dbb77a893e9d19",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._morphoDebt(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#297-309) ignores return value by MORPHO.repay(src,0,r.shares,r.user,) (src/AmphoraMigrator.sol#301)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "720df7728d6a2f9069229a8c5a4116ad24de9d5de0d18517a70e809b5667dc33",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._morphoDebt(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#297-309) ignores return value by (None,None,coll) = MORPHO.position(id(src),r.user) (src/AmphoraMigrator.sol#302)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "734e823f7255f0249433cbad9c4daeca35be3e7abd885ef47921769e69a786c5",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap.close(MarketParams,bytes,uint256) (src/AmphoraMorphoSwap.sol#132-148) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(id(m)) (src/AmphoraMorphoSwap.sol#137)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "756fff374870ed742d80a085123712f1adbbc6fd7ab3f2a0e6ffe9e8e3684c04",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap.onMorphoFlashLoan(uint256,bytes) (src/AmphoraMorphoSwap.sol#151-181) ignores return value by MORPHO.borrow(dst,assets,0,u,address(this)) (src/AmphoraMorphoSwap.sol#178)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "7fd20b189e95d37423f4f37352dc337bafdb81e140f4b5dcb0e4de4d40beac9d",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.transferMorpho(MarketParams,address) (src/AmphoraMigrator.sol#232-246) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(id(m)) (src/AmphoraMigrator.sol#238)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "81c8d453e8ceaef787758fa2a771f31c0b2ecc8ca1a4ea47b692f475162f5365",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._closeOld(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#391-409) ignores return value by (None,None,coll) = MORPHO.position(id(src),r.user) (src/AmphoraMigrator.sol#397)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "82506e603408098c7c73e9fe4211385ca4ff87bb2821b9de4c89e0a6ec9599df",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraPreLiquidator.run(IPreLiquidation,address,uint256,address,address,bytes,uint256) (src/AmphoraPreLiquidator.sol#91-112) ignores return value by (None,repaidAssets) = pl.preLiquidate(borrower,0,repaidShares,abi.encode(collateral,loan,swap)) (src/AmphoraPreLiquidator.sol#104)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "8b6f2df65879c5549eb04b015eb4e8f69e0e3051d104ef8639236cdc1ca61a67",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAaveGuard.healthFactor(address,address) (src/AmphoraAaveGuard.sol#104) ignores return value by (None,None,None,None,None,hf) = IAavePool(pool).getUserAccountData(user) (src/AmphoraAaveGuard.sol#104)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "90699517524f617fbd2a2a3c7a8e84c8ceed79f18a4b274de4973a62683c7284",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRateOrder.rateOf(uint256) (src/AmphoraRateOrder.sol#96-105) ignores return value by (None,None,None,None,None,None,vr,None,None,None,None,None) = IRefiDataProvider(dataProvider[o.pool]).getReserveData(o.debt) (src/AmphoraRateOrder.sol#103)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "94382dd9cec2bf4b5a64e873a26c4400646464e225ea9d4a66f5163720f66e88",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._aaveSafe(address,address) (src/AmphoraAutoRefi.sol#210-213) ignores return value by (None,None,None,None,None,hf) = IAaveRefiPool(pool).getUserAccountData(user) (src/AmphoraAutoRefi.sol#211)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "9536033d84b711cedafb26f866837dc5e31cad9597172490145b1f99a21753b6",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAaveGuard._amounts(address,address,address,address) (src/AmphoraAaveGuard.sol#146-151) ignores return value by (None,None,vDebt) = IDataProvider(dataProvider[pool]).getReserveTokensAddresses(debt) (src/AmphoraAaveGuard.sol#147)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "983fd6347b2216db64ee46c168e1bd3839ba515625062d20e0f7ea40ff54494b",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi.onMorphoFlashLoan(uint256,bytes) (src/AmphoraAutoRefi.sol#155-172) ignores return value by MORPHO.borrow(m,assets,0,r.user,address(this)) (src/AmphoraAutoRefi.sol#164)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "9e4e40878dcff563f4662aec75c0e682a72b8a781a584fe647bc2d98351dc037",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._aaveToMorpho(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#320-334) ignores return value by MORPHO.borrow(dst,assets,0,r.user,address(this)) (src/AmphoraMigrator.sol#331)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "a04f490d918dbc570139840a5120c088291c0c86017521b0882deff1b1df1ff1",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap._closeCallback(address,uint256,uint256) (src/AmphoraMorphoSwap.sol#200-216) ignores return value by (None,None,coll) = MORPHO.position(id(m),u) (src/AmphoraMorphoSwap.sol#204)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "b47f221c83211f57ea62097a273085dbe7774b3e61ea9d86d34402c77a68bb23",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraProtector.onMorphoFlashLoan(uint256,bytes) (src/AmphoraProtector.sol#125-158) ignores return value by MORPHO.repay(m,0,s,r.user,) (src/AmphoraProtector.sol#153)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "b61fff4c39708b628d8878b83610e05ba4caa12db75a186c6224237c111f2881",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraProtector._prepare(MarketParams,address,bytes32,uint16,uint256,uint256) (src/AmphoraProtector.sol#185-195) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(i) (src/AmphoraProtector.sol#186)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "b76f8ba812ec138b8eb64563988306fedf17a122767df7c52fc0922de9818dbf",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.transferMorpho(MarketParams,address) (src/AmphoraMigrator.sol#232-246) ignores return value by (None,shares,None) = MORPHO.position(id(m),msg.sender) (src/AmphoraMigrator.sol#236)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "b7bf4ac7b1908ad3d7d0d9e16173a85fb8d084f11b2cc329a16aee6661ff5bf2",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAaveGuard.executeOperation(address,uint256,uint256,address,bytes) (src/AmphoraAaveGuard.sol#154-178) ignores return value by IAavePool(r.pool).repay(r.debt,amount,2,r.user) (src/AmphoraAaveGuard.sol#159)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "b99bfa64ffe1774f5b8df74cbf6beb1b7853512010b2fd321b02407b9d4b9f9f",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAaveGuard._flash(address,address,address,address,uint256,uint256,uint16,AmphoraAaveGuard.Op) (src/AmphoraAaveGuard.sol#208-213) ignores return value by (aColl,None,None) = IDataProvider(dataProvider[pool]).getReserveTokensAddresses(coll) (src/AmphoraAaveGuard.sol#209)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "bcc7211d4862146cc2b874efb0a853d18eae3072c0811fd7bddcd767429a2596",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap.swapCollateral(MarketParams,MarketParams,bytes,uint256) (src/AmphoraMorphoSwap.sol#84-109) ignores return value by (None,shares,None) = MORPHO.position(id(src),msg.sender) (src/AmphoraMorphoSwap.sol#90)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "c472c7aa764870b3e319169adb845c0e55aaf7739adfedaf3e0b410ee0c961cb",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._closeMorpho(AmphoraAutoRefi.Run,uint256) (src/AmphoraAutoRefi.sol#202-209) ignores return value by MORPHO.repay(m,0,r.shares,r.user,) (src/AmphoraAutoRefi.sol#205)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "c5058c1637b42fb0d3a81bd929bf091986a0a6bfb337e8e9ab8d0da9504c3710",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraFelixGuard.state(uint256,uint256) (src/AmphoraFelixGuard.sol#128-134) ignores return value by (price,None) = IFelixPriceFeed(b.feed).fetchPrice() (src/AmphoraFelixGuard.sol#131)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "c56272465dbd60cd4ced9d728870cece5159e5c9f2daf71a331e54f6c564cc56",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.aaveDebtSwap(address,address,address,uint256,bytes) (src/AmphoraMigrator.sol#143-159) ignores return value by (None,None,vDebt) = IAaveDataProvider(dp).getReserveTokensAddresses(oldDebt) (src/AmphoraMigrator.sol#148)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "c83925b4874d8cd9bbdff3c955944f6d3a7142d5a37625d10172cd48c6834a9f",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRefinancer._debt(bytes32,uint256) (src/AmphoraRefinancer.sol#194-197) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(i) (src/AmphoraRefinancer.sol#195)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "c84bf8a2a73a6d81134f3522aca42de130df3248388b9034d3d172d560a07cf1",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._aaveDebt(address,address,address) (src/AmphoraAutoRefi.sol#189-193) ignores return value by (None,None,v) = IRefiDataProvider(dataProvider[pool]).getReserveTokensAddresses(asset) (src/AmphoraAutoRefi.sol#190)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "c8581cb557bfd22c71a01a47ac0bd2aa58e88801b752485ec7bba272fa6ee051",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.morphoToFelix(MarketParams,AmphoraMigrator.FelixParams,bytes) (src/AmphoraMigrator.sol#181-199) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(id(src)) (src/AmphoraMigrator.sol#189)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "d390f2898cf9b73f18713b062acd6be60bfb14f030f5f5a54a9555cba1b6dae1",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._transferMorpho(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#336-347) ignores return value by MORPHO.repay(m,0,r.shares,r.user,) (src/AmphoraMigrator.sol#339)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "d962496cb0687e2bd332d1174af3271a9d44708d3b2bec8e0fad87a21ebfef66",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.morphoToFelix(MarketParams,AmphoraMigrator.FelixParams,bytes) (src/AmphoraMigrator.sol#181-199) ignores return value by (None,shares,None) = MORPHO.position(id(src),msg.sender) (src/AmphoraMigrator.sol#187)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "da06cff445a020e26793837f953bd90edd136058c1043335a2fe968bb3281854",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraProtector._state(MarketParams,address) (src/AmphoraProtector.sol#197-203) ignores return value by (None,None,tba,tbs,None,None) = MORPHO.market(i) (src/AmphoraProtector.sol#200)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "db160a925b3374b7f09cfe463fb1b73dad93fe2053d50826df3b5ca9747af228",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.aaveToMorpho(address,MarketParams) (src/AmphoraMigrator.sol#163-177) ignores return value by (None,None,vDebt) = IAaveDataProvider(dp).getReserveTokensAddresses(dst.loanToken) (src/AmphoraMigrator.sol#167)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "dbdcb149093edc39f89a25d1e8801863e03f1a6748a58210e65b172ee85a21e9",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator.transferAave(address,address,address,address) (src/AmphoraMigrator.sol#250-262) ignores return value by (None,None,vDebt) = IAaveDataProvider(dp).getReserveTokensAddresses(debtToken) (src/AmphoraMigrator.sol#255)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "df7778edecee42fc5577dd72c2170484ecd16771c970d9fa3f01a90883249189",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._aaveDebt(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#311-318) ignores return value by IAaveLendingPool(r.pool).repay(r.oldDebt,assets,2,r.user) (src/AmphoraMigrator.sol#313)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "e0b169241ad4413cbf3a079b36b4682d2fcb647f7903535c8841c2ccde59de65",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRateOrder.fill(uint256) (src/AmphoraRateOrder.sol#108-133) ignores return value by MORPHO.borrow(m,o.borrowAmount,0,o.user,o.user) (src/AmphoraRateOrder.sol#119)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "e3e7eea4c5a2a387dd76ddd6427d537fb44fd8839393cd600f9c1ccb03ec4286",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoRefi._closeAave(address,AmphoraAutoRefi.Run,uint256) (src/AmphoraAutoRefi.sol#194-201) ignores return value by (aToken,None,None) = IRefiDataProvider(dataProvider[pool]).getReserveTokensAddresses(r.coll) (src/AmphoraAutoRefi.sol#198)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "e435b4acbfad99fc335d1f01e45b14cece5d7a49b6fa3b39a7c7eaa52128088d",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap.onMorphoFlashLoan(uint256,bytes) (src/AmphoraMorphoSwap.sol#151-181) ignores return value by (None,None,coll) = MORPHO.position(id(src),u) (src/AmphoraMorphoSwap.sol#164)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "e5ca3dd1654445cef66fc47c3a26d7dcadb32827dc3bf34592bf9cd9a1a0e25c",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraRefinancer.refinance(MarketParams,MarketParams,address) (src/AmphoraRefinancer.sol#110-137) ignores return value by (None,shares,coll) = MORPHO.position(si,u) (src/AmphoraRefinancer.sol#121)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "e8b748b9ad759b4ccd3208d47e73084f4d18449761d45679c9045d34038f66b5",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMigrator._transferMorpho(AmphoraMigrator.Run,uint256) (src/AmphoraMigrator.sol#336-347) ignores return value by MORPHO.borrow(m,assets,0,r.to,address(this)) (src/AmphoraMigrator.sol#344)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "f1ebf4d09e691cb50ddf360dc801bda0391986770d817aa697e0e5db658eef5b",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraMorphoSwap._closeCallback(address,uint256,uint256) (src/AmphoraMorphoSwap.sol#200-216) ignores return value by MORPHO.repay(m,0,shares,u,) (src/AmphoraMorphoSwap.sol#203)",
+  "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "f26aa0b3ccda2455eb6a4177bc18f25c6087baa662733d23d8415032cce43e65",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraAutoYield._repayMorpho(address,uint256) (src/AmphoraAutoYield.sol#162-175) ignores return value by (repaid,None) = MORPHO.repay(m,0,sh,user,) (src/AmphoraAutoYield.sol#173)",
+  "reviewed": "SLITHER.md"
+ }
+]

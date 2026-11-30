@@ -1,5 +1,9 @@
 # Slither triage (30 Nov 2026)
 
+CI runs Slither on every push and fails on any **new** Medium or High finding. The 146 findings below were reviewed
+one by one and are recorded in `slither.db.json` (Slither's own triage database). When a contract changes, its
+findings get new ids: review them, then refresh the file with the same Slither command plus `--triage-mode`.
+
 Run: `pip install slither-analyzer && slither . --compile-force-framework hardhat --filter-paths "mocks|node_modules" --exclude-dependencies`
 (Slither 0.11, 102 detectors, all 15 contracts in `src/`). Every High and Medium result was read; the outcome per
 detector is below. Low and informational results (naming, low-level calls, timestamps, zero-address checks on
