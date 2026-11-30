@@ -55,4 +55,11 @@ describe("AmphoraLiquidator", () => {
     await rv(l.connect(mallory).transferOwnership(mallory.address), "NotOwner");
     await rv(l.connect(mallory).sweep(loan.target), "NotKeeper");
   });
+
+  // ---- a hostile keeper (or a stolen keeper key) feeding swap data that pays the output to itself ----------------
+  it("hostile keeper: diverted swap output cannot repay Morpho, so the run reverts", async () => {
+    await router.setMode(4, mallory.address, "0x");
+    await rv(run());
+    expect(await loan.balanceOf(mallory.address)).to.equal(0n);
+  });
 });

@@ -85,4 +85,14 @@ describe("AmphoraFelixGuard", () => {
     await rv(protect(), "SwapFailed");
   });
   it("the flash callback cannot be called directly", async () => { await rv(g.onMorphoFlashLoan(1, "0x"), "NotMorpho"); });
+
+  // ---- a hostile keeper (or a stolen keeper key) feeding swap data that pays the output to itself ----------------
+  it("hostile keeper: swap output diverted to the keeper's accomplice reverts, the trove is untouched", async () => {
+    const before = await g.state.staticCall(0, ID);
+    await router.setMode(4, mallory.address, "0x");
+    await rv(protect());
+    for (const t of [usdc, fe, hype]) expect(await t.balanceOf(mallory.address)).to.equal(0n);
+    const after = await g.state.staticCall(0, ID);
+    expect(after[0]).to.equal(before[0]); expect(after[1]).to.equal(before[1]);
+  });
 });

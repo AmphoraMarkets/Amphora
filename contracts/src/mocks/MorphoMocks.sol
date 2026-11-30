@@ -119,9 +119,10 @@ contract MockMorpho {
 }
 
 /// @dev Router stand-in. `swap` pulls `amountIn` of tokenIn from the caller and pays `amountOut` of tokenOut from its own
-/// balance. Modes let tests play a hostile router: re-enter the helper, or try to pull more than it was approved for.
+/// balance. Modes let tests play a hostile router (or a keeper feeding hostile swap data): re-enter the helper, try to
+/// pull more than it was approved for, or pay the output to someone else (`Divert`, to `target`).
 contract MockRouter {
-    enum Mode { Honest, Reenter, OverPull, Revert }
+    enum Mode { Honest, Reenter, OverPull, Revert, Divert }
     Mode public mode;
     address public target;
     bytes public reenterData;
@@ -139,7 +140,7 @@ contract MockRouter {
         }
         uint256 pull = mode == Mode.OverPull ? amountIn + 1 : amountIn;
         SafeT.tf(tokenIn, msg.sender, address(this), pull);
-        SafeT.t(tokenOut, msg.sender, amountOut);
+        SafeT.t(tokenOut, mode == Mode.Divert ? target : msg.sender, amountOut);
     }
 }
 

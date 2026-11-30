@@ -78,4 +78,20 @@ describe("AmphoraAaveGuard", () => {
     await rv(g.connect(mallory).allowPool(mallory.address, mallory.address), "NotOwner");
     await rv(g.connect(mallory).setKeeper(mallory.address), "NotOwner");
   });
+
+  // ---- a hostile keeper (or a stolen keeper key) feeding swap data that pays the output to itself ----------------
+  it("hostile keeper: swap output diverted to the keeper's accomplice reverts, nothing moves", async () => {
+    await pool.setPrice(hype.target, P8(28.5));
+    await router.setMode(4, mallory.address, "0x");
+    await rv(protect());
+    await pool.setPrice(hype.target, P8(27));
+    await rv(close(keeper, U(2690)));
+    expect(await usdc.balanceOf(mallory.address)).to.equal(0n);
+    expect(await hype.balanceOf(mallory.address)).to.equal(0n);
+    expect(await aHype.balanceOf(user.address)).to.equal(E(100));
+  });
+  it("hostile keeper: cannot act on a wallet that never set a guard", async () => {
+    await pool.setPrice(hype.target, P8(27));
+    await rv(g.connect(keeper).close(mallory.address, pool.target, hype.target, usdc.target, swap(E(1), U(1))), "NoGuard");
+  });
 });

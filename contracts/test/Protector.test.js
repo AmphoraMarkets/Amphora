@@ -99,4 +99,13 @@ describe("AmphoraProtector", () => {
     await rv(p.connect(mallory).setKeeper(mallory.address), "NotOwner");
     await rv(p.connect(mallory).transferOwnership(mallory.address), "NotOwner");
   });
+
+  // ---- a hostile keeper (or a stolen keeper key) feeding swap data that pays the output to itself ----------------
+  it("hostile keeper: swap output diverted to the keeper's accomplice reverts", async () => {
+    await setPrice(28.5);
+    await router.setMode(4, mallory.address, "0x");
+    await rv(protect());
+    expect(await loan.balanceOf(mallory.address)).to.equal(0n);
+    expect(await coll.balanceOf(mallory.address)).to.equal(0n);
+  });
 });
