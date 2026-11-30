@@ -112,7 +112,9 @@ function BorrowInner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rates.data, impact.data, bySafety, grades.data]);
   const morphoMarket = quotes.find((q) => q.lender.id === "morpho")?.market;
-  const status = ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "var(--ok-fg)", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "var(--warn-fg)", fill: "#F2B544" } : { t: "Above safe limit", c: "var(--err-fg)", fill: "#E0704F" };
+  // Until depth data arrives (or if it fails) show that, never "not borrowable" or a red vessel.
+  const depth: "ok" | "loading" | "error" = row ? "ok" : risk.isError ? "error" : "loading";
+  const status = depth !== "ok" ? { t: depth === "loading" ? "Checking depth…" : "Depth unavailable", c: "var(--muted)", fill: "var(--line-2)" } : ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "var(--ok-fg)", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "var(--warn-fg)", fill: "#F2B544" } : { t: "Above safe limit", c: "var(--err-fg)", fill: "#E0704F" };
   const level = 70 + (ltv / 90) * 46;
   const maxSlider = 85;
   const safePct = Math.min(100, (safe * 100 / maxSlider) * 100);
@@ -129,7 +131,7 @@ function BorrowInner() {
             <input id="amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))} className="num" style={{ flexGrow: 1, minWidth: 0, border: 0, background: "transparent", fontSize: 28, fontWeight: 600, color: "var(--ink)", minHeight: 44, outline: "none" }} />
             <span style={{ fontWeight: 600 }}>{collateral}</span>
           </div>
-          <div className="num" style={{ fontSize: 13, color: "var(--muted)", marginTop: -8 }}>≈ {usd(collUsd)} at {usd(price)}</div>
+          <div className="num" style={{ fontSize: 13, color: "var(--muted)", marginTop: -8 }}>{depth === "ok" ? <>≈ {usd(collUsd)} at {usd(price)}</> : depth === "loading" ? "Reading the live price…" : <>Live price unavailable · <button onClick={() => risk.refetch()} style={{ border: 0, background: "none", padding: 0, color: "var(--aqua-deep)", fontWeight: 600, cursor: "pointer", font: "inherit" }}>Try again</button></>}</div>
           <Select id="bor" label="Borrow" value={borrow} options={BOR} onChange={setBorrow} />
         </div>
 
@@ -148,11 +150,11 @@ function BorrowInner() {
             </svg>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <div className="num" style={{ fontSize: 34, fontWeight: 600 }}>{ltv}%<span style={{ fontSize: 14, fontWeight: 500, color: "var(--muted)", fontFamily: "var(--sans)" }}> LTV</span></div>
-              <div style={{ fontSize: 13, lineHeight: 1.45, color: "var(--ink-2)" }}>Safe limit from depth: <b className="num">{safe ? pct(safe, 0) : "not borrowable"}</b>. Liquidation near <b className="num">{liq ? pct(liq, 0) : "—"}</b>.</div>
+              <div style={{ fontSize: 13, lineHeight: 1.45, color: "var(--ink-2)" }}>{depth === "ok" ? <>Safe limit from depth: <b className="num">{safe ? pct(safe, 0) : "not borrowable"}</b>. Liquidation near <b className="num">{liq ? pct(liq, 0) : "—"}</b>.</> : depth === "loading" ? "Reading the order book to set your safe limit…" : "The order-book feed is not answering, so there is no safe limit to show. Lender offers below still work."}</div>
             </div>
           </div>
           <label htmlFor="ltv" style={{ fontSize: 13, color: "var(--muted)" }}>Drag to set how much you borrow</label>
-          <div aria-hidden style={{ height: 8, borderRadius: 4, marginBottom: -14, background: `linear-gradient(90deg, #22B39A 0%, #22B39A ${safePct * 0.85}%, #F2B544 ${safePct * 0.85}%, #F2B544 ${safePct}%, #E0704F ${safePct}%)` }} />
+          <div aria-hidden style={{ height: 8, borderRadius: 4, marginBottom: -14, background: depth !== "ok" ? "var(--line-2)" : `linear-gradient(90deg, #22B39A 0%, #22B39A ${safePct * 0.85}%, #F2B544 ${safePct * 0.85}%, #F2B544 ${safePct}%, #E0704F ${safePct}%)` }} />
           <input id="ltv" type="range" min={0} max={maxSlider} value={ltv} onChange={(e) => setLtv(Number(e.target.value))} style={{ width: "100%", minHeight: 44 }} />
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
             <Stat label={`You borrow (${borrow})`} value={num(borrowUsd, 0)} />
@@ -171,9 +173,16 @@ function BorrowInner() {
           {([[false, "Cheapest"], [true, "Cheapest with safety"]] as const).map(([v, l]) => <button key={l} onClick={() => setBySafety(v)} aria-pressed={bySafety === v} style={{ minHeight: 34, padding: "0 12px", borderRadius: 999, border: 0, cursor: "pointer", fontWeight: 600, background: bySafety === v ? "var(--navy)" : "var(--surface)", color: bySafety === v ? "var(--on-navy)" : "var(--ink)", boxShadow: bySafety === v ? "none" : "inset 0 0 0 1px var(--line-2)" }}>{l}</button>)}
           {bySafety && <span style={{ alignSelf: "center", color: "var(--muted)", fontSize: 12 }}>B +0.5, C +1.5, D +3 points</span>}
         </div>
-        {(racing || rates.isLoading) && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} h={86} />)}
-        {!racing && !rates.isLoading && quotes.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No live lender offers {borrow} against {collateral} right now. Try another pair.</div>}
-        {qty > 0 && <button onClick={() => setBt(true)} className="btn btn-ghost" style={{ minHeight: 42, fontSize: 14, alignSelf: "flex-start" }}>Backtest this loan: what would the last 90 days have done to it?</button>}
+        {(racing || rates.isLoading) && !rates.isError && Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} h={86} />)}
+        {rates.isError && !rates.data && (
+          <div className="card" role="alert" style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 14, color: "var(--ink-2)" }}>
+            <b style={{ color: "var(--ink)" }}>Lender rates did not load.</b>
+            <span>One of the lenders or our rate service is slow right now. Nothing was sent from your wallet. <a href="/status">Status</a></span>
+            <button onClick={() => rates.refetch()} className="btn btn-dark" style={{ minHeight: 44, alignSelf: "flex-start" }}>Try again</button>
+          </div>
+        )}
+        {!racing && !rates.isLoading && !rates.isError && quotes.length === 0 && <div className="card" style={{ fontSize: 14, color: "var(--ink-2)" }}>No live lender offers {borrow} against {collateral} right now. Try another pair.</div>}
+        {qty > 0 && depth === "ok" && <button onClick={() => setBt(true)} className="btn btn-ghost" style={{ minHeight: 42, fontSize: 14, alignSelf: "flex-start" }}>Backtest this loan: what would the last 90 days have done to it?</button>}
         {RATE_ORDER && qty > 0 && borrowUsd >= 100 && <button onClick={() => setRo(true)} className="btn btn-ghost" style={{ minHeight: 42, fontSize: 14, alignSelf: "flex-start" }}>Rate too high? Borrow automatically when it drops</button>}
         {ro && <RateOrder collateral={collateral} borrow={borrow} collateralAmount={qty} borrowAmount={borrowUsd} venues={quotes.filter((q) => q.open !== false && ltv / 100 <= q.maxLtv - 0.05 && ((q.lender.id === "hyperlend" || q.lender.id === "hypurrfi") || (q.lender.id === "morpho" && q.market))).map((q) => ({ id: q.lender.id, label: q.lender.name, apy: q.borrowApy, kind: q.lender.id === "morpho" ? "morpho" as const : "aave" as const, market: q.market, maxLtv: q.maxLtv }))} onClose={() => setRo(false)} />}
         {bt && <LoanBacktest collateral={collateral} borrow={borrow} amount={qty} ltv={ltv / 100} onClose={() => setBt(false)} />}

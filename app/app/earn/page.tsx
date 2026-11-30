@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import LazyMount from "@/components/app/LazyMount";
 import { useQuery } from "@tanstack/react-query";
 import { useRates } from "@/components/app/hooks";
-import { PageTitle, Skeleton, Stat } from "@/components/app/ui";
+import { LoadError, PageTitle, Skeleton, Stat } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { pct, usd, num } from "@/lib/format";
@@ -39,7 +39,7 @@ function Seg({ value, onChange }: { value: "pools" | "strats"; onChange: (v: "po
 }
 
 function DeltaNeutral() {
-  const { data, isLoading } = useFunding();
+  const { data, isLoading, isError, refetch } = useFunding();
   const [size, setSize] = useState("5000");
   const s = Number(size.replace(/,/g, "")) || 0;
   const apr = data?.avg7Apr ?? data?.nowApr ?? 0;
@@ -55,7 +55,7 @@ function DeltaNeutral() {
       </div>
       <div className="serif" style={{ fontSize: 32, lineHeight: 1.05 }}>HYPE funding, <em className="grad">delta-neutral</em></div>
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-2)" }}>Hold spot HYPE and short the same size on Hyperliquid perps. Price moves cancel out; when funding is positive, longs pay you every hour.</p>
-      {isLoading ? <Skeleton h={90} /> : (
+      {isError && !data ? <LoadError what="Funding data" onRetry={() => refetch()} /> : isLoading ? <Skeleton h={90} /> : (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
             <Stat label="Funding now" value={data?.nowApr != null ? pct(data.nowApr) : "—"} tone="dark" />
@@ -98,7 +98,7 @@ function Soon({ title, body }: { title: React.ReactNode; body: string }) {
 }
 
 function Pools() {
-  const { data, isLoading } = useRates("HYPE", "USDC");
+  const { data, isLoading, isError, refetch } = useRates("HYPE", "USDC");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div className="card" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -112,7 +112,8 @@ function Pools() {
       <LazyMount h={200}><FelixSP /></LazyMount>
       <LazyMount h={200}><FixedYield /></LazyMount>
       <div className="label" style={{ marginTop: 8 }}>All supply rates over $500k</div>
-      {isLoading && <Skeleton h={160} />}
+      {isLoading && !isError && <Skeleton h={160} />}
+      {isError && !data && <LoadError what="Supply rates" onRetry={() => refetch()} />}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 10 }}>
         {(data?.supply ?? []).map((s) => (
           <div key={`${s.lender.name}-${s.symbol}`} className="card lift" style={{ padding: 14, display: "flex", alignItems: "center", gap: 12 }}>

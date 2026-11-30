@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { LoadError } from "./ui";
 import { useRates, useRisk } from "./hooks";
 import { Logo } from "../Logo";
 import type { LendOffer } from "@/lib/lend";
@@ -68,7 +69,8 @@ export default function CarryScanner() {
         </label>
       </div>
       {loading && <div className="shim" style={{ height: 120, borderRadius: 14 }} />}
-      {!loading && good.length === 0 && (
+      {!loading && !pairs.length && (r1.isError || lend.isError) && <LoadError what="Lender rates" onRetry={() => { r1.refetch(); r2.refetch(); lend.refetch(); }} />}
+      {!loading && good.length === 0 && !(!pairs.length && (r1.isError || lend.isError)) && (
         <p style={{ margin: 0, fontSize: 14, color: "var(--ink-2)" }}>No positive carry against {coll} right now{pairs[0] ? `: the best pair would lose ${Math.abs(pairs[0].spread).toFixed(2)}% a year (${pairs[0].q.lender.name} → ${pairs[0].o.name}).` : "."} Rates move every block; check back or set a rate alert.</p>
       )}
       {good.map((p) => (

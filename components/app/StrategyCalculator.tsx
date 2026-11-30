@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRisk } from "./hooks";
+import { LoadError } from "./ui";
 import { pct, usd } from "@/lib/format";
 
 type Row = { name: string; apy: number; usdStable?: boolean; note: string; risk: "Low" | "Medium" | "High" };
@@ -78,7 +79,7 @@ export default function StrategyCalculator() {
           <input type="range" min={-60} max={100} step={5} value={move} onChange={(e) => setMove(Number(e.target.value))} style={{ minHeight: 44, accentColor: "var(--navy)" }} />
         </label>
       </div>
-      {q.isLoading || !px ? <div className="shim" style={{ height: 200, borderRadius: 16 }} /> : (
+      {risk.isError && !px ? <LoadError what="The HYPE price" onRetry={() => { risk.refetch(); q.refetch(); }} /> : q.isLoading || !px ? <div className="shim" style={{ height: 200, borderRadius: 16 }} /> : (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {res.map((r) => (
             <div key={r.name} style={{ background: "var(--surface-2)", borderRadius: 14, padding: "10px 12px", display: "flex", flexDirection: "column", gap: 6 }}>

@@ -24,6 +24,17 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
   );
 }
 
+/** A load that failed: says what is missing, that nothing left the wallet, and offers a retry. */
+export function LoadError({ what, onRetry }: { what: string; onRetry: () => void }) {
+  return (
+    <div className="card" role="alert" style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 14, lineHeight: 1.5, color: "var(--ink-2)" }}>
+      <b style={{ color: "var(--ink)" }}>{what} did not load.</b>
+      <span>A data source is slow or down right now. Nothing was sent from your wallet. <a href="/status">Status</a></span>
+      <button onClick={onRetry} className="btn btn-dark" style={{ minHeight: 44, alignSelf: "flex-start" }}>Try again</button>
+    </div>
+  );
+}
+
 export function Skeleton({ h = 64, w }: { h?: number; w?: number }) {
   return <div className="shim" style={{ height: h, width: w, borderRadius: w ? 6 : 18, display: w ? "inline-block" : undefined }} />;
 }
