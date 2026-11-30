@@ -3,6 +3,16 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 27, date: "2026-11-30", title: "Hands-free credit: auto-refinance, auto-yield, auto-repay", tag: "New",
+    items: [
+      "Auto-refinance across lenders: your loan moves between HyperLend, HypurrFi and Morpho when one is cheaper by your margin.",
+      "Auto-yield: your vault deposit moves to the best paying vault you picked, at most once a day.",
+      "Auto-repay: what your deposit earns pays down your loan in the same token; the principal stays.",
+      "Backtest a loan: what the last 30/60/90 days would have done to it on every lender.",
+      "Borrow widget: other sites can embed a live 'Borrow via Amphora' card."
+    ]
+  },
+  {
     id: 26, date: "2026-11-30", title: "Felix guards, Felix moves, split borrows and loan hedges", tag: "New",
     items: [
       "Auto-protect, stop-loss and take-profit for Felix troves on the HYPE and kHYPE branches.",

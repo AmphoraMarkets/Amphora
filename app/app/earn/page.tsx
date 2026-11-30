@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+const AutoYield = dynamic(() => import("@/components/app/AutoYield"), { ssr: false });
 const FixedYield = dynamic(() => import("@/components/app/FixedYield"), { ssr: false, loading: () => <div className="shim" style={{ height: 200, borderRadius: 22 }} /> });
 const LendPanel = dynamic(() => import("@/components/app/LendPanel"), { ssr: false, loading: () => <div className="shim" style={{ height: 320, borderRadius: 22 }} /> });
 const FelixSP = dynamic(() => import("@/components/app/FelixSP"), { ssr: false });
@@ -107,6 +108,7 @@ function Pools() {
         <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>USDC and HYPE pools with depth-aware limits. They open after an independent security review, with small deposit caps that rise over time. Until then, lend straight to the best open rate across the stack below.</p>
       </div>
       <LendPanel />
+      <AutoYield />
       <LazyMount h={200}><FelixSP /></LazyMount>
       <LazyMount h={200}><FixedYield /></LazyMount>
       <div className="label" style={{ marginTop: 8 }}>All supply rates over $500k</div>

@@ -356,3 +356,29 @@ set only after an independent review of the market and price feed contracts.
 - **Tests:** 16 unit tests (`test/FelixGuard.test.js` with a one-branch Felix mock) and a fork test
   (`scripts/forkFelixGuard.mts`): a real HYPE-branch trove at ratio 1.449 protected to 1.794, then closed by a stop with
   1,433 USDC returned and nothing left in the guard.
+
+## AmphoraAutoRefi self-review
+
+- **What it does:** keeper-run, opt-in, cross-lender refinance of one loan with the same collateral and debt token (no
+  swap): HyperLend ↔ HypurrFi ↔ Morpho markets (Morpho ↔ Morpho stays with AmphoraRefinancer), on a free Morpho flash
+  loan.
+- **Enforced on-chain:** the borrower's own `minSavingBps`; the new lender's rate is read *after* the move from its
+  own rate model (Aave data provider `variableBorrowRate`, Morpho IRM `borrowRateView`) and must undercut the old
+  rate read before it; Aave health ≥ 1.25 or Morpho debt ≤ 90% of LLTV after; ≥ 1-day cooldown; whitelisted pools;
+  everything on behalf of the opted-in borrower only; nothing left in the contract.
+- **Permissions the borrower grants:** Morpho authorization, aToken approval, credit delegation (the UI caps it at the
+  debt + 10%). A keeper can only ever do the three moves above with them.
+- **Tests:** 7 unit tests (`test/AutoRefi.test.js`) and a fork test (`scripts/forkAutoRefi.mts`): a real HyperLend
+  WHYPE/USDC loan at 4.80% moved to Morpho WHYPE/USDC in one transaction; on the next pass HypurrFi (1.22%) was refused
+  by HypurrFi itself (borrow cap), so the loan stayed.
+
+## AmphoraAutoYield self-review
+
+- **Auto-yield:** moves a lender's ERC-4626 shares only between vaults the lender listed, same asset, back to the
+  lender, at most once per cooldown (≥ 1 day), and refuses a move losing more than 0.2% (e.g. a vault inflated to mint
+  zero shares — tested).
+- **Auto-repay:** withdraws only the value above the lender's own baseline, at most once per interval (≥ 1 day) and only
+  above their minimum, and repays their own Morpho loan (by shares, never more than owed) or HyperLend / HypurrFi loan
+  (whitelisted pools) in the same token; anything left goes back to them.
+- **Tests:** 10 unit tests (`test/AutoYield.test.js`) and a fork test (`scripts/forkAutoYield.mts`): 1,000 USDC moved
+  from Felix USDC (3.93%) to K3 USDC (4.21%), then 5.11 USDC of yield repaid the lender's Morpho WHYPE/USDC loan.
