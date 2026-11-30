@@ -3,6 +3,15 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 25, date: "2026-11-30", title: "Debt swap, loan moves, Safe App and a live stream", tag: "New",
+    items: [
+      "Debt swap: change what a Morpho, HyperLend or HypurrFi loan is owed in (USDC ↔ USD₮0) in one transaction, collateral untouched.",
+      "Move a HyperLend or HypurrFi loan to Morpho in one transaction, picking the cheapest market for the same pair.",
+      "Safe App: add Amphora to your Safe on HyperEVM and every multi-step action becomes one Safe transaction.",
+      "Live stream: a WebSocket feed of rates, wallet health, the liquidation radar and status for bots and dashboards."
+    ]
+  },
+  {
     id: 24, date: "2026-11-30", title: "HyperLend guards, Felix tools and vault stress tests", tag: "New",
     items: [
       "Auto-protect, stop-loss and take-profit now cover HyperLend and HypurrFi loans too (switch on once deployed).",
