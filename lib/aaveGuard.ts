@@ -80,17 +80,19 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
         const S = (Number(acct[0]) / 1e8) * (Number(acct[3]) / 1e4), D = Number(acct[1]) / 1e8, ltc = Number(cfg[2]) / 1e4;
         const t = Number(target) / 1e18, px = Number(pc) / 1e8;
         let disc = 0.005, st = "no route within slippage";
-        for (let i = 0; i < 2; i++) {
+        // Size once with an assumed 0.5% discount, then re-size with the router's real one; retry stale routes.
+        for (let i = 0; i < 4; i++) {
           const usdSell = (t * D - S) / (t * (1 - disc) - ltc);
           const w = BigInt(Math.floor((usdSell / px) * 10 ** dc));
           if (w <= 0n) break;
+          const slipBps = Math.min([50, 50, 100, 200][i], slip);
           const { routeSummary } = await swapQuote(it.coll, it.debt, w);
-          const tx = await swapBuild(routeSummary, guard, Math.min(50, slip));
+          const tx = await swapBuild(routeSummary, guard, slipBps);
           const out = BigInt(tx.amountOut);
           disc = Math.max(0, 1 - (Number(out) / 10 ** dd) * (Number(pd) / 1e8) / usdSell);
-          if (i === 0) continue; // re-size once with the router's real discount
-          const repay = (out * 9_950n) / 10_000n;
-          try { st = await send("protect", [it.user, m.pool, it.coll, it.debt, repay, w, tx.data]); } catch (e) { st = `failed: ${String((e as Error).message).slice(0, 100)}`; }
+          if (i === 0) continue;
+          const repay = (out * BigInt(10_000 - slipBps - 20)) / 10_000n;
+          try { st = await send("protect", [it.user, m.pool, it.coll, it.debt, repay, w, tx.data]); break; } catch (e) { st = `failed: ${String((e as Error).message).slice(0, 100)}`; }
         }
         results.push({ user: it.user, lender: it.lender, action: "protect", status: st });
       }
