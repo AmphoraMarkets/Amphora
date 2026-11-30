@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Mark, Wordmark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
 
-const LINKS: [string, string][] = [["Product", "#products"], ["Autopilot", "#autopilot"], ["Risk", "#risk"], ["Security", "#security"], ["Docs", "/docs"], ["Help", "/help"]];
+const LINKS: [string, string][] = [["Product", "#products"], ["Why Amphora", "#risk"], ["Safety", "#security"], ["Docs", "/docs"], ["Help", "/help"]];
 
 /** Compact top bar: logo, section links (desktop), a menu sheet (phone) and Open app. */
 export default function SiteNav() {
