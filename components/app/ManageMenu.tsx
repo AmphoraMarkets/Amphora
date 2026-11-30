@@ -14,7 +14,7 @@ export default function ManageMenu({ groups }: { groups: Group[] }) {
   if (!live.length) return null;
   const n = live.reduce((a, g) => a + g.items.length, 0);
   return (
-    <div style={{ borderRadius: 14, background: open ? "var(--surface-2)" : "transparent", transition: "background .2s" }}>
+    <div data-tour="manage" style={{ borderRadius: 14, background: open ? "var(--surface-2)" : "transparent", transition: "background .2s" }}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, border: 0, background: open ? "transparent" : "var(--surface-2)", borderRadius: 14, padding: "10px 12px", cursor: "pointer", color: "var(--ink)", fontWeight: 600, fontSize: 14 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Icon name="lock" size={15} />Protect, move, automate or close</span>
         <span style={{ fontSize: 12, color: "var(--muted)", display: "inline-flex", alignItems: "center", gap: 6 }}>{n} tools<span aria-hidden style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }}>▾</span></span>

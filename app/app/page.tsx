@@ -25,6 +25,7 @@ const StressTest = dynamic(() => import("@/components/app/StressTest"), { ssr: f
 const GasTopUp = dynamic(() => import("@/components/app/GasTopUp"), { ssr: false });
 const CombinedRisk = dynamic(() => import("@/components/app/CombinedRisk"), { ssr: false });
 const ToHyperliquid = dynamic(() => import("@/components/app/ToHyperliquid"), { ssr: false });
+const Tour = dynamic(() => import("@/components/app/Tour"), { ssr: false });
 const EmergencyClose = dynamic(() => import("@/components/app/EmergencyClose"), { ssr: false });
 const LoanHedge = dynamic(() => import("@/components/app/LoanHedge"), { ssr: false });
 const ExitCost = dynamic(() => import("@/components/app/ExitCost"), { ssr: false });
@@ -137,6 +138,7 @@ export default function Dashboard() {
       </div>
 
       <StartBanner />
+      {mounted && <Tour />}
       <InstallApp />
       {connected && <CombinedRisk perps={acct.data} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} positions={loans.data?.positions} felix={loans.data?.felix} morpho={loans.data?.morpho} />}
       {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}
@@ -151,7 +153,7 @@ export default function Dashboard() {
 
       {connected && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{(loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0) + (loans.data?.morpho?.length ?? 0)} active</span></div>
+          <div data-tour="loans" style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{(loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0) + (loans.data?.morpho?.length ?? 0)} active</span></div>
           {!!loans.data?.felix?.length && <FelixTroves troves={loans.data.felix} rescueId={rescue?.startsWith("felix:") ? rescue.slice(6) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
           {!!loans.data?.morpho?.length && <MorphoLoans loans={loans.data.morpho} rescueId={rescue?.startsWith("morpho:") ? rescue.slice(7) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
           <LenderHealth positions={loans.data?.positions} rescueId={rescue?.startsWith("aave:") ? rescue.slice(5) : null} hideEmpty={!!loans.data?.felix?.length || !!loans.data?.morpho?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />

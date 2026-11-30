@@ -254,7 +254,7 @@ export default async function Landing() {
             ["search", "Watch any wallet", "Read-only health, interest and totals across all your wallets.", "/app/watch"],
             ["refresh", "Preview before you sign", "Every step is simulated first: what leaves, what arrives, or why it would fail.", "/app"],
             ["layers", "Liquidation radar", "Big loans near the edge and the latest liquidations, every 5 minutes.", "/radar"],
-            ["code", "Public API & SDK", "Safe LTVs, routes, yields and wallet health for your own app or bot.", "/docs#v1"],
+            ["code", "Public API & SDK", "Safe LTVs, routes, yields and wallet health for your own app or bot.", "/docs/api"],
             ["home", "In numbers", "Wallets, volume and the cheapest rate day by day, in public.", "/numbers"]
           ].map(([ic, t, d, href]) => (
             <Link key={t} href={href} className="card lift" style={{ padding: "clamp(13px, 2vw, 18px)", display: "flex", flexDirection: "column", gap: 8, textDecoration: "none", color: "var(--ink)" }}>
@@ -309,7 +309,7 @@ export default async function Landing() {
             <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: "#A9B4CC", maxWidth: 440 }}>Every market is scored live from the HyperCore order book. Thin markets get small limits, or none at all. Builders can use the same data through the open Risk API.</p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <Link href="/app/markets" className="btn btn-light">Explore markets <Icon name="arrow" size={16} /></Link>
-              <Link href="/docs#api" className="btn" style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.4)" }}>Risk API docs</Link>
+              <Link href="/docs/api" className="btn" style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.4)" }}>Risk API docs</Link>
             </div>
           </div>
           <div style={{ flex: "1 1 420px", background: "rgba(255,255,255,0.06)", borderRadius: 28, padding: "10px 24px", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.1)", backdropFilter: "blur(12px)" }}>
