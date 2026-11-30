@@ -47,11 +47,11 @@ export type Plan = { sizeUsd: number; rows: PlanRow[]; skipped: { market: Morpho
 const stable = (s: string) => /^(USDC|USDT0|USD₮0|USDE|USDH|FEUSD)$/i.test(s);
 
 /** The vault's target book for a given size (the live vault's size when it exists). */
-export async function vaultPlan(sizeUsd = 1_000_000): Promise<Plan> {
+export async function vaultPlan(sizeUsd = 1_000_000, asset: Address = USDC): Promise<Plan> {
   const [mk, gs, risk] = await Promise.all([morphoMarkets(), grades(), loadRisk(14)]);
   const g = new Map(gs.map((x) => [x.key, x]));
   const rows: PlanRow[] = [], skipped: Plan["skipped"] = [];
-  for (const m of mk.filter((x) => x.loan.address.toLowerCase() === USDC.toLowerCase() && x.collateral.symbol)) {
+  for (const m of mk.filter((x) => x.loan.address.toLowerCase() === asset.toLowerCase() && x.collateral.symbol)) {
     const gr = g.get(`morpho:${m.id.toLowerCase()}`);
     const coin = riskCoin(m.collateral.symbol);
     if (!gr) { skipped.push({ market: m, reason: "Too small to grade" }); continue; }
@@ -148,3 +148,21 @@ export async function runCurator(opts: { client?: PublicClient; send?: boolean; 
   }
   return { totalUsd: total, actions };
 }
+
+/** Morpho Blue permissionless market creation and the MetaMorpho V1.1 factory, for the curator tools page. */
+export const morphoCreateAbi = parseAbi([
+  `function createMarket(${MP} marketParams)`,
+  "function isIrmEnabled(address irm) view returns (bool)",
+  "function isLltvEnabled(uint256 lltv) view returns (bool)",
+  "function market(bytes32 id) view returns (uint128 totalSupplyAssets, uint128 totalSupplyShares, uint128 totalBorrowAssets, uint128 totalBorrowShares, uint128 lastUpdate, uint128 fee)"
+]);
+export const factoryAbi = parseAbi([
+  "function createMetaMorpho(address initialOwner, uint256 initialTimelock, address asset, string name, string symbol, bytes32 salt) returns (address)",
+  "event CreateMetaMorpho(address indexed metaMorpho, address indexed caller, address initialOwner, uint256 initialTimelock, address indexed asset, string name, string symbol, bytes32 salt)"
+]);
+export const vaultAdminAbi = parseAbi([
+  "function setFeeRecipient(address)", "function setFee(uint256)", "function submitTimelock(uint256)", "function owner() view returns (address)", "function asset() view returns (address)", "function name() view returns (string)", "function timelock() view returns (uint256)"
+]);
+/** Morpho's AdaptiveCurveIrm on HyperEVM and the LLTVs Morpho governance usually enables. */
+export const ADAPTIVE_IRM = "0xD4a426F010986dCad727e8dd6eed44cA4A9b7483" as Address;
+export const COMMON_LLTVS = [0.385, 0.625, 0.77, 0.86, 0.915, 0.945, 0.965, 0.98];

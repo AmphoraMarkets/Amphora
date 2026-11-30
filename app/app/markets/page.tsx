@@ -16,6 +16,7 @@ export default function Markets() {
   return (
     <div>
       <PageTitle title={<>Markets</>} sub="Every market measured by live HyperCore order-book depth. Fuller vessel, deeper market." />
+      <a href="/app/curate" className="btn btn-ghost" style={{ minHeight: 40, fontSize: 14, alignSelf: "flex-start", marginBottom: 12 }}>Curator tools: create a Morpho market or your own vault →</a>
       <label htmlFor="q" style={{ position: "absolute", left: -9999 }}>Search market</label>
       <div className="glass" style={{ display: "flex", alignItems: "center", gap: 10, borderRadius: 16, padding: "0 14px", minHeight: 50, marginBottom: 14 }}>
         <Icon name="search" size={20} color="var(--muted)" />
