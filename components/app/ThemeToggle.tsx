@@ -4,15 +4,14 @@ import { Icon } from "../Icon";
 
 const KEY = "amphora-theme";
 
-/** Light by default; dark is a choice remembered in this browser. Applies to the app only. */
+/** Follows the device (light/dark) until the visitor picks one here; that choice is remembered in this browser, site-wide. */
 export default function ThemeToggle() {
   const [dark, setDark] = useState(false);
   useEffect(() => {
     let d = false;
-    try { d = localStorage.getItem(KEY) === "dark"; } catch {}
+    try { const s = localStorage.getItem(KEY); d = s ? s === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; } catch {}
     setDark(d);
     document.documentElement.dataset.theme = d ? "dark" : "light";
-    return () => { delete document.documentElement.dataset.theme; };
   }, []);
   const flip = () => {
     const d = !dark;

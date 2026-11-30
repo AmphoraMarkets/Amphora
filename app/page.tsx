@@ -80,7 +80,7 @@ export default async function Landing() {
       {/* 1. Hero: one promise, two buttons, live proof */}
       <section style={{ position: "relative", zIndex: 1, marginTop: -58, paddingTop: "clamp(92px, 11vw, 140px)", overflow: "hidden" }}>
         <Landscape variant="light" />
-        <div aria-hidden style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 28%, rgba(247,250,250,0.95) 0%, rgba(247,250,250,0.6) 36%, rgba(247,250,250,0) 64%)" }} />
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 28%, rgba(var(--veil),0.95) 0%, rgba(var(--veil),0.6) 36%, rgba(var(--veil),0) 64%)" }} />
         <div className="wrap" style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 20 }}>
           <div className="rise glass" style={{ display: "inline-flex", alignItems: "center", gap: 8, borderRadius: 999, padding: "7px 14px", fontSize: 14, fontWeight: 600, color: "var(--aqua-deep)" }}>
             <span className="dot-live" />Live on Elysium · Hyperliquid L2
@@ -97,7 +97,7 @@ export default async function Landing() {
           </div>
 
           <div style={{ position: "relative", width: "100%", maxWidth: 860, height: "clamp(300px, 40vw, 480px)", marginTop: 4 }}>
-            <div aria-hidden style={{ position: "absolute", left: "50%", top: "50%", width: 400, height: 400, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "conic-gradient(from 200deg, rgba(92,225,214,0.55), rgba(201,195,255,0.6), rgba(255,255,255,0.15), rgba(92,225,214,0.55))", filter: "blur(36px)" }} />
+            <div aria-hidden className="hero-glow" style={{ position: "absolute", left: "50%", top: "50%", width: 400, height: 400, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "conic-gradient(from 200deg, rgba(92,225,214,0.55), rgba(201,195,255,0.6), rgba(255,255,255,0.15), rgba(92,225,214,0.55))", filter: "blur(36px)" }} />
             <div style={{ position: "absolute", inset: 0 }}><HeroVessel size={460} fill={0.62} /></div>
             <div className="glass float" style={{ position: "absolute", left: 0, top: "8%", textAlign: "left", borderRadius: 18, padding: "12px 14px", animationDelay: "-1.5s" }}>
               <div style={{ fontSize: 12, color: "var(--muted)" }}>Best route · USDC vs HYPE</div>
@@ -112,7 +112,7 @@ export default async function Landing() {
             </div>
           </div>
         </div>
-        <div style={{ position: "relative", borderTop: "1px solid rgba(20,33,61,0.08)", background: "rgba(255,255,255,0.72)", backdropFilter: "blur(10px)" }}>
+        <div style={{ position: "relative", borderTop: "1px solid rgba(20,33,61,0.08)", background: "var(--strip)", backdropFilter: "blur(10px)" }}>
           <div className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16, paddingTop: 22, paddingBottom: 22 }}>
             {[
               [f.best ? pct(f.best.borrowApy / 100, 1) : "—", "Cheapest USDC borrow now"],
@@ -149,7 +149,7 @@ export default async function Landing() {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 14 }}>
           {/* Borrow */}
-          <Link prefetch={false} href="/app/borrow" className="lift" style={{ position: "relative", overflow: "hidden", background: "var(--navy)", color: "#fff", borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none" }}>
+          <Link prefetch={false} href="/app/borrow" className="lift" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none" }}>
             <div className="blob" style={{ width: 240, height: 240, right: -80, top: -100, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.4 }} />
             <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label" style={{ color: "var(--foam)" }}>Borrow</span><Icon name="arrow" size={18} /></div>
             <div className="serif" style={{ position: "relative", fontSize: "clamp(28px, 2.8vw, 36px)", lineHeight: 1.02 }}>Every lender raced. The cheapest wins.</div>

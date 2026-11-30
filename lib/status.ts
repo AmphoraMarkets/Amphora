@@ -177,5 +177,44 @@ export async function monitor(): Promise<{ checks: Check[]; notify: { title: str
     }
   }
   await writeJson(STATE, s).catch(() => {});
+  await recordUptime(checks, now).catch(() => {});
   return { checks, notify };
+}
+
+/* ── Uptime: one tally per day and group, kept 90 days ── */
+export const GROUPS = ["Chains", "Data", "Routing", "Jobs", "Keepers", "Contracts"] as const;
+type Tally = { n: number; down: number; degraded: number };
+export type Uptime = Record<string, Partial<Record<Check["group"], Tally>>>; // "YYYY-MM-DD" (UTC) → group → tally
+const UPTIME = "status/uptime-v1.json";
+
+async function recordUptime(checks: Check[], now: number) {
+  const u = (await readJson<Uptime>(UPTIME)) ?? {};
+  const day = new Date(now).toISOString().slice(0, 10);
+  const d = (u[day] ??= {});
+  for (const g of GROUPS) {
+    const live = checks.filter((c) => c.group === g && c.status !== "off");
+    if (!live.length) continue;
+    const t = (d[g] ??= { n: 0, down: 0, degraded: 0 });
+    t.n++;
+    if (live.some((c) => c.status === "down")) t.down++;
+    else if (live.some((c) => c.status === "degraded")) t.degraded++;
+  }
+  const keep = Object.keys(u).sort().slice(-90);
+  await writeJson(UPTIME, Object.fromEntries(keep.map((k) => [k, u[k]])));
+}
+
+/** Last 90 UTC days per group: share of 5-minute checks that were fully up, and the worst state seen that day. */
+export async function uptime(days = 90): Promise<{ group: Check["group"]; pct: number | null; days: { day: string; level: Level | "none"; up: number | null }[] }[]> {
+  const u = (await readJson<Uptime>(UPTIME)) ?? {};
+  const list = Array.from({ length: days }, (_, i) => new Date(Date.now() - (days - 1 - i) * 86400e3).toISOString().slice(0, 10));
+  return GROUPS.map((g) => {
+    let n = 0, ok = 0;
+    const ds = list.map((day) => {
+      const t = u[day]?.[g];
+      if (!t || !t.n) return { day, level: "none" as const, up: null };
+      n += t.n; ok += t.n - t.down;
+      return { day, level: (t.down ? "down" : t.degraded ? "degraded" : "ok") as Level, up: (t.n - t.down) / t.n };
+    });
+    return { group: g, pct: n ? ok / n : null, days: ds };
+  }).filter((r) => r.pct !== null || r.group !== "Contracts");
 }

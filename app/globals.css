@@ -164,3 +164,9 @@ html[data-theme="dark"] ::selection { background: #1f6f63; color: #fff; }
 /* Keyboard users: first Tab shows a jump past the top bar. */
 .skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 600; text-decoration: none; transition: top .15s; }
 .skip-link:focus { top: 12px; }
+
+/* Page-coloured veils used by the public top bar, menu and hero glow. */
+:root { --veil: 247,250,250; --strip: rgba(255,255,255,0.72); }
+html[data-theme="dark"] { --veil: 11,20,34; --strip: rgba(22,35,58,0.72); }
+html[data-theme="dark"] .hero-glow { opacity: 0.35; }
+html[data-theme="dark"] .glass.float { background: rgba(22,35,58,0.94); }

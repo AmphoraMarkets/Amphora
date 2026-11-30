@@ -30,7 +30,7 @@ export default function SiteNav() {
   const link: React.CSSProperties = { color: "var(--ink-2)", textDecoration: "none", fontSize: 14.5, fontWeight: 500 };
   return (
     <>
-    <header style={{ position: "sticky", top: 0, zIndex: 30, background: "rgba(247,250,250,0.86)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid var(--line)" }}>
+    <header style={{ position: "sticky", top: 0, zIndex: 30, background: "rgba(var(--veil),0.86)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: "1px solid var(--line)" }}>
       <div className="wrap" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 58 }}>
         <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
           <Mark size={24} id="nv" /><Wordmark size={21} />
@@ -47,7 +47,7 @@ export default function SiteNav() {
     </header>
     {/* Outside the header: its backdrop blur would otherwise trap a fixed-position sheet inside the bar. */}
     {open && (
-        <div ref={sheet} id="site-menu" role="dialog" aria-modal="true" aria-label="Menu" className="show-sm" style={{ position: "fixed", inset: "58px 0 0 0", zIndex: 29, background: "#F7FAFA", padding: "8px 20px 40px", display: "flex", flexDirection: "column", overflowY: "auto" }}>
+        <div ref={sheet} id="site-menu" role="dialog" aria-modal="true" aria-label="Menu" className="show-sm" style={{ position: "fixed", inset: "58px 0 0 0", zIndex: 29, background: "rgb(var(--veil))", padding: "8px 20px 40px", display: "flex", flexDirection: "column", overflowY: "auto" }}>
           {LINKS.map(([l, h]) => (
             <a key={l} href={h} onClick={() => setOpen(false)} style={{ ...link, fontSize: 22, fontWeight: 650, letterSpacing: "-0.02em", color: "var(--ink)", padding: "16px 0", borderBottom: "1px solid var(--line)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               {l}<Icon name="arrow" size={18} />

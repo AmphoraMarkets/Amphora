@@ -57,3 +57,15 @@ test("phone menu works from the keyboard @mobile", async ({ page, isMobile }) =>
   await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
 });
+
+test.describe("dark mode", () => {
+  test.use({ colorScheme: "dark" });
+  for (const path of ["/", "/launch", "/status", "/help", "/app?demo=1", "/app/markets"]) {
+    test(`${path} accessibility in dark @mobile`, async ({ page }) => {
+      await settle(page, path);
+      expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" ; ")}`)).toEqual([]);
+    });
+  }
+});

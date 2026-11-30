@@ -1,3 +1,4 @@
+import ThemeToggle from "@/components/app/ThemeToggle";
 import Link from "next/link";
 import { Mark } from "@/components/Mark";
 
@@ -36,10 +37,11 @@ export default function SiteFooter() {
         ))}
       </div>
     </div>
-    <div className="wrap" style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 16, paddingBottom: 28, display: "flex", flexWrap: "wrap", gap: "8px 18px", fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)" }}>
+    <div className="wrap" style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: 16, paddingBottom: 28, display: "flex", flexWrap: "wrap", gap: "8px 18px", fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(255,255,255,0.45)", alignItems: "center" }}>
       <span>© {new Date().getFullYear()} Amphora</span><span>Not investment advice</span>
       <a href="https://elysium.kinetiq.xyz/explorer" style={{ color: "inherit", textDecoration: "none" }}>Elysium explorer</a>
       <Link href="/security" style={{ color: "inherit", textDecoration: "none" }}>Report a bug</Link>
+      <span style={{ marginLeft: "auto" }}><ThemeToggle /></span>
     </div>
   </footer>
   );
