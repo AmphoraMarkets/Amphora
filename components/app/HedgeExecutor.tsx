@@ -16,7 +16,7 @@ const SLIPPAGE = 0.01;
 
 type Market = { perpAsset: number; perpSz: number; spotAsset: number; spotCoin: string; spotSz: number };
 
-async function loadMarket(): Promise<Market> {
+export async function loadMarket(): Promise<Market> {
   const [meta, spot] = await Promise.all([info.meta(), info.spotMeta()]);
   const perpAsset = meta.universe.findIndex((u) => u.name === "HYPE");
   const hype = spot.tokens.find((t) => t.name === "HYPE")!;
@@ -26,7 +26,7 @@ async function loadMarket(): Promise<Market> {
 }
 
 /** The agent key lives only in this browser. It can place orders for the user but can never withdraw. */
-function useAgent(user?: string) {
+export function useAgent(user?: string) {
   const [key, setKey] = useState<`0x${string}` | null>(null);
   useEffect(() => {
     if (!user) return;

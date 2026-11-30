@@ -25,6 +25,7 @@ const StressTest = dynamic(() => import("@/components/app/StressTest"), { ssr: f
 const GasTopUp = dynamic(() => import("@/components/app/GasTopUp"), { ssr: false });
 const CombinedRisk = dynamic(() => import("@/components/app/CombinedRisk"), { ssr: false });
 const ToHyperliquid = dynamic(() => import("@/components/app/ToHyperliquid"), { ssr: false });
+const LoanHedge = dynamic(() => import("@/components/app/LoanHedge"), { ssr: false });
 const ExitCost = dynamic(() => import("@/components/app/ExitCost"), { ssr: false });
 const MyCascade = dynamic(() => import("@/components/app/MyCascade"), { ssr: false });
 const DemoDashboard = dynamic(() => import("@/components/app/DemoDashboard"), { ssr: false, loading: () => <div className="shim" style={{ height: 420, borderRadius: 22 }} /> });
@@ -43,6 +44,7 @@ export default function Dashboard() {
   // Deep link from a health alert: /app?rescue=morpho:<marketId> | aave:<lenderId> | felix:<troveId>
   const [rescue, setRescue] = useState<string | null>(null);
   const [toHl, setToHl] = useState(false);
+  const [hedge, setHedge] = useState(false);
   const [demo, setDemo] = useState(false);
   useEffect(() => { const q = new URLSearchParams(window.location.search); setRescue(q.get("rescue")); if (q.get("demo") === "1") setDemo(true); }, []);
   const [mounted, setMounted] = useState(false);
@@ -151,6 +153,13 @@ export default function Dashboard() {
           {!!loans.data?.felix?.length && <FelixTroves troves={loans.data.felix} rescueId={rescue?.startsWith("felix:") ? rescue.slice(6) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
           {!!loans.data?.morpho?.length && <MorphoLoans loans={loans.data.morpho} rescueId={rescue?.startsWith("morpho:") ? rescue.slice(7) : null} onChange={() => { loans.refetch(); balEvm.refetch(); }} />}
           <LenderHealth positions={loans.data?.positions} rescueId={rescue?.startsWith("aave:") ? rescue.slice(5) : null} hideEmpty={!!loans.data?.felix?.length || !!loans.data?.morpho?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
+          {address && ((loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0) + (loans.data?.morpho?.length ?? 0)) > 0 && (
+            <button onClick={() => setHedge(true)} className="card lift" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, border: 0, cursor: "pointer", textAlign: "left", color: "var(--ink)" }}>
+              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name="lock" size={20} /></span>
+              <span style={{ flex: 1 }}><span style={{ display: "block", fontWeight: 600, fontSize: 14 }}>{hypeShort ? "Re-size your HYPE hedge" : "Hedge your loans' HYPE"}</span><span style={{ fontSize: 12, color: "var(--muted)" }}>Short HYPE on Hyperliquid sized to your HYPE collateral, in one click</span></span>
+            </button>
+          )}
+          {hedge && loans.data && <LoanHedge loans={loans.data} onClose={() => setHedge(false)} />}
           {address && (
             <button onClick={() => setToHl(true)} className="card lift" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, border: 0, cursor: "pointer", textAlign: "left", color: "var(--ink)" }}>
               <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name="bridge" size={20} /></span>
