@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { KeyPortal } from "@/components/KeyPortal";
 import { SITE } from "@/lib/site";
+import { OPEN_API_OPS } from "@/lib/openapi";
 
 export const metadata: Metadata = {
   title: "Developers",
@@ -32,6 +33,24 @@ export default function Developers() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
         {tools.map(([t, h, d]) => <Link key={h} href={h} className="card" style={{ textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", gap: 4 }}><b>{t}</b><span style={{ fontSize: 13, color: "var(--ink-2)" }}>{d}</span></Link>)}
       </div>
+      <section id="reference" style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+          <h2 className="serif" style={{ margin: 0, fontSize: "clamp(28px, 4vw, 38px)" }}>API reference</h2>
+          <a href="/openapi.json" className="pill pill-mod" style={{ textDecoration: "none" }}>openapi.json</a>
+        </div>
+        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--ink-2)" }}>All endpoints are <code>GET</code> under <code>{SITE}/api/v1</code>, return JSON and allow any origin. Load <a href="/openapi.json">/openapi.json</a> into Postman, Swagger UI, an SDK generator or an AI agent to get every parameter and response shape.</p>
+        {[...new Set(Object.values(OPEN_API_OPS).map((o) => o.tag))].map((tag) => (
+          <div key={tag} className="card" style={{ padding: "12px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="label">{tag}</div>
+            {Object.entries(OPEN_API_OPS).filter(([, o]) => o.tag === tag).map(([path, o]) => (
+              <div key={path} style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px", alignItems: "baseline" }}>
+                <code className="num" style={{ fontSize: 13, fontWeight: 600 }}>{o.example ? <a href={`/api/v1${o.example}`}>{path}</a> : path}</code>
+                <span style={{ fontSize: 13, color: "var(--ink-2)" }}>{o.summary}{o.params?.filter((p) => p.in === "query").length ? ` · ${o.params.filter((p) => p.in === "query").map((p) => p.name).join(", ")}` : ""}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </section>
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Limits without a key: 240 calls a minute per IP (lower on heavy endpoints). With a key: 5x, counted per key. Fair use; abusive keys are revoked.</p>
     </main>
   );
