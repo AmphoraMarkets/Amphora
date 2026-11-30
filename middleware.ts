@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { KEY_MULTIPLIER, countUse, isRevoked, keyId, keyFrom } from "@/lib/apiKeys";
 
 /**
  * Per-IP rate limits for the API (fixed one-minute windows, kept in memory per instance). It stops a single client
@@ -13,21 +14,27 @@ const LIMITS: [RegExp, number][] = [
   [/^\/api\/(net|lenders|v1\/wallets)/, 60],
   [/^\/api\/card/, 30],              // image rendering
   [/^\/api\/report/, 12],            // pages a wallet's whole year from Hyperliquid
-  [/^\/api\/webhooks/, 10],
-  [/^\/api\/sandbox/, 20],
-  [/^\/api\/mcp/, 60],               // AI agents           // replays every position of a lender          // creates and tests outbound deliveries
+  [/^\/api\/webhooks/, 10],          // creates and tests outbound deliveries
+  [/^\/api\/keys/, 10],              // creates API keys
+  [/^\/api\/sandbox/, 20],           // replays every position of a lender
+  [/^\/api\/mcp/, 60],               // AI agents
   [/^\/api\//, 240]
 ];
 const hits = new Map<string, { n: number; reset: number }>();
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   // Scheduled jobs authenticate with CRON_SECRET and must never be throttled.
   if (path.startsWith("/api/alerts/") && req.headers.get("authorization")) return NextResponse.next();
   if (req.method === "OPTIONS") return NextResponse.next();
   const ip = req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const [re, limit] = LIMITS.find(([r]) => r.test(path))!;
-  const key = `${re.source}|${ip}`;
+  const [re, base] = LIMITS.find(([r]) => r.test(path))!;
+  // A genuine, unrevoked API key gets its own bucket at 5x the anonymous limit (key creation itself is not raised).
+  let kid = keyId(keyFrom(req.headers));
+  if (kid && (await isRevoked(kid))) kid = null;
+  const limit = kid && !path.startsWith("/api/keys") ? base * KEY_MULTIPLIER : base;
+  const key = kid ? `${re.source}|k:${kid}` : `${re.source}|${ip}`;
+  if (kid) countUse(kid, path);
   const now = Date.now();
   let h = hits.get(key);
   if (!h || h.reset <= now) { h = { n: 0, reset: now + WINDOW_MS }; hits.set(key, h); }
@@ -43,5 +50,6 @@ export function middleware(req: NextRequest) {
   const res = NextResponse.next();
   res.headers.set("x-ratelimit-limit", String(limit));
   res.headers.set("x-ratelimit-remaining", String(left));
+  if (kid) res.headers.set("x-api-key-id", kid);
   return res;
 }
