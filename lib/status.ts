@@ -11,6 +11,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { KEEPER_JOBS, readRuns } from "./keeperLog";
 import { pauseState } from "./killSwitch";
 import { errorsToday } from "./clientErrors";
+import { checkRoles } from "./contractWatch";
 
 /**
  * Public status: each dependency Amphora relies on is probed, and the scheduled jobs leave a heartbeat.
@@ -18,7 +19,7 @@ import { errorsToday } from "./clientErrors";
  * closes it on the first good one, pushing both moments to everyone who subscribed on /status.
  */
 export type Level = "ok" | "degraded" | "down" | "off";
-export type Check = { id: string; name: string; group: "Chains" | "Data" | "Routing" | "Jobs" | "Keepers"; status: Level; ms?: number; detail: string };
+export type Check = { id: string; name: string; group: "Chains" | "Data" | "Routing" | "Jobs" | "Keepers" | "Contracts"; status: Level; ms?: number; detail: string };
 export type Incident = { id: string; name: string; from: number; to?: number; detail: string };
 type State = { fails: Record<string, number>; open: Record<string, Incident>; history: Incident[] };
 
@@ -119,6 +120,10 @@ export async function runChecks(): Promise<Check[]> {
     const status: Level = late > j.everyMin * 12 ? "down" : r.failed > 0 || late > j.everyMin * 3 ? "degraded" : "ok";
     out.push({ id: `k-${j.id}`, name: j.name, group: "Keepers", status, detail: `last run ${ago(late * 60)} ago · ${r.note ?? `${r.checked} checked, ${r.acted} acted${r.failed ? `, ${r.failed} failed` : ""}`}` });
   }
+  // Roles on Amphora's own contracts: an unexpected owner or keeper change is treated as an outage.
+  const roles = await timed(() => checkRoles(), 15_000);
+  if (roles.err) out.push({ id: "roles", name: "Contract roles", group: "Contracts", status: "degraded", ms: roles.ms, detail: roles.err });
+  else for (const r of roles.v ?? []) out.push({ id: `roles-${r.address.toLowerCase()}`, name: r.name, group: "Contracts", status: r.ok ? "ok" : "down", detail: r.detail });
   JOBS.forEach((j, i) => {
     const b = beats[i].v;
     if (!b) return out.push({ id: `job-${j.id}`, name: j.name, group: "Jobs", status: "off", detail: "waiting for its first recorded run" });

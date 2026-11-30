@@ -25,7 +25,7 @@ const mins = (a: number, b: number) => { const m = Math.round((b - a) / 60000); 
 export default async function Status() {
   const [checks, inc] = await Promise.all([runChecks(), statusHistory()]);
   const all = overall(checks);
-  const groups = ["Chains", "Data", "Routing", "Jobs", "Keepers"] as Check["group"][];
+  const groups = ["Chains", "Data", "Routing", "Jobs", "Keepers", "Contracts"] as Check["group"][];
   const card: React.CSSProperties = { padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 };
   return (
     <main style={{ maxWidth: 820, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>

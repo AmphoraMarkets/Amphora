@@ -35,6 +35,20 @@ curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
 A keeper key can only call keeper functions inside each user's on-chain limits (trigger, target, slippage, caps); it
 cannot withdraw user funds.
 
+## Contract role watcher
+
+`/status` → Contracts checks owner, pending owner, keeper, beneficiary and paused on every Amphora contract every 5
+minutes. Set `EXPECTED_OWNER` (the multisig) in Vercel; the keeper is checked against `KEEPER_PRIVATE_KEY`'s address.
+Anything else is compared with the first value seen. A change shows as **down** and alerts status subscribers.
+If the change was yours (step 2 above, or a new owner), accept it:
+
+```bash
+curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+  -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" -d '{"acceptRoles": true}'
+```
+
+If it was not yours: pause (step 1), then treat it as step 3.
+
 ## 3. If a contract may be at fault
 
 1. Pause (step 1).
