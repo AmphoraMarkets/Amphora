@@ -66,3 +66,35 @@ export class Amphora {
   /** What a wallet earns and pays in interest, per line and per month. */
   interest(address: string) { return this.get<Interest>(`/wallets/${address}/interest`); }
 }
+
+export type StreamTopic = `rates:${Collateral}/${Borrow}` | `wallet:0x${string}` | "radar" | "status";
+export type StreamMessage =
+  | { type: "hello"; topics: Record<string, string>; limits: { topics: number; wallets: number }; keyed: boolean; closesInMs: number }
+  | { type: "subscribed" | "unsubscribed"; topic: string; everyMs?: number }
+  | { type: "update"; topic: string; at: string; data: unknown }
+  | { type: "error"; topic?: string; error: string }
+  | { type: "ping"; at: string }
+  | { type: "bye"; reconnect: boolean; reason: string };
+
+/**
+ * Live stream over WebSocket: subscribe to topics and get a snapshot, then an update whenever the data changes.
+ * Reconnects by itself (the server ends each connection after ~13 minutes with a "bye"). Works in browsers and in
+ * Node 22+ (global WebSocket). Returns a handle to change topics or stop.
+ */
+export function stream(topics: StreamTopic[], onMessage: (m: StreamMessage) => void, opts: { baseUrl?: string; apiKey?: string } = {}) {
+  const base = (opts.baseUrl ?? "https://amphora-seven.vercel.app").replace(/^http/, "ws").replace(/\/$/, "");
+  const url = `${base}/api/v1/stream${opts.apiKey ? `?key=${encodeURIComponent(opts.apiKey)}` : ""}`;
+  let subs = [...topics], ws: WebSocket | null = null, stopped = false, wait = 1000;
+  const open = () => {
+    ws = new WebSocket(url);
+    ws.onopen = () => { wait = 1000; ws!.send(JSON.stringify({ subscribe: subs })); };
+    ws.onmessage = (e) => { try { onMessage(JSON.parse(String(e.data)) as StreamMessage); } catch { /* ignore */ } };
+    ws.onclose = () => { if (!stopped) { setTimeout(open, wait); wait = Math.min(wait * 2, 30_000); } };
+  };
+  open();
+  return {
+    subscribe(t: StreamTopic[]) { subs = [...new Set([...subs, ...t])]; ws?.readyState === 1 && ws.send(JSON.stringify({ subscribe: t })); },
+    unsubscribe(t: StreamTopic[]) { subs = subs.filter((x) => !t.includes(x)); ws?.readyState === 1 && ws.send(JSON.stringify({ unsubscribe: t })); },
+    close() { stopped = true; ws?.close(); }
+  };
+}

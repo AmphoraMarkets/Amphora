@@ -19,6 +19,7 @@ const LIMITS: [RegExp, number][] = [
   [/^\/api\/treasury/, 30],          // reads every wallet of a treasury
   [/^\/api\/sandbox/, 20],           // replays every position of a lender
   [/^\/api\/mcp/, 60],               // AI agents
+  [/^\/api\/(v1\/)?stream/, 20],      // each one opens a long-lived WebSocket
   [/^\/api\//, 240]
 ];
 const hits = new Map<string, { n: number; reset: number }>();
@@ -28,10 +29,13 @@ export async function middleware(req: NextRequest) {
   // Scheduled jobs authenticate with CRON_SECRET and must never be throttled.
   if (path.startsWith("/api/alerts/") && req.headers.get("authorization")) return NextResponse.next();
   if (req.method === "OPTIONS") return NextResponse.next();
+  // The live stream re-reads Amphora's own endpoints from the server; those reads were already limited at connect.
+  const internal = process.env.CRON_SECRET && req.headers.get("x-amphora-internal") === process.env.CRON_SECRET;
+  if (internal) return NextResponse.next();
   const ip = req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   const [re, base] = LIMITS.find(([r]) => r.test(path))!;
   // A genuine, unrevoked API key gets its own bucket at 5x the anonymous limit (key creation itself is not raised).
-  let kid = keyId(keyFrom(req.headers));
+  let kid = keyId(keyFrom(req.headers) ?? req.nextUrl.searchParams.get("key")); // browsers cannot set WebSocket headers
   if (kid && (await isRevoked(kid))) kid = null;
   const limit = kid && !path.startsWith("/api/keys") ? base * KEY_MULTIPLIER : base;
   const key = kid ? `${re.source}|k:${kid}` : `${re.source}|${ip}`;

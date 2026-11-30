@@ -19,6 +19,7 @@
     "@tanstack/react-query": "^5.108.4",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
+    "@vercel/functions": "^3.12.0",
     "@vercel/schedules": "^0.0.3",
     "@vercel/speed-insights": "^2.1.1",
     "@wagmi/connectors": "^8.2.4",
@@ -31,7 +32,8 @@
     "three": "^0.187.0",
     "viem": "^2.58.8",
     "wagmi": "^3.7.11",
-    "web-push": "^4.0.0"
+    "web-push": "^4.0.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

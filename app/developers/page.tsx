@@ -14,6 +14,7 @@ const pre: React.CSSProperties = { margin: 0, padding: 12, borderRadius: 12, bac
 export default function Developers() {
   const tools: [string, string, string][] = [
     ["REST API", "/docs", "Rates, risk, grades, liquidation map, wallets and more under /api/v1."],
+    ["Live stream", "/stream", "WebSocket feed of rates, wallet health, liquidation radar and status, pushed when they change."],
     ["Webhooks", "/webhooks", "Signed pushes for wallet health, liquidations, oracles, parameter changes and system risk."],
     ["MCP server", "/mcp", "Plug Amphora into Claude, ChatGPT or your own AI agent."],
     ["Data hub", "/data", "History as CSV or JSON, CC BY 4.0."],

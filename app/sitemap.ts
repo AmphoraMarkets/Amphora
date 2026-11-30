@@ -40,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/treasury`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/redemptions`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/safe`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
+    { url: `${SITE}/stream`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/bad-debt`, lastModified: now, changeFrequency: "daily", priority: 0.5 },
     { url: `${SITE}/oracles`, lastModified: now, changeFrequency: "hourly", priority: 0.5 },
     { url: `${SITE}/changes`, lastModified: now, changeFrequency: "hourly", priority: 0.5 },
