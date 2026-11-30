@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { alertSubscribers, readStats, FEATURES } from "@/lib/stats";
 import { topClientErrors } from "@/lib/clientErrors";
 
@@ -27,7 +26,6 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
   return (
     <div style={{ maxWidth: 980, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={24} id="st" /><Wordmark size={21} /><span className="label" style={{ marginLeft: 6 }}>Stats · internal</span></Link>
         <div style={{ display: "flex", gap: 6 }}>{[7, 30, 90].map((d) => <Link key={d} href={`/stats?key=${encodeURIComponent(sp.key!)}&days=${d}`} className={d === days ? "btn btn-dark" : "btn btn-ghost"} style={{ minHeight: 38, padding: "0 14px", fontSize: 13 }}>{d}d</Link>)}</div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>

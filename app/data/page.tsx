@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { DATASETS } from "@/lib/datasets";
 import { SITE } from "@/lib/site";
 
@@ -13,7 +12,6 @@ export const metadata: Metadata = {
 export default function Data() {
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 12 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="dh" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Developers · Data hub</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>Take the data with you.</h1>

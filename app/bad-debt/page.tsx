@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Logo } from "@/components/Logo";
 import { badDebt, badDebtHistory, type BadDebt } from "@/lib/badDebt";
 
@@ -25,7 +24,6 @@ export default async function BadDebtPage() {
   const path = pts.map((p, i) => `${i ? "L" : "M"}${((i / Math.max(1, pts.length - 1)) * W).toFixed(1)} ${(H - (p.total / hi) * (H - 6)).toFixed(1)}`).join(" ");
   return (
     <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 16 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="bd" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Bad debt tracker · HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>Debt no collateral can repay.</h1>

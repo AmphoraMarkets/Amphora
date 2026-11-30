@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { liquidatorStats, type LiqStats } from "@/lib/liquidators";
 import { EXPLORER } from "@/lib/chains";
 
@@ -24,7 +23,6 @@ export default async function Liquidators({ searchParams }: { searchParams: Prom
   const td: React.CSSProperties = { padding: "8px", borderTop: "1px solid var(--line)" };
   return (
     <main style={{ maxWidth: 940, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 14 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="lq" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Liquidator analytics · Morpho · HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>Who cleans up, and what they keep.</h1>

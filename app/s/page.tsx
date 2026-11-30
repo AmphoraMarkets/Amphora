@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
 import ShareActions from "@/components/ShareActions";
 import { SITE } from "@/lib/site";
@@ -34,7 +33,6 @@ export default async function SharePage({ searchParams }: { searchParams: SP }) 
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v != null) as [string, string][]).toString();
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", gap: 20, padding: "28px 16px 60px" }}>
-      <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="sh" /><Wordmark size={23} /></Link>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={img} alt={blurb(sp)} width={1200} height={630} style={{ width: "100%", maxWidth: 760, height: "auto", borderRadius: 22, boxShadow: "0 20px 50px rgba(14,27,46,0.25)" }} />
       <ShareActions text={blurb(sp)} url={`${SITE}/s?${qs}`} image={img} />

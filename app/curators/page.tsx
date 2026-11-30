@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Logo } from "@/components/Logo";
 import { curators, type Curator } from "@/lib/curators";
 
@@ -21,7 +20,6 @@ export default async function Curators() {
   const cs = await curators().catch(() => [] as Curator[]);
   return (
     <main style={{ maxWidth: 920, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 12 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="cu" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Curator scorecard · Morpho · HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>Who is minding your deposit.</h1>

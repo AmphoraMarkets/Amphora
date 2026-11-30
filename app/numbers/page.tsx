@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { alertSubscribers, readStats } from "@/lib/stats";
 import { rateSeries } from "@/lib/rateHistory";
 import { usd } from "@/lib/format";
@@ -38,7 +37,6 @@ export default async function Numbers() {
 
   return (
     <main style={{ maxWidth: 980, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="nm" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Public · updated every 10 minutes</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(42px, 7vw, 68px)", lineHeight: 1.02 }}>Amphora in numbers</h1>

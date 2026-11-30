@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Logo } from "@/components/Logo";
 import { aaveXray, branchFlags, felixXray, reserveFlags, XRAY_LENDERS, type XrayLender } from "@/lib/lenderXray";
 import { loadRisk } from "@/lib/riskdata";
@@ -102,7 +101,6 @@ export default async function Lender({ params }: { params: Promise<{ id: string 
 
   return (
     <main style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="lx" /><Wordmark size={22} /></Link>
       <div>
         <div className="label"><Link href="/lenders">Lender X-ray</Link> · HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 58px)", lineHeight: 1.04, display: "flex", alignItems: "center", gap: 12 }}><Logo name={name} size={46} />{name}</h1>

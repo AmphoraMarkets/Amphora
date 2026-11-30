@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Logo } from "@/components/Logo";
 import { paramFeed } from "@/lib/paramWatch";
 
@@ -19,7 +18,6 @@ export default async function Changes() {
   const days = [...new Set(events.map((e) => day(e.at)))];
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 16 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="ch" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Risk parameter changes · HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>When the rules change.</h1>

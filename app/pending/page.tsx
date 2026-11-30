@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Logo } from "@/components/Logo";
 import StatusSubscribe from "@/components/app/StatusSubscribe";
 import { pendingChanges, type Pending } from "@/lib/pending";
@@ -28,7 +27,6 @@ export default async function PendingPage() {
   const ps = (await pendingChanges().catch(() => [] as Pending[])).sort((a, b) => Number(a.validAt <= now) - Number(b.validAt <= now) || (a.validAt <= now ? b.validAt - a.validAt : a.validAt - b.validAt));
   return (
     <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 12 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="pd" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Pending vault changes · Morpho · HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>See it before it lands.</h1>

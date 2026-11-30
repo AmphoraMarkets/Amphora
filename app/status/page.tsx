@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import StatusSubscribe from "@/components/app/StatusSubscribe";
 import { overall, runChecks, statusHistory, type Check, type Level } from "@/lib/status";
 
@@ -29,7 +28,6 @@ export default async function Status() {
   const card: React.CSSProperties = { padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 };
   return (
     <main style={{ maxWidth: 820, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="st" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Live · checked every minute</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>{HEAD[all]}</h1>

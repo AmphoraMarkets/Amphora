@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Logo } from "@/components/Logo";
 import { marketFlags, marketXray } from "@/lib/morphoXray";
 import { loadRisk } from "@/lib/riskdata";
@@ -31,7 +30,6 @@ export default async function MarketPage({ params }: { params: Promise<{ id: str
   const stats: [string, string][] = [["Supplied", usd(x.supplyUsd)], ["Borrowed", usd(x.borrowUsd)], ["Utilization", pc(x.utilization)], ["Borrow APY", `${x.rateNow.toFixed(2)}%`], ["Liquidation LTV", pc(m.lltv, 1)], ["Borrowers", x.borrowers < 0 ? "—" : String(x.borrowers)]];
   return (
     <main style={{ maxWidth: 940, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="mx" /><Wordmark size={22} /></Link>
       <div>
         <div className="label"><Link href="/morpho">Morpho market X-ray</Link> · HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(36px, 6vw, 56px)", lineHeight: 1.04, display: "flex", alignItems: "center", gap: 12 }}><Logo name="Morpho" size={44} />{m.collateral.symbol} / {m.loan.symbol}</h1>

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Logo } from "@/components/Logo";
 import { morphoVaults } from "@/lib/morphoApi";
 import { loadRisk } from "@/lib/riskdata";
@@ -39,7 +38,6 @@ export default async function Vault({ params }: { params: Promise<{ address: str
   ];
   return (
     <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="vx" /><Wordmark size={22} /></Link>
       <div>
         <div className="label"><Link href="/vaults">Vault X-ray</Link> · Morpho on HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(36px, 6vw, 56px)", lineHeight: 1.04, display: "flex", alignItems: "center", gap: 12 }}><Logo name={/felix/i.test(v.name) ? "Felix" : "Morpho"} size={44} />{v.name}</h1>

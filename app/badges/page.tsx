@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { grades, type Grade } from "@/lib/grades";
 import { SITE } from "@/lib/site";
 
@@ -18,7 +17,6 @@ export default async function Badges() {
   const gs = (await grades().catch(() => [] as Grade[])).sort((a, b) => (a.kind === b.kind ? b.sizeUsd - a.sizeUsd : a.kind === "lender" ? -1 : b.kind === "lender" ? 1 : a.kind === "vault" ? -1 : 1)).slice(0, 30);
   return (
     <main style={{ maxWidth: 860, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 12 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="bg" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Developers · Badges</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>Show your grade.</h1>

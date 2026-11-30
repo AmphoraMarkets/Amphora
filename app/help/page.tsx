@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
 
 export const metadata: Metadata = {
@@ -83,12 +82,6 @@ export default function Help() {
     <div style={{ position: "relative", minHeight: "100vh", overflowX: "clip" }}>
       {/* Opens the entry a link points to (e.g. /help#err-gas from an error in the app). */}
       <script dangerouslySetInnerHTML={{ __html: `(function(){function o(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);if(e&&e.tagName==="DETAILS"){e.open=true;e.scrollIntoView({block:"start"});}}addEventListener("hashchange",o);if(document.readyState!=="loading")o();else addEventListener("DOMContentLoaded",o);})();` }} />
-      <header style={{ position: "sticky", top: 12, zIndex: 20, padding: "0 12px" }}>
-        <div className="glass" style={{ maxWidth: 920, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 60, padding: "0 8px 0 18px", borderRadius: 999 }}>
-          <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="hp" /><Wordmark size={23} /><span className="label hide-sm" style={{ marginLeft: 8 }}>Help</span></Link>
-          <Link href="/app" className="btn btn-dark" style={{ minHeight: 46, padding: "0 20px" }}>Open app <Icon name="arrow" size={16} /></Link>
-        </div>
-      </header>
       <main><article style={{ maxWidth: 760, margin: "0 auto", padding: "40px 20px 100px" }}>
         <div className="label">Help center</div>
         <h1 className="serif" style={{ margin: "6px 0 14px", fontSize: "clamp(44px, 7vw, 76px)", lineHeight: 0.98 }}>How to use Amphora.</h1>

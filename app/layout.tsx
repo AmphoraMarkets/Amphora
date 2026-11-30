@@ -6,6 +6,9 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE } from "@/lib/site";
 import RegisterSW from "@/components/RegisterSW";
 import ErrorReporter from "@/components/ErrorReporter";
+import { PublicNav } from "@/components/PublicChrome";
+import PublicFooterGate from "@/components/PublicFooterGate";
+import SiteFooter from "@/components/landing/SiteFooter";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" });
@@ -32,7 +35,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable} ${brand.variable}`}>
       <body>
+        <PublicNav />
         {children}
+        <PublicFooterGate><SiteFooter /></PublicFooterGate>
         <Analytics />
         <SpeedInsights />
         <RegisterSW />

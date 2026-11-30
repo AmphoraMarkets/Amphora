@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mark, Wordmark } from "@/components/Mark";
 import { morphoMarkets } from "@/lib/morphoApi";
 
 export const revalidate = 300;
@@ -17,7 +16,6 @@ export default async function Markets() {
   const mm = (await morphoMarkets().catch(() => [])).filter((m) => m.collateral.symbol && m.liquidityUsd >= 1000).sort((a, b) => b.liquidityUsd - a.liquidityUsd);
   return (
     <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 12 }}>
-      <Link href="/" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none" }}><Mark size={26} id="mxl" /><Wordmark size={22} /></Link>
       <div>
         <div className="label">Morpho market X-ray · HyperEVM</div>
         <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(38px, 6vw, 60px)", lineHeight: 1.04 }}>Every isolated market, opened up.</h1>
