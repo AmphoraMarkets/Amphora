@@ -20,6 +20,14 @@ interface IOracle {
 /// Mechanics: flash-borrow the loan token from Morpho, repay the user's debt, withdraw collateral, swap it, and pay the
 /// flash loan back; any extra from the swap repays more of the user's debt (or is sent to the user if none is left).
 contract AmphoraProtector {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     address public immutable ROUTER;
     address public keeper;
@@ -67,7 +75,7 @@ contract AmphoraProtector {
     /// @param triggerBps LTV (basis points) at which to act; must stay below the market's LLTV.
     /// @param targetBps LTV to return to; at least 5 points below the trigger.
     /// @param slippageBps Worst acceptable price for the collateral sold, against the market oracle (max 5%).
-    function setProtection(MarketParams calldata m, uint16 triggerBps, uint16 targetBps, uint16 slippageBps) external {
+    function setProtection(MarketParams calldata m, uint16 triggerBps, uint16 targetBps, uint16 slippageBps) external nonReentrant {
         uint256 lltvBps = m.lltv / 1e14;
         if (triggerBps >= lltvBps || targetBps + 500 > triggerBps || targetBps < 1000 || slippageBps == 0 || slippageBps > MAX_SLIPPAGE_BPS) revert BadConfig();
         bytes32 i = id(m);
@@ -75,7 +83,7 @@ contract AmphoraProtector {
         emit ProtectionSet(msg.sender, i, triggerBps, targetBps, slippageBps);
     }
 
-    function cancel(bytes32 market) external {
+    function cancel(bytes32 market) external nonReentrant {
         delete configs[msg.sender][market];
         emit ProtectionCancelled(msg.sender, market);
     }
@@ -89,7 +97,7 @@ contract AmphoraProtector {
 
     /// @param repayAssets Loan token flash-borrowed and repaid first (keeper's estimate of what reaches the target).
     /// @param withdrawCollateral Collateral sold through `swapData` (KyberSwap calldata, this contract as recipient).
-    function protect(MarketParams calldata m, address user, uint256 repayAssets, uint256 withdrawCollateral, bytes calldata swapData) external {
+    function protect(MarketParams calldata m, address user, uint256 repayAssets, uint256 withdrawCollateral, bytes calldata swapData) external nonReentrant {
         if (msg.sender != keeper) revert NotKeeper();
         if (run_.user != address(0)) revert Busy();
         bytes32 i = id(m);
@@ -150,7 +158,7 @@ contract AmphoraProtector {
     }
 
     // ---- admin ------------------------------------------------------------------------------------------------
-    function setKeeper(address k) external {
+    function setKeeper(address k) external nonReentrant {
         if (msg.sender != owner) revert NotOwner();
         require(k != address(0), "zero address");
         keeper = k;

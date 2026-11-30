@@ -14,6 +14,14 @@ interface IMorphoLiquidate {
 /// Only the keeper starts a liquidation, only Morpho can call back and only during a run, every run must clear
 /// `minProfit`, and all balances are swept out in the same transaction.
 contract AmphoraLiquidator {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorphoLiquidate public immutable MORPHO;
     address public immutable ROUTER;
     address public keeper;
@@ -46,7 +54,7 @@ contract AmphoraLiquidator {
     /// @param seizedAssets Collateral to seize (Morpho caps it so the repayment never exceeds the debt).
     /// @param swapData Router calldata selling the seized collateral for the loan token, to this contract.
     /// @param minProfit Loan token that must remain after Morpho is repaid, or everything reverts.
-    function run(MarketParams calldata m, address borrower, uint256 seizedAssets, bytes calldata swapData, uint256 minProfit) external returns (uint256 profit) {
+    function run(MarketParams calldata m, address borrower, uint256 seizedAssets, bytes calldata swapData, uint256 minProfit) external nonReentrant returns (uint256 profit) {
         if (msg.sender != keeper) revert NotKeeper();
         if (active != address(0)) revert Busy();
         active = m.collateralToken;
@@ -77,8 +85,8 @@ contract AmphoraLiquidator {
         _approve(loan, address(MORPHO), repaidAssets);
     }
 
-    function setKeeper(address k) external { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero address"); keeper = k; }
-    function setBeneficiary(address b) external { if (msg.sender != owner) revert NotOwner(); require(b != address(0), "zero address"); beneficiary = b; }
+    function setKeeper(address k) external nonReentrant { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero address"); keeper = k; }
+    function setBeneficiary(address b) external nonReentrant { if (msg.sender != owner) revert NotOwner(); require(b != address(0), "zero address"); beneficiary = b; }
     // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
     address public pendingOwner;
     event OwnershipTransferStarted(address indexed from, address indexed to);
@@ -96,7 +104,7 @@ contract AmphoraLiquidator {
     }
 
     /// @notice Sends anything left here (dust, mistaken transfers) to the beneficiary.
-    function sweep(address token) external { if (msg.sender != owner && msg.sender != keeper) revert NotKeeper(); _sweep(token); }
+    function sweep(address token) external nonReentrant { if (msg.sender != owner && msg.sender != keeper) revert NotKeeper(); _sweep(token); }
 
     function _sweep(address token) private {
         uint256 b = IERC20(token).balanceOf(address(this));

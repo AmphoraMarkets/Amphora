@@ -17,6 +17,14 @@ interface IOracleS {
 /// the sale price against the oracle minus the borrower's slippage, the whole position closing, keeper-only runs and
 /// no balance left behind. An order is used once.
 contract AmphoraStops {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     address public immutable ROUTER;
     address public keeper;
@@ -62,14 +70,14 @@ contract AmphoraStops {
 
     /// @param stopPrice Close when the oracle price is at or below this (0 = no stop).
     /// @param takePrice Close when the oracle price is at or above this (0 = no take-profit).
-    function setOrder(MarketParams calldata m, uint256 stopPrice, uint256 takePrice, uint16 slippageBps) external {
+    function setOrder(MarketParams calldata m, uint256 stopPrice, uint256 takePrice, uint16 slippageBps) external nonReentrant {
         if ((stopPrice == 0 && takePrice == 0) || (takePrice != 0 && takePrice <= stopPrice) || slippageBps == 0 || slippageBps > MAX_SLIPPAGE_BPS) revert BadOrder();
         bytes32 i = id(m);
         orders[msg.sender][i] = Order(stopPrice, takePrice, slippageBps, true);
         emit OrderSet(msg.sender, i, stopPrice, takePrice, slippageBps);
     }
 
-    function cancel(bytes32 market) external {
+    function cancel(bytes32 market) external nonReentrant {
         delete orders[msg.sender][market];
         emit OrderCancelled(msg.sender, market);
     }
@@ -83,7 +91,7 @@ contract AmphoraStops {
     }
 
     /// @param swapData Router calldata selling the position's whole collateral for the loan token, to this contract.
-    function execute(MarketParams calldata m, address u, bytes calldata swapData) external {
+    function execute(MarketParams calldata m, address u, bytes calldata swapData) external nonReentrant {
         if (msg.sender != keeper) revert NotKeeper();
         if (user != address(0)) revert Busy();
         user = u; // lock before any external call
@@ -133,7 +141,7 @@ contract AmphoraStops {
         _approve(m.loanToken, address(MORPHO), assets);
     }
 
-    function setKeeper(address k) external { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero address"); keeper = k; }
+    function setKeeper(address k) external nonReentrant { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero address"); keeper = k; }
     // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
     address public pendingOwner;
     event OwnershipTransferStarted(address indexed from, address indexed to);

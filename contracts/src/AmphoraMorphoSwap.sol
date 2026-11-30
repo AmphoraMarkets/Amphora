@@ -31,6 +31,14 @@ interface IERC20 {
 /// is done on behalf of `msg.sender` of `swapCollateral` only, the contract keeps no balances between transactions,
 /// and Morpho itself enforces the destination market's health check on the borrow.
 contract AmphoraMorphoSwap {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     /// @notice The only contract the swap calldata may be sent to (KyberSwap MetaAggregationRouterV2).
     address public immutable ROUTER;
@@ -72,7 +80,7 @@ contract AmphoraMorphoSwap {
     /// @param swapData KyberSwap router calldata selling all of `src.collateralToken` (the position's collateral) for
     /// `dst.collateralToken`, with this contract as sender and recipient.
     /// @param minCollateralOut Minimum new collateral to receive, the user's slippage guard.
-    function swapCollateral(MarketParams calldata src, MarketParams calldata dst, bytes calldata swapData, uint256 minCollateralOut) external {
+    function swapCollateral(MarketParams calldata src, MarketParams calldata dst, bytes calldata swapData, uint256 minCollateralOut) external nonReentrant {
         if (user != address(0)) revert Busy();
         if (src.loanToken != dst.loanToken) revert LoanTokenMismatch();
         if (src.collateralToken == dst.collateralToken) revert SameCollateral();
@@ -104,7 +112,7 @@ contract AmphoraMorphoSwap {
     /// @param addCollateral Collateral pulled from the caller (needs an ERC-20 approval to this contract); may be 0.
     /// @param borrowAssets Loan-token amount to flash-borrow, swap to collateral and leave as new debt.
     /// @param swapData KyberSwap calldata selling exactly `borrowAssets` of the loan token for the collateral token.
-    function leverage(MarketParams calldata m, uint256 addCollateral, uint256 borrowAssets, bytes calldata swapData, uint256 minCollateralOut) external {
+    function leverage(MarketParams calldata m, uint256 addCollateral, uint256 borrowAssets, bytes calldata swapData, uint256 minCollateralOut) external nonReentrant {
         if (user != address(0)) revert Busy();
         user = msg.sender;
         if (addCollateral > 0) _pull(m.collateralToken, msg.sender, addCollateral);
@@ -122,7 +130,7 @@ contract AmphoraMorphoSwap {
     /// @param m The market to close.
     /// @param swapData KyberSwap calldata selling the position's entire collateral for the loan token.
     /// @param minLoanOut Minimum loan token from the swap; what is left after repaying is sent to the caller.
-    function close(MarketParams calldata m, bytes calldata swapData, uint256 minLoanOut) external {
+    function close(MarketParams calldata m, bytes calldata swapData, uint256 minLoanOut) external nonReentrant {
         if (user != address(0)) revert Busy();
         user = msg.sender;
         MORPHO.accrueInterest(m);

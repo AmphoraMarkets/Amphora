@@ -20,6 +20,14 @@ interface IPreLiquidation {
 /// Only the keeper may start a pre-liquidation, only the PreLiquidation contract being called may call back, and
 /// every balance is swept to the beneficiary in the same transaction.
 contract AmphoraPreLiquidator {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     address public immutable ROUTER;
     address public keeper;
     address public beneficiary;
@@ -45,13 +53,13 @@ contract AmphoraPreLiquidator {
         owner = msg.sender;
     }
 
-    function setKeeper(address k) external {
+    function setKeeper(address k) external nonReentrant {
         if (msg.sender != owner) revert NotOwner();
         require(k != address(0), "zero address");
         keeper = k;
     }
 
-    function setBeneficiary(address b) external {
+    function setBeneficiary(address b) external nonReentrant {
         if (msg.sender != owner) revert NotOwner();
         require(b != address(0), "zero address");
         beneficiary = b;
@@ -87,7 +95,7 @@ contract AmphoraPreLiquidator {
         address loan,
         bytes calldata swap,
         uint256 minProfit
-    ) external returns (uint256 profit) {
+    ) external nonReentrant returns (uint256 profit) {
         if (msg.sender != keeper) revert NotKeeper();
         if (active != address(0)) revert Busy();
         active = address(pl);
@@ -115,7 +123,7 @@ contract AmphoraPreLiquidator {
     }
 
     /// @notice Anything left here (dust, mistaken transfers) can be sent to the beneficiary by the owner or keeper.
-    function sweep(address token) external {
+    function sweep(address token) external nonReentrant {
         if (msg.sender != owner && msg.sender != keeper) revert NotKeeper();
         _sweep(token);
     }

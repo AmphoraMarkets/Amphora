@@ -27,6 +27,14 @@ interface IFelixPriceFeed { function fetchPrice() external returns (uint256, boo
 /// owner's slippage, only whitelisted branches, the fixed router, keeper-only runs, payouts only to the current trove
 /// owner who set the guard, and nothing left in the contract.
 contract AmphoraFelixGuard {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     address public immutable ROUTER;
     address public immutable USDC;
@@ -77,8 +85,8 @@ contract AmphoraFelixGuard {
     }
 
     // ---- admin ----------------------------------------------------------------------------------------------
-    function allowBranch(uint256 id, Branch calldata b) external { if (msg.sender != owner) revert NotOwner(); branches[id] = b; }
-    function setKeeper(address k) external { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero"); keeper = k; }
+    function allowBranch(uint256 id, Branch calldata b) external nonReentrant { if (msg.sender != owner) revert NotOwner(); branches[id] = b; }
+    function setKeeper(address k) external nonReentrant { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero"); keeper = k; }
     // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
     address public pendingOwner;
     event OwnershipTransferStarted(address indexed from, address indexed to);
@@ -97,7 +105,7 @@ contract AmphoraFelixGuard {
 
     // ---- trove owner ----------------------------------------------------------------------------------------
     /// @param triggerIcr Ratio (1e18) at which to deleverage, 0 = no protect. @param targetIcr Ratio to bring it back to.
-    function setGuard(uint256 branch, uint256 troveId, uint64 triggerIcr, uint64 targetIcr, uint128 stopPrice, uint128 takePrice, uint16 slippageBps) external {
+    function setGuard(uint256 branch, uint256 troveId, uint64 triggerIcr, uint64 targetIcr, uint128 stopPrice, uint128 takePrice, uint16 slippageBps) external nonReentrant {
         Branch memory b = branches[branch];
         if (b.bo == address(0)) revert BranchNotAllowed();
         if (ITroveNFT(b.nft).ownerOf(troveId) != msg.sender) revert NotTroveOwner();
@@ -109,7 +117,7 @@ contract AmphoraFelixGuard {
         guards[branch][troveId] = Guard(msg.sender, triggerIcr, targetIcr, stopPrice, takePrice, slippageBps, true);
         emit GuardSet(msg.sender, branch, troveId);
     }
-    function cancelGuard(uint256 branch, uint256 troveId) external {
+    function cancelGuard(uint256 branch, uint256 troveId) external nonReentrant {
         if (ITroveNFT(branches[branch].nft).ownerOf(troveId) != msg.sender) revert NotTroveOwner();
         delete guards[branch][troveId];
         emit GuardCancelled(branch, troveId);
@@ -127,7 +135,7 @@ contract AmphoraFelixGuard {
     // ---- keeper ---------------------------------------------------------------------------------------------
     /// @param flashUsdc USDC to flash-borrow and swap to feUSD (exactly what `swapIn` sells).
     /// @param collOut Collateral to take out and sell (exactly what `swapOut` sells for USDC).
-    function protect(uint256 branch, uint256 troveId, uint256 flashUsdc, bytes calldata swapIn, uint256 collOut, bytes calldata swapOut) external {
+    function protect(uint256 branch, uint256 troveId, uint256 flashUsdc, bytes calldata swapIn, uint256 collOut, bytes calldata swapOut) external nonReentrant {
         Guard memory g = _start(branch, troveId);
         (, , uint256 price, uint256 icr) = state(branch, troveId);
         if (g.triggerIcr == 0 || icr > g.triggerIcr) revert NotTriggered();
@@ -140,7 +148,7 @@ contract AmphoraFelixGuard {
         _end(g.owner, branches[branch].coll);
     }
 
-    function close(uint256 branch, uint256 troveId, uint256 flashUsdc, bytes calldata swapIn, bytes calldata swapOut) external {
+    function close(uint256 branch, uint256 troveId, uint256 flashUsdc, bytes calldata swapIn, bytes calldata swapOut) external nonReentrant {
         Guard memory g = _start(branch, troveId);
         (bool take, uint256 coll, uint256 price) = _closeTrigger(g, branch, troveId);
         run_ = Run(branch, troveId, g.owner, coll, price, g.slippageBps, Op.Close);

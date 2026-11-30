@@ -12,6 +12,14 @@ import {IAaveRefiPool, IRefiDataProvider, MorphoMarketState, IIrm, IMorphoOracle
 /// exactly the order's amount to the borrower; the new loan must keep a safety margin (Aave health ≥ 1.25, Morpho debt ≤
 /// 90% of LLTV). Orders expire and can be cancelled; each fills at most once.
 contract AmphoraRateOrder {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     address public keeper;
     address public owner;
@@ -42,8 +50,8 @@ contract AmphoraRateOrder {
         require(address(morpho) != address(0) && keeper_ != address(0), "zero address");
         MORPHO = morpho; keeper = keeper_; owner = msg.sender;
     }
-    function allowPool(address pool, address dp) external { if (msg.sender != owner) revert NotOwner(); dataProvider[pool] = dp; }
-    function setKeeper(address k) external { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero"); keeper = k; }
+    function allowPool(address pool, address dp) external nonReentrant { if (msg.sender != owner) revert NotOwner(); dataProvider[pool] = dp; }
+    function setKeeper(address k) external nonReentrant { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero"); keeper = k; }
     // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
     address public pendingOwner;
     event OwnershipTransferStarted(address indexed from, address indexed to);
@@ -63,21 +71,21 @@ contract AmphoraRateOrder {
     function marketOf(uint256 id) external view returns (MarketParams memory) { return market[id]; }
 
     /// @param maxRate APR cap (1e18 = 100%).
-    function placeMorpho(MarketParams calldata m, uint256 collAmount, uint256 borrowAmount, uint256 maxRate, uint64 expiry) external returns (uint256 id) {
+    function placeMorpho(MarketParams calldata m, uint256 collAmount, uint256 borrowAmount, uint256 maxRate, uint64 expiry) external nonReentrant returns (uint256 id) {
         if (collAmount == 0 || borrowAmount == 0 || maxRate == 0 || expiry <= block.timestamp) revert BadOrder();
         id = orders.length;
         orders.push(Order(msg.sender, true, true, expiry, address(0), m.collateralToken, m.loanToken, collAmount, borrowAmount, maxRate));
         market[id] = m;
         emit Placed(id, msg.sender, true, collAmount, borrowAmount, maxRate, expiry);
     }
-    function placeAave(address pool, address coll, address debt, uint256 collAmount, uint256 borrowAmount, uint256 maxRate, uint64 expiry) external returns (uint256 id) {
+    function placeAave(address pool, address coll, address debt, uint256 collAmount, uint256 borrowAmount, uint256 maxRate, uint64 expiry) external nonReentrant returns (uint256 id) {
         if (dataProvider[pool] == address(0)) revert PoolNotAllowed();
         if (collAmount == 0 || borrowAmount == 0 || maxRate == 0 || expiry <= block.timestamp) revert BadOrder();
         id = orders.length;
         orders.push(Order(msg.sender, false, true, expiry, pool, coll, debt, collAmount, borrowAmount, maxRate));
         emit Placed(id, msg.sender, false, collAmount, borrowAmount, maxRate, expiry);
     }
-    function cancel(uint256 id) external {
+    function cancel(uint256 id) external nonReentrant {
         if (orders[id].user != msg.sender) revert NotYours();
         orders[id].open = false;
         emit Cancelled(id);
@@ -95,7 +103,7 @@ contract AmphoraRateOrder {
     }
 
     /// @notice Keeper: fill an order whose rate, after the borrow, is at or under its cap.
-    function fill(uint256 id) external {
+    function fill(uint256 id) external nonReentrant {
         if (msg.sender != keeper) revert NotKeeper();
         Order memory o = orders[id];
         if (!o.open) revert Closed();

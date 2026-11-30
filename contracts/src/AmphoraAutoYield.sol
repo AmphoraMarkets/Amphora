@@ -23,6 +23,14 @@ interface IAavePoolRepay { function repay(address asset, uint256 amount, uint256
 /// redeemed from them and deposited back to them, or yield is withdrawn and repaid on their own loan; any
 /// remainder goes back to them. The keeper chooses when, never where to (lists and loans are the lender's).
 contract AmphoraAutoYield {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     address public keeper;
     address public owner;
@@ -60,7 +68,7 @@ contract AmphoraAutoYield {
         MORPHO = morpho; keeper = keeper_; owner = msg.sender;
     }
 
-    function setKeeper(address k) external { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero"); keeper = k; }
+    function setKeeper(address k) external nonReentrant { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero"); keeper = k; }
     // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
     address public pendingOwner;
     event OwnershipTransferStarted(address indexed from, address indexed to);
@@ -76,10 +84,10 @@ contract AmphoraAutoYield {
         owner = msg.sender;
         pendingOwner = address(0);
     }
-    function allowPool(address pool, bool ok) external { if (msg.sender != owner) revert NotOwner(); allowedPool[pool] = ok; }
+    function allowPool(address pool, bool ok) external nonReentrant { if (msg.sender != owner) revert NotOwner(); allowedPool[pool] = ok; }
 
     // ---- lender: auto-yield ---------------------------------------------------------------------------------
-    function setVaults(address[] calldata vaults, bool allowed, uint64 cooldown) external {
+    function setVaults(address[] calldata vaults, bool allowed, uint64 cooldown) external nonReentrant {
         if (cooldown < MIN_COOLDOWN) revert BadConfig();
         for (uint256 i; i < vaults.length; i++) allowedVault[msg.sender][vaults[i]] = allowed;
         yieldCfg[msg.sender].cooldown = cooldown;
@@ -87,7 +95,7 @@ contract AmphoraAutoYield {
     }
 
     /// @notice Keeper: move `shares` of `from` (all of them when 0) into `to`, for `user`.
-    function rebalance(address user, address from, address to, uint256 shares) external {
+    function rebalance(address user, address from, address to, uint256 shares) external nonReentrant {
         if (msg.sender != keeper) revert NotKeeper();
         if (!allowedVault[user][from] || !allowedVault[user][to] || from == to) revert VaultNotAllowed();
         address asset = IERC4626(from).asset();
@@ -107,18 +115,18 @@ contract AmphoraAutoYield {
     // ---- lender: auto-repay ---------------------------------------------------------------------------------
     /// @param baseline Vault value (assets) treated as principal; only value above it is ever taken.
     /// @param minHarvest Smallest yield worth a transaction. @param every Seconds between harvests (≥ 1 day).
-    function setRepayMorpho(address vault, MarketParams calldata m, uint256 baseline, uint256 minHarvest, uint64 every) external {
+    function setRepayMorpho(address vault, MarketParams calldata m, uint256 baseline, uint256 minHarvest, uint64 every) external nonReentrant {
         if (IERC4626(vault).asset() != m.loanToken || every < MIN_COOLDOWN) revert BadConfig();
         repayCfg[msg.sender] = RepayCfg(vault, baseline, minHarvest, every, 0, Target.Morpho, address(0));
         repayMarket[msg.sender] = m;
         emit RepaySet(msg.sender, vault, Target.Morpho, baseline);
     }
-    function setRepayAave(address vault, address pool, uint256 baseline, uint256 minHarvest, uint64 every) external {
+    function setRepayAave(address vault, address pool, uint256 baseline, uint256 minHarvest, uint64 every) external nonReentrant {
         if (!allowedPool[pool] || every < MIN_COOLDOWN) revert BadConfig();
         repayCfg[msg.sender] = RepayCfg(vault, baseline, minHarvest, every, 0, Target.Aave, pool);
         emit RepaySet(msg.sender, vault, Target.Aave, baseline);
     }
-    function cancelRepay() external { delete repayCfg[msg.sender]; delete repayMarket[msg.sender]; }
+    function cancelRepay() external nonReentrant { delete repayCfg[msg.sender]; delete repayMarket[msg.sender]; }
 
     function harvestable(address user) public view returns (uint256) {
         RepayCfg memory c = repayCfg[user];
@@ -128,7 +136,7 @@ contract AmphoraAutoYield {
     }
 
     /// @notice Keeper: withdraw `user`'s yield from their vault and repay their loan with it.
-    function harvestToRepay(address user) external {
+    function harvestToRepay(address user) external nonReentrant {
         if (msg.sender != keeper) revert NotKeeper();
         RepayCfg memory c = repayCfg[user];
         if (c.kind == Target.None) revert BadConfig();

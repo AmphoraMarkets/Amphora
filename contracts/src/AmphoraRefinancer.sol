@@ -26,6 +26,14 @@ interface IOracleR {
 /// - the whole position moves (no debt or collateral left behind), only the keeper can run it, no swap is involved
 ///   and nothing stays in this contract.
 contract AmphoraRefinancer {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     address public keeper;
     address public owner;
@@ -72,7 +80,7 @@ contract AmphoraRefinancer {
     /// @param markets Markets the loan may move between (2 to 10). Replaces any previous set.
     /// @param gapBps Minimum saving in APR basis points (e.g. 100 = 1 point), at least 10.
     /// @param maxLtvBps Highest LTV accepted in the new market, between 10% and 95%.
-    function setRule(bytes32[] calldata markets, uint16 gapBps, uint16 maxLtvBps) external {
+    function setRule(bytes32[] calldata markets, uint16 gapBps, uint16 maxLtvBps) external nonReentrant {
         if (markets.length < 2 || markets.length > 10 || gapBps < 10 || gapBps > 5000 || maxLtvBps < 1000 || maxLtvBps > 9500) revert BadRule();
         _clear(msg.sender);
         for (uint256 i; i < markets.length; ++i) {
@@ -83,7 +91,7 @@ contract AmphoraRefinancer {
         emit RuleSet(msg.sender, gapBps, maxLtvBps, markets);
     }
 
-    function cancel() external {
+    function cancel() external nonReentrant {
         _clear(msg.sender);
         delete rules[msg.sender];
         emit RuleCancelled(msg.sender);
@@ -98,7 +106,7 @@ contract AmphoraRefinancer {
     }
 
     // ---- keeper -----------------------------------------------------------------------------------------------
-    function refinance(MarketParams calldata src, MarketParams calldata dst, address u) external {
+    function refinance(MarketParams calldata src, MarketParams calldata dst, address u) external nonReentrant {
         if (msg.sender != keeper) revert NotKeeper();
         if (user != address(0)) revert Busy();
         user = u; // lock before any external call
@@ -145,7 +153,7 @@ contract AmphoraRefinancer {
     }
 
     // ---- admin ------------------------------------------------------------------------------------------------
-    function setKeeper(address k) external {
+    function setKeeper(address k) external nonReentrant {
         if (msg.sender != owner) revert NotOwner();
         require(k != address(0), "zero address");
         keeper = k;

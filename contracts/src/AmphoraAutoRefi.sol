@@ -28,6 +28,14 @@ interface IMorphoOracle { function price() external view returns (uint256); }
 /// between moves, everything for the borrower only, nothing left here. The borrower grants: Morpho authorization,
 /// aToken approval (to move collateral out of an Aave pool) and credit delegation (to borrow on an Aave pool).
 contract AmphoraAutoRefi {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     address public keeper;
     address public owner;
@@ -67,8 +75,8 @@ contract AmphoraAutoRefi {
         require(address(morpho) != address(0) && keeper_ != address(0), "zero address");
         MORPHO = morpho; keeper = keeper_; owner = msg.sender;
     }
-    function allowPool(address pool, address dp) external { if (msg.sender != owner) revert NotOwner(); dataProvider[pool] = dp; }
-    function setKeeper(address k) external { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero"); keeper = k; }
+    function allowPool(address pool, address dp) external nonReentrant { if (msg.sender != owner) revert NotOwner(); dataProvider[pool] = dp; }
+    function setKeeper(address k) external nonReentrant { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero"); keeper = k; }
     // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
     address public pendingOwner;
     event OwnershipTransferStarted(address indexed from, address indexed to);
@@ -86,7 +94,7 @@ contract AmphoraAutoRefi {
     }
 
     /// @param minSavingBps Smallest APR drop worth a move, in bps of APR (e.g. 75 = 0.75 points). ≥ 10.
-    function configure(uint16 minSavingBps, uint64 cooldown, bool active) external {
+    function configure(uint16 minSavingBps, uint64 cooldown, bool active) external nonReentrant {
         if (minSavingBps < 10 || cooldown < MIN_COOLDOWN) revert BadConfig();
         cfg[msg.sender] = Cfg(minSavingBps, cooldown, cfg[msg.sender].last, active);
         emit Configured(msg.sender, minSavingBps, cooldown, active);
@@ -104,7 +112,7 @@ contract AmphoraAutoRefi {
     }
 
     // ---- keeper ---------------------------------------------------------------------------------------------
-    function aaveToMorpho(address user, address pool, MarketParams calldata dst) external {
+    function aaveToMorpho(address user, address pool, MarketParams calldata dst) external nonReentrant {
         _start(user);
         if (dataProvider[pool] == address(0)) revert PoolNotAllowed();
         uint256 oldRate = aaveRate(pool, dst.loanToken);
@@ -116,7 +124,7 @@ contract AmphoraAutoRefi {
         _finish(user, oldRate, morphoRate(dst), pool, address(MORPHO), debt);
     }
 
-    function morphoToAave(address user, MarketParams calldata src, address pool) external {
+    function morphoToAave(address user, MarketParams calldata src, address pool) external nonReentrant {
         _start(user);
         if (dataProvider[pool] == address(0)) revert PoolNotAllowed();
         uint256 oldRate = morphoRate(src);
@@ -132,7 +140,7 @@ contract AmphoraAutoRefi {
         _finish(user, oldRate, aaveRate(pool, src.loanToken), address(MORPHO), pool, debt);
     }
 
-    function aaveToAave(address user, address fromPool, address toPool, address coll, address debtToken) external {
+    function aaveToAave(address user, address fromPool, address toPool, address coll, address debtToken) external nonReentrant {
         _start(user);
         if (dataProvider[fromPool] == address(0) || dataProvider[toPool] == address(0) || fromPool == toPool) revert PoolNotAllowed();
         uint256 oldRate = aaveRate(fromPool, debtToken);

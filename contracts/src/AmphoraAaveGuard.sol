@@ -26,6 +26,14 @@ interface IDataProvider { function getReserveTokensAddresses(address asset) exte
 /// price against the pool oracle minus the borrower's slippage, only whitelisted pools, only the fixed router, keeper-
 /// only runs and nothing left in the contract.
 contract AmphoraAaveGuard {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     address public immutable ROUTER;
     address public keeper;
     address public owner;
@@ -74,7 +82,7 @@ contract AmphoraAaveGuard {
     // ---- borrower ---------------------------------------------------------------------------------------------
     /// @param triggerHf Health factor at which to deleverage (0 = no protect). Must be ≥ 1.02 and below targetHf − 0.1.
     /// @param stopPrice / takePrice Collateral price (pool oracle units) to close at; 0 = none; take > stop.
-    function setGuard(address pool, address coll, address debt, uint64 triggerHf, uint64 targetHf, uint128 stopPrice, uint128 takePrice, uint16 slippageBps) external {
+    function setGuard(address pool, address coll, address debt, uint64 triggerHf, uint64 targetHf, uint128 stopPrice, uint128 takePrice, uint16 slippageBps) external nonReentrant {
         if (dataProvider[pool] == address(0)) revert PoolNotAllowed();
         bool protect = triggerHf != 0;
         if (!protect && stopPrice == 0 && takePrice == 0) revert BadGuard();
@@ -86,7 +94,7 @@ contract AmphoraAaveGuard {
         emit GuardSet(msg.sender, k, pool, coll, debt);
     }
 
-    function cancel(bytes32 k) external {
+    function cancel(bytes32 k) external nonReentrant {
         delete guards[msg.sender][k];
         emit GuardCancelled(msg.sender, k);
     }
@@ -96,7 +104,7 @@ contract AmphoraAaveGuard {
     function price(address pool, address asset) public view returns (uint256) { return IAaveOracle(IAddressesProvider(IAavePool(pool).ADDRESSES_PROVIDER()).getPriceOracle()).getAssetPrice(asset); }
 
     /// @notice Deleverage: flash-borrow `repayAmount` of the debt asset, repay, take `withdrawAmount` collateral, sell it.
-    function protect(address user, address pool, address coll, address debt, uint256 repayAmount, uint256 withdrawAmount, bytes calldata swapData) external {
+    function protect(address user, address pool, address coll, address debt, uint256 repayAmount, uint256 withdrawAmount, bytes calldata swapData) external nonReentrant {
         bytes32 k = _begin(user, pool, coll, debt);
         Guard memory g = guards[user][k];
         if (g.triggerHf == 0) revert NoGuard();
@@ -111,7 +119,7 @@ contract AmphoraAaveGuard {
     }
 
     /// @notice Stop-loss / take-profit: repay all of `debt` and sell all of `coll`, return the rest in `debt`.
-    function close(address user, address pool, address coll, address debt, bytes calldata swapData) external {
+    function close(address user, address pool, address coll, address debt, bytes calldata swapData) external nonReentrant {
         bytes32 k = _begin(user, pool, coll, debt);
         (bool take, uint256 p, uint16 slip) = _trigger(user, pool, coll, k);
         route = swapData;
@@ -169,8 +177,8 @@ contract AmphoraAaveGuard {
     }
 
     // ---- admin ------------------------------------------------------------------------------------------------
-    function allowPool(address pool, address provider) external { if (msg.sender != owner) revert NotOwner(); dataProvider[pool] = provider; }
-    function setKeeper(address k) external { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero address"); keeper = k; }
+    function allowPool(address pool, address provider) external nonReentrant { if (msg.sender != owner) revert NotOwner(); dataProvider[pool] = provider; }
+    function setKeeper(address k) external nonReentrant { if (msg.sender != owner) revert NotOwner(); require(k != address(0), "zero address"); keeper = k; }
     // ---- ownership (two steps, so a mistyped address can never lock the contract) --------------------------------
     address public pendingOwner;
     event OwnershipTransferStarted(address indexed from, address indexed to);

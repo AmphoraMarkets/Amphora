@@ -31,6 +31,14 @@ interface IAaveDataProvider { function getReserveTokensAddresses(address asset) 
 /// `maxBorrow` (their slippage guard), the old debt must be fully covered by the swap or the whole call reverts, and
 /// nothing stays in the contract: any surplus goes back to the caller.
 contract AmphoraMigrator {
+    // ---- reentrancy lock (transient storage, EIP-1153) -----------------------------------------------------------
+    // Every external entry point holds the lock for its whole call, so a token, router or vault called during a run can
+    // never re-enter any other entry point. (Flash-loan callbacks keep their own caller and in-run checks.)
+    error Reentrancy();
+    modifier nonReentrant() { _enter(); _; _exit(); }
+    function _enter() private { uint256 l; assembly { l := tload(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae) } if (l != 0) revert Reentrancy(); assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 1) } }
+    function _exit() private { assembly { tstore(0x31c6c7393faaf303028cab20bcb91d80b9399a841547c572d96a828bc127ffae, 0) } }
+
     IMorpho public immutable MORPHO;
     address public immutable ROUTER;
     address public owner;
@@ -79,12 +87,12 @@ contract AmphoraMigrator {
         owner = msg.sender;
     }
 
-    function allowPool(address pool, address dp) external {
+    function allowPool(address pool, address dp) external nonReentrant {
         if (msg.sender != owner) revert NotOwner();
         dataProvider[pool] = dp;
         emit PoolAllowed(pool, dp);
     }
-    function allowFelixBranch(uint256 id, address bo, address coll) external {
+    function allowFelixBranch(uint256 id, address bo, address coll) external nonReentrant {
         if (msg.sender != owner) revert NotOwner();
         felixBranch[id] = FelixBranch(bo, coll);
     }
@@ -110,7 +118,7 @@ contract AmphoraMigrator {
     /// @param src The market the loan is in. @param dst Same collateral, the new loan token.
     /// @param maxBorrow New debt to take in `dst.loanToken`; the swap must turn it into the whole old debt.
     /// @param swapData Router calldata selling exactly `maxBorrow` of `dst.loanToken` for `src.loanToken`.
-    function morphoDebtSwap(MarketParams calldata src, MarketParams calldata dst, uint256 maxBorrow, bytes calldata swapData) external {
+    function morphoDebtSwap(MarketParams calldata src, MarketParams calldata dst, uint256 maxBorrow, bytes calldata swapData) external nonReentrant {
         if (run_.user != address(0)) revert Busy();
         if (src.collateralToken != dst.collateralToken) revert CollateralMismatch();
         if (src.loanToken == dst.loanToken) revert SameToken();
@@ -132,7 +140,7 @@ contract AmphoraMigrator {
 
     /// @param pool A whitelisted Aave-fork pool. @param maxBorrow New variable debt in `newDebt` (needs delegation).
     /// @param swapData Router calldata selling exactly `maxBorrow` of `newDebt` for `oldDebt`.
-    function aaveDebtSwap(address pool, address oldDebt, address newDebt, uint256 maxBorrow, bytes calldata swapData) external {
+    function aaveDebtSwap(address pool, address oldDebt, address newDebt, uint256 maxBorrow, bytes calldata swapData) external nonReentrant {
         if (run_.user != address(0)) revert Busy();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
@@ -153,7 +161,7 @@ contract AmphoraMigrator {
 
     /// @notice Move the caller's `dst.collateralToken` collateral and `dst.loanToken` variable debt from `pool` into
     /// the Morpho market `dst`. No swap: the same tokens, a new lender.
-    function aaveToMorpho(address pool, MarketParams calldata dst) external {
+    function aaveToMorpho(address pool, MarketParams calldata dst) external nonReentrant {
         if (run_.user != address(0)) revert Busy();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
@@ -172,7 +180,7 @@ contract AmphoraMigrator {
 
     /// @notice Move the caller's Morpho loan into a new Felix trove: collateral must be the branch's collateral.
     /// @param swapData Router calldata selling exactly `p.bold` feUSD for `src.loanToken`.
-    function morphoToFelix(MarketParams calldata src, FelixParams calldata p, bytes calldata swapData) external {
+    function morphoToFelix(MarketParams calldata src, FelixParams calldata p, bytes calldata swapData) external nonReentrant {
         if (run_.user != address(0)) revert Busy();
         FelixBranch memory fb = felixBranch[p.branch];
         if (fb.bo == address(0)) revert BranchNotAllowed();
@@ -194,7 +202,7 @@ contract AmphoraMigrator {
     }
 
     /// @notice Move the caller's `debtToken` debt and the branch collateral from an Aave-fork pool into a new Felix trove.
-    function aaveToFelix(address pool, address debtToken, FelixParams calldata p, bytes calldata swapData) external {
+    function aaveToFelix(address pool, address debtToken, FelixParams calldata p, bytes calldata swapData) external nonReentrant {
         if (run_.user != address(0)) revert Busy();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
@@ -217,15 +225,15 @@ contract AmphoraMigrator {
 
     /// @dev feUSD address, set once by the owner (the token every Felix branch mints).
     address public feUsd;
-    function setFeUsd(address t) external { if (msg.sender != owner) revert NotOwner(); feUsd = t; }
+    function setFeUsd(address t) external nonReentrant { if (msg.sender != owner) revert NotOwner(); feUsd = t; }
 
     /// @notice A wallet that will receive loans moved from `from` (e.g. a Safe or a hardware wallet) says yes first.
     mapping(address => mapping(address => bool)) public acceptsFrom;
-    function setAcceptFrom(address from, bool ok) external { acceptsFrom[msg.sender][from] = ok; }
+    function setAcceptFrom(address from, bool ok) external nonReentrant { acceptsFrom[msg.sender][from] = ok; }
 
     /// @notice Move the caller's whole Morpho loan in market `m` to wallet `to` (which accepted the caller and
     /// authorized this contract on Morpho): same market, same collateral, same debt, now owned by `to`.
-    function transferMorpho(MarketParams calldata m, address to) external {
+    function transferMorpho(MarketParams calldata m, address to) external nonReentrant {
         if (run_.user != address(0)) revert Busy();
         if (!acceptsFrom[to][msg.sender] || to == msg.sender) revert NotAccepted();
         run_.user = msg.sender;
@@ -244,7 +252,7 @@ contract AmphoraMigrator {
 
     /// @notice Move the caller's `coll` collateral and `debt` variable debt on a whitelisted pool to wallet `to`
     /// (which accepted the caller and gave this contract credit delegation for `debt` on that pool).
-    function transferAave(address pool, address coll, address debtToken, address to) external {
+    function transferAave(address pool, address coll, address debtToken, address to) external nonReentrant {
         if (run_.user != address(0)) revert Busy();
         if (!acceptsFrom[to][msg.sender] || to == msg.sender) revert NotAccepted();
         address dp = dataProvider[pool];
@@ -262,7 +270,7 @@ contract AmphoraMigrator {
     /// @notice Close the caller's `debtToken` loan on a whitelisted pool with its `coll` collateral in one transaction:
     /// flash-repay, take the collateral out, sell it (router calldata selling it for `debtToken`), pay the flash loan
     /// back and return the rest. `minOut` is the caller's slippage guard on the sale.
-    function closeAave(address pool, address coll, address debtToken, bytes calldata swapData, uint256 minOut) external {
+    function closeAave(address pool, address coll, address debtToken, bytes calldata swapData, uint256 minOut) external nonReentrant {
         if (run_.user != address(0)) revert Busy();
         address dp = dataProvider[pool];
         if (dp == address(0)) revert PoolNotAllowed();
