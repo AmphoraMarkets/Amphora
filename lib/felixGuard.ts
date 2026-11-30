@@ -53,14 +53,19 @@ export async function runFelixGuard(opts: { client?: PublicClient; send?: boolea
     console.log(`  ${functionName} gas estimate ${est}`);
     return (await client.waitForTransactionReceipt({ hash })).status + ` ${hash}`;
   };
-  for (const it of items.slice(0, 200)) {
+  // One multicall per 100 troves reads every guard; only active ones get the full check below.
+  const known = items.filter((it) => FELIX.branches[it.branch]);
+  const guards = new Map<Item, readonly [Address, bigint, bigint, bigint, bigint, number, boolean]>();
+  for (let i = 0; i < known.length; i += 100) {
+    const chunk = known.slice(i, i + 100);
+    const res = await client.multicall({ allowFailure: true, contracts: chunk.map((it) => ({ address: guard, abi: felixGuardAbi, functionName: "guards", args: [FELIX.branches[it.branch].collIndex, BigInt(it.troveId)] }) as const) });
+    chunk.forEach((it, j) => { const r = res[j]; if (r.status === "success") guards.set(it, r.result as never); else results.push({ troveId: it.troveId, branch: it.branch, action: "check", status: "error: read" }); });
+  }
+  for (const it of known.filter((x) => guards.get(x)?.[6])) {
     const b = FELIX.branches[it.branch];
-    if (!b) continue;
     const id = BigInt(it.troveId);
     try {
-      const g = await client.readContract({ address: guard, abi: felixGuardAbi, functionName: "guards", args: [b.collIndex, id] });
-      const [, trigger, target, stop, take, slip, active] = g;
-      if (!active) continue;
+      const [, trigger, target, stop, take, slip] = guards.get(it)!;
       const { result: [debt, coll, price, icr] } = await client.simulateContract({ account, address: guard, abi: felixGuardAbi, functionName: "state", args: [b.collIndex, id] });
       const P = Number(price) / 1e18, D = Number(debt) / 1e18, C = Number(coll) / 1e18;
       // 1. Stop / take: close the whole trove.
