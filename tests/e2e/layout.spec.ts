@@ -6,7 +6,7 @@ import AxeBuilder from "@axe-core/playwright";
  * no sideways scroll, no clipped headings, one top bar and footer where they belong, nothing hidden under the bar,
  * and no WCAG A/AA issues. A full-page screenshot of every page is attached to the report for a quick look.
  */
-const PUBLIC = ["/", "/launch", "/help", "/status", "/radar", "/security", "/changelog", "/vaults", "/widget", "/does-not-exist"];
+const PUBLIC = ["/", "/launch", "/terms", "/privacy", "/help", "/status", "/radar", "/security", "/changelog", "/vaults", "/widget", "/does-not-exist"];
 const APP = ["/app?demo=1", "/app/borrow", "/app/earn", "/app/markets", "/app/swap"];
 
 async function settle(page: import("@playwright/test").Page, path: string) {

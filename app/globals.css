@@ -170,3 +170,5 @@ html[data-theme="dark"] ::selection { background: #1f6f63; color: #fff; }
 html[data-theme="dark"] { --veil: 11,20,34; --strip: rgba(22,35,58,0.72); }
 html[data-theme="dark"] .hero-glow { opacity: 0.35; }
 html[data-theme="dark"] .glass.float { background: rgba(22,35,58,0.94); }
+.legal-body p { margin: 0 0 12px; }
+.legal-body ul { margin: 0 0 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }

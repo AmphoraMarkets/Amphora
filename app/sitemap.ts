@@ -18,6 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/app/swap`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE}/app/elysium`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE}/docs`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE}/terms`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${SITE}/privacy`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
     { url: `${SITE}/launch`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE}/security`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE}/numbers`, lastModified: now, changeFrequency: "daily", priority: 0.6 },
