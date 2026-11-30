@@ -3,6 +3,15 @@ export type Release = { id: number; date: string; title: string; tag: "New" | "I
 
 export const CHANGELOG: Release[] = [
   {
+    id: 24, date: "2026-11-30", title: "HyperLend guards, Felix tools and vault stress tests", tag: "New",
+    items: [
+      "Auto-protect, stop-loss and take-profit now cover HyperLend and HypurrFi loans too (switch on once deployed).",
+      "Felix redemption radar: how much debt is in front of your trove, and auto-rate to keep it covered.",
+      "Felix Stability Pools in Earn: deposit feUSD, earn interest and liquidation gains.",
+      "Vault stress test: what each Morpho vault's depositors would lose if HYPE, BTC or ETH fell 20/40/60%."
+    ]
+  },
+  {
     id: 23, date: "2026-11-30", title: "Stops, treasury mode and open books", tag: "New",
     items: [
       "Stop-loss and take-profit for Morpho positions: the whole position closes when the oracle hits your price (switches on once deployed).",
