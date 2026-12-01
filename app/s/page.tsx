@@ -10,10 +10,12 @@ const planQs = (sp: Record<string, string | undefined>) => new URLSearchParams({
 
 function cardUrl(sp: Record<string, string | undefined>) {
   if (sp.t === "plan") return `/api/card?t=plan&${planQs(sp)}`;
+  if (sp.t === "daily") return `/api/card?t=daily&d=${new Date().toISOString().slice(0, 10)}`;
   if (sp.t === "pnl" && sp.user) return `/api/card?t=pnl&user=${encodeURIComponent(sp.user)}&days=${encodeURIComponent(sp.days ?? "30")}`;
   return `/api/card?t=market&coin=${encodeURIComponent(sp.coin ?? "HYPE")}`;
 }
 function blurb(sp: Record<string, string | undefined>) {
+  if (sp.t === "daily") return "Cheapest place to borrow against HYPE, BTC and ETH on HyperEVM today, and the loans closest to liquidation. Live on Amphora.";
   if (sp.t === "plan") return `Borrowing against ${sp.amount ?? 100} ${sp.collateral ?? "HYPE"} at ${sp.ltv ?? 35}% LTV: every lender compared live, limits from real order-book depth. Plan it on Amphora.`;
   return sp.t === "pnl" ? `My last ${sp.days ?? 30} days on Hyperliquid, tracked on Amphora.` : `${(sp.coin ?? "HYPE").toUpperCase()} safe LTV right now, measured from live order-book depth on Amphora.`;
 }
@@ -22,7 +24,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
   const sp = await searchParams;
   const img = `${SITE}${cardUrl(sp)}`;
   return {
-    title: sp.t === "plan" ? `Borrow plan: ${sp.amount ?? 100} ${sp.collateral ?? "HYPE"}` : sp.t === "pnl" ? "Shared result" : `${(sp.coin ?? "HYPE").toUpperCase()} safe LTV`,
+    title: sp.t === "daily" ? "HyperEVM credit today" : sp.t === "plan" ? `Borrow plan: ${sp.amount ?? 100} ${sp.collateral ?? "HYPE"}` : sp.t === "pnl" ? "Shared result" : `${(sp.coin ?? "HYPE").toUpperCase()} safe LTV`,
     description: blurb(sp),
     robots: { index: false },
     openGraph: { images: [{ url: img, width: 1200, height: 630 }] },

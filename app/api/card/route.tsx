@@ -3,6 +3,8 @@ import { hlSummary } from "@/lib/historyData";
 import { loadCoin } from "@/lib/riskdata";
 import { markDataUri, ogFonts } from "@/lib/ogKit";
 import { SITE } from "@/lib/site";
+import { COLLS, IDS, LENDERS, compareData } from "@/lib/compare";
+import { radar } from "@/lib/radar";
 
 const W = 1200, H = 630;
 const money = (n: number) => `${n < 0 ? "−" : "+"}$${Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 2 })}`;
@@ -37,7 +39,7 @@ const Stat = ({ label, value, color }: { label: string; value: string; color?: s
   </div>
 );
 
-/** Share images: ?t=pnl&user=0x…&days=30, ?t=market&coin=HYPE, or ?t=plan&collateral=HYPE&borrow=USDC&amount=100&ltv=35. */
+/** Share images: ?t=pnl&user=0x…&days=30, ?t=market&coin=HYPE, ?t=daily, or ?t=plan&collateral=HYPE&borrow=USDC&amount=100&ltv=35. */
 export async function GET(req: Request) {
   const p = new URL(req.url).searchParams;
   const fonts = await ogFonts();
@@ -88,6 +90,60 @@ export async function GET(req: Request) {
         </Frame>
       ),
       { width: W, height: H, fonts, headers: { "cache-control": "public, s-maxage=120, stale-while-revalidate=600" } }
+    );
+  }
+  if (t === "daily") {
+    // The day's HyperEVM credit snapshot for a daily post: cheapest open loan per collateral and the radar.
+    const [d, r, risk] = await Promise.all([compareData().catch(() => null), radar().catch(() => null), loadCoin("HYPE").catch(() => null)]);
+    const day = new Date().toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const rows = COLLS.map((c) => {
+      const best = d ? IDS.map((id) => ({ id, b: d[id].best[c] })).filter((x) => x.b?.open).sort((a, z) => a.b!.apy - z.b!.apy)[0] : undefined;
+      return { c, name: best ? LENDERS[best.id].name : "—", apy: best ? `${best.b!.apy.toFixed(2)}%` : "—", asset: best?.b?.asset ?? "" };
+    });
+    const debt = r ? r.atRisk.reduce((a, x) => a + x.debtUsd, 0) : 0;
+    return new ImageResponse(
+      (
+        <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: "52px 64px", fontFamily: "Sans", color: "#0E1B2E", background: "linear-gradient(135deg, #F7FAFA 0%, #E3F6F1 55%, #ECE9FF 100%)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt="" width={30} height={37} src={markDataUri()} />
+              <div style={{ display: "flex", fontSize: 30, fontWeight: 800, letterSpacing: -1.2 }}>amphora<span style={{ color: "#1FB5A6" }}>.</span></div>
+            </div>
+            <div style={{ display: "flex", fontFamily: "Mono", fontSize: 20, letterSpacing: 3, color: "#3C4A63", textTransform: "uppercase" }}>{day} · UTC</div>
+          </div>
+          <div style={{ display: "flex", marginTop: 34, fontFamily: "Serif", fontSize: 64, letterSpacing: -3, lineHeight: 1 }}>Cheapest&nbsp;<span style={{ color: "#1FB5A6" }}>borrow</span>&nbsp;today</div>
+          <div style={{ display: "flex", gap: 28, marginTop: 30, flex: 1 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, flex: 1 }}>
+              {rows.map((x) => (
+                <div key={x.c} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 24px", borderRadius: 22, background: "rgba(255,255,255,0.85)", border: "1px solid rgba(20,33,61,0.08)" }}>
+                  <div style={{ display: "flex", flexDirection: "column" }}>
+                    <span style={{ display: "flex", fontFamily: "Mono", fontSize: 18, letterSpacing: 3, color: "#3C4A63" }}>AGAINST {x.c}</span>
+                    <span style={{ display: "flex", fontSize: 30, fontWeight: 700, marginTop: 2 }}>{x.name}</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
+                    <span style={{ display: "flex", fontFamily: "Serif", fontSize: 54, letterSpacing: -2, color: "#14213D" }}>{x.apy}</span>
+                    <span style={{ display: "flex", fontSize: 20, color: "#3C4A63" }}>{x.asset}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 300, padding: "26px 28px", borderRadius: 26, background: "#14213D", color: "#F7FAFA" }}>
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span style={{ display: "flex", fontFamily: "Mono", fontSize: 17, letterSpacing: 3, color: "#9FB3C8" }}>LIQUIDATION RADAR</span>
+                <span style={{ display: "flex", fontFamily: "Serif", fontSize: 96, letterSpacing: -4, lineHeight: 1, color: "#5FD4C0", marginTop: 12 }}>{r ? r.atRisk.length : "—"}</span>
+                <span style={{ display: "flex", fontSize: 22, color: "#C9D6E3", marginTop: 6 }}>loans at risk · {compact(debt)}</span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <span style={{ display: "flex", fontFamily: "Mono", fontSize: 17, letterSpacing: 3, color: "#9FB3C8" }}>HYPE SAFE LTV</span>
+                <span style={{ display: "flex", fontFamily: "Serif", fontSize: 52, letterSpacing: -2, color: "#F7FAFA" }}>{risk?.safeLtv ? `${Math.round(risk.safeLtv * 100)}%` : "—"}</span>
+              </div>
+            </div>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 20, fontSize: 20, color: "#3C4A63" }}><span>Cheapest open stablecoin loan per collateral on HyperEVM</span><span style={{ color: "#14213D", fontWeight: 600 }}>{host}</span></div>
+        </div>
+      ),
+      { width: W, height: H, fonts, headers: { "cache-control": "public, s-maxage=600, stale-while-revalidate=3600" } }
     );
   }
   if (t === "plan") {
