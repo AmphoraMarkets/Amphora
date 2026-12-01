@@ -34,7 +34,7 @@ export async function pageImage(o: { eyebrow: string; title: string; accent?: st
         </div>
         {o.stat && (
           <div style={{ position: "absolute", right: 72, top: 150, width: 330, display: "flex", flexDirection: "column", padding: "28px 30px", borderRadius: 28, background: dark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.8)", border: dark ? "1px solid rgba(255,255,255,0.12)" : "1px solid rgba(20,33,61,0.08)" }}>
-            <div style={{ display: "flex", fontFamily: "Serif", fontSize: o.stat.length > 6 ? 76 : 104, letterSpacing: -4, lineHeight: 1, color: teal }}>{o.stat}</div>
+            <div style={{ display: "flex", fontFamily: "Serif", fontSize: o.stat.length > 5 ? 84 : 104, letterSpacing: -4, lineHeight: 1, color: teal }}>{o.stat}</div>
             {o.statLabel && <div style={{ display: "flex", marginTop: 14, fontFamily: "Mono", fontSize: 18, letterSpacing: 3, textTransform: "uppercase", color: soft }}>{o.statLabel}</div>}
           </div>
         )}

@@ -60,6 +60,34 @@ if (status) {
   if (Object.keys(deployed).length) add("Role watcher green", contracts.length > 0 && contracts.every((c) => c.status === "ok"), contracts.length ? contracts.filter((c) => c.status !== "ok").map((c) => c.detail).join("; ") || "all ok" : "no contract checks on /status (addresses not in Vercel?)");
   add("Keeper gas wallet on /status", k("keeper-gas")?.status === "ok", k("keeper-gas")?.detail ?? "missing");
 }
+// Public pages people will open from the announcement, each answering 200 with its own share image.
+const PAGES = ["/", "/launch", "/app", "/app/borrow", "/app/earn", "/status", "/security", "/terms", "/privacy", "/help", "/docs", "/developers"];
+const pageRes = await Promise.all(PAGES.map(async (p) => {
+  const r = await fetch(SITE + p).catch(() => null);
+  const html = r?.ok ? await r.text() : "";
+  return { p, code: r?.status ?? 0, og: /<meta property="og:image"/.test(html), title: /<title>[^<]{3,}<\/title>/.test(html) };
+}));
+const badPages = pageRes.filter((x) => x.code !== 200 || !x.title);
+add("Public pages answer", badPages.length === 0, badPages.length ? badPages.map((x) => `${x.p} ${x.code}`).join(", ") : `${PAGES.length} pages OK`);
+const noOg = pageRes.filter((x) => x.code === 200 && !x.og);
+add("Share images on every page", noOg.length === 0, noOg.length ? noOg.map((x) => x.p).join(", ") : "all have og:image", false);
+const og = await fetch(`${SITE}/opengraph-image`).catch(() => null);
+add("Main share image renders", !!og?.ok && (og.headers.get("content-type") ?? "").startsWith("image/"), og ? `${og.status} ${og.headers.get("content-type")}` : "no answer");
+// Files tools and agents read.
+for (const f of ["/robots.txt", "/sitemap.xml", "/openapi.json", "/llms.txt", "/changelog/rss.xml", "/status/rss.xml"]) {
+  const r = await fetch(SITE + f).catch(() => null);
+  add(`${f} served`, !!r?.ok, r ? String(r.status) : "no answer", f === "/robots.txt" || f === "/sitemap.xml");
+}
+const robots = await (await fetch(`${SITE}/robots.txt`).catch(() => null))?.text().catch(() => "") ?? "";
+add("Search engines allowed", !/Disallow:\s*\/\s*$/m.test(robots.split(/User-agent:\s*\*/i)[1]?.split(/User-agent:/i)[0] ?? ""), "robots.txt does not block the whole site");
+// Security headers on the landing page.
+const head = await fetch(SITE).catch(() => null);
+const h = (n: string) => head?.headers.get(n) ?? "";
+add("Security headers", !!h("strict-transport-security") && !!h("content-security-policy") && /nosniff/.test(h("x-content-type-options")), ["strict-transport-security", "content-security-policy", "x-content-type-options"].filter((n) => !h(n)).join(", ") || "HSTS, CSP, nosniff");
+// Canonical address points at the domain the site is served from.
+const canon = (await (await fetch(SITE).catch(() => null))?.text().catch(() => "") ?? "").match(/<link rel="canonical" href="([^"]+)"/)?.[1] ?? "";
+add("Canonical matches the site", !canon || canon.startsWith(new URL(SITE).origin), canon ? `canonical ${new URL(canon).origin}, served from ${new URL(SITE).origin}` : "no canonical on /", false);
+
 const limits = await (await fetch(`${SITE}/api/keeper-limits`)).json().catch(() => null) as { paused: boolean; maxUsd: number | null } | null;
 add("Keepers not paused", !!limits && !limits.paused, limits ? (limits.paused ? "emergency stop is ON" : "running") : "no answer");
 add("Guarded-launch limit set", !!limits?.maxUsd, limits?.maxUsd ? `$${limits.maxUsd.toLocaleString("en-US")}` : "none: set {\"maxUsd\": 25000} via /api/admin/keepers", false);
