@@ -9,7 +9,8 @@ export function CopyCode({ text, style, className, dark = true }: { text: string
   };
   return (
     <div style={{ position: "relative" }}>
-      <pre className={className} style={{ ...style, paddingRight: 100 }}>{text}</pre>
+      {/* One-line snippets (URLs, commands) wrap so the button never hides the end of the line on a phone. */}
+      <pre className={className} style={{ ...style, paddingRight: 100, ...(text.includes("\n") ? {} : { whiteSpace: "pre-wrap", overflowWrap: "anywhere" }) }}>{text}</pre>
       <button
         type="button"
         onClick={copy}
