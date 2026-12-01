@@ -6,6 +6,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE } from "@/lib/site";
 import RegisterSW from "@/components/RegisterSW";
 import ErrorReporter from "@/components/ErrorReporter";
+import NoticeBanner from "@/components/NoticeBanner";
 import { PublicNav } from "@/components/PublicChrome";
 import PublicFooterGate from "@/components/PublicFooterGate";
 import SiteFooter from "@/components/landing/SiteFooter";
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <a href="#main" className="skip-link">Skip to content</a>
+        <NoticeBanner />
         <PublicNav />
         <div id="main" tabIndex={-1} style={{ outline: "none" }}>{children}</div>
         <PublicFooterGate><SiteFooter /></PublicFooterGate>

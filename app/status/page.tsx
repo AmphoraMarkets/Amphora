@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import StatusSubscribe from "@/components/app/StatusSubscribe";
+import { currentNotice } from "@/lib/notice";
 import { overall, runChecks, statusHistory, uptime, type Check, type Level } from "@/lib/status";
 
 export const revalidate = 60;
@@ -22,7 +23,7 @@ const when = (t: number) => new Date(t).toISOString().slice(0, 16).replace("T", 
 const mins = (a: number, b: number) => { const m = Math.round((b - a) / 60000); return m < 90 ? `${m} min` : `${(m / 60).toFixed(1)} h`; };
 
 export default async function Status() {
-  const [checks, inc, up] = await Promise.all([runChecks(), statusHistory(), uptime().catch(() => [])]);
+  const [checks, inc, up, notice] = await Promise.all([runChecks(), statusHistory(), uptime().catch(() => []), currentNotice().catch(() => null)]);
   const all = overall(checks);
   const groups = ["Chains", "Data", "Routing", "Jobs", "Keepers", "Contracts"] as Check["group"][];
   const card: React.CSSProperties = { padding: "16px 18px", display: "flex", flexDirection: "column", gap: 10 };
@@ -38,6 +39,13 @@ export default async function Status() {
         <div className="card" style={{ ...card, background: "var(--err-bg)" }}>
           <div className="label">Ongoing</div>
           {inc.open.map((i) => <div key={i.id} style={{ fontSize: 14 }}><b>{i.name}</b> down since {when(i.from)} · {i.detail}</div>)}
+        </div>
+      )}
+      {notice && (
+        <div className="card" role="status" style={{ ...card, background: notice.level === "down" ? "var(--err-bg)" : notice.level === "warn" ? "var(--warn-bg)" : "var(--surface-2)", color: notice.level === "down" ? "var(--err-fg)" : notice.level === "warn" ? "var(--warn-fg)" : "var(--ink)" }}>
+          <div className="label" style={{ color: "inherit" }}>{notice.auto ? "Automatic notice" : "From the team"} · {new Date(notice.at).toISOString().slice(0, 16).replace("T", " ")} UTC</div>
+          <div style={{ fontSize: 16, lineHeight: 1.5 }}>{notice.text}</div>
+          {notice.until && <div style={{ fontSize: 13, opacity: 0.85 }}>Until {new Date(notice.until).toISOString().slice(0, 16).replace("T", " ")} UTC</div>}
         </div>
       )}
       {up.some((r) => r.pct != null) && (

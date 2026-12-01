@@ -85,3 +85,15 @@ Watch `/status` for one full cycle (5 min for guards, 30 min for refinance and y
 3. Env (Production): `NEXT_PUBLIC_SITE_URL=https://amphora.markets` and `CANONICAL_HOST=amphora.markets`, then redeploy.
    The old `amphora-seven.vercel.app` and `www` then forward permanently to the new address (path kept).
 4. Update the WalletConnect allowed origins and any webhook URLs to the new domain. Admin curl calls above work on either host.
+
+## Site announcement
+
+Shown on /status and as a banner across the site and app (not in embeds). Expires by itself when `hours` is given.
+
+```bash
+curl -X POST "$SITE/api/admin/notice" -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" \
+  -d '{"text":"Scheduled maintenance 14:00–14:30 UTC: automations pause briefly.","level":"info","link":"/status","hours":3}'
+curl -X DELETE "$SITE/api/admin/notice" -H "authorization: Bearer $ADMIN_SECRET"
+```
+
+Levels: `info` (grey), `warn` (amber), `down` (red, cannot be dismissed). While keepers are paused and no announcement is set, the pause reason is shown automatically.

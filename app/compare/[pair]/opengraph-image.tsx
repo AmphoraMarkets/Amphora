@@ -1,12 +1,11 @@
 import { pageImage, OG_SIZE } from "@/lib/ogPage";
-import { LENDERS, PAIRS, compareData, parsePair } from "@/lib/compare";
+import { LENDERS, compareData, parsePair } from "@/lib/compare";
 
 export const runtime = "nodejs";
 export const revalidate = 300;
 export const size = OG_SIZE;
 export const contentType = "image/png";
 export const alt = "Lender comparison on Amphora";
-export function generateStaticParams() { return PAIRS.map((pair) => ({ pair })); }
 
 export default async function Image({ params }: { params: Promise<{ pair: string }> }) {
   const p = parsePair((await params).pair);
