@@ -15,6 +15,7 @@ import InstallApp from "@/components/app/InstallApp";
 import type { LenderPosition } from "@/lib/aave";
 import type { FelixTrove } from "@/lib/felix";
 import dynamic from "next/dynamic";
+const HealthHistory = dynamic(() => import("@/components/app/HealthHistory"), { ssr: false });
 const LiquidationWatch = dynamic(() => import("@/components/app/LiquidationWatch"), { ssr: false });
 const LenderHealth = dynamic(() => import("@/components/app/LenderHealth"), { ssr: false });
 const FelixTroves = dynamic(() => import("@/components/app/FelixTroves"), { ssr: false });
@@ -181,6 +182,13 @@ export default function Dashboard() {
           {address && <NetInterest wallet={address} />}
           {address && loans.data && <ExitCost positions={loans.data.positions} felix={loans.data.felix} morpho={loans.data.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
           {address && loans.data && <MyCascade positions={loans.data.positions} felix={loans.data.felix} morpho={loans.data.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
+          {address && loans.data && ((loans.data.positions ?? []).some((p) => p.debtUsd > 1) || !!loans.data.felix?.length || !!loans.data.morpho?.some((m) => m.debt > 0)) && (
+            <HealthHistory wallet={address} names={Object.fromEntries([
+              ...loans.data.positions.map((p) => [`aave:${p.id}`, p.name]),
+              ...(loans.data.felix ?? []).map((t) => [`felix:${t.id}`, `Felix ${t.branch}`]),
+              ...(loans.data.morpho ?? []).map((m) => [`morpho:${m.market.id}`, `Morpho ${m.market.collateral.symbol}/${m.market.loan.symbol}`])
+            ])} />
+          )}
           {address && loans.data && <StressTest positions={loans.data.positions} felix={loans.data.felix} morpho={loans.data.morpho} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} />}
           {address && <HealthAlerts wallet={address} hasDebt={(loans.data?.positions ?? []).some((p) => p.debtUsd > 1) || !!loans.data?.felix?.length || !!loans.data?.morpho?.some((m) => m.debt > 0)} />}
         </div>

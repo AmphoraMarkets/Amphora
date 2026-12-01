@@ -12,6 +12,7 @@ import { AAVE_MARKETS } from "./aave";
 import { monitor } from "./status";
 import type { ParamEvent } from "./paramWatch";
 import { chanceWords, liqChance, realizedVol } from "./liqOdds";
+import { recordHealth } from "./healthHistory";
 
 /**
  * Borrow-rate alerts delivered as Web Push. Subscriptions and their rules live in one private blob.
@@ -165,7 +166,7 @@ export async function runHealth() {
     for (const r of e.rules) {
       if (r.type === "odds") {
         if (!memo.has(r.wallet) && memo.size >= 300) continue;
-        if (!memo.has(r.wallet)) memo.set(r.wallet, loansOf(r.wallet));
+        if (!memo.has(r.wallet)) memo.set(r.wallet, loansOf(r.wallet).then(async (l) => { await recordHealth(r.wallet, Object.fromEntries(l.map((x) => [x.rescue, x.hf]))).catch(() => {}); return l; }));
         vols ??= await Promise.all((["HYPE", "BTC", "ETH"] as const).map((c) => realizedVol(c).then((v) => [c, v.dailyVol] as const).catch(() => [c, 0] as const))).then((x) => new Map(x));
         const top = (await memo.get(r.wallet)!).map((l) => ({ l, p: loanOdds(l, vols!) })).sort((a, b) => b.p - a.p)[0];
         checked++;
@@ -182,7 +183,7 @@ export async function runHealth() {
       }
       if (r.type !== "health") continue;
       if (!memo.has(r.wallet) && memo.size >= 300) continue;
-      if (!memo.has(r.wallet)) memo.set(r.wallet, loansOf(r.wallet));
+      if (!memo.has(r.wallet)) memo.set(r.wallet, loansOf(r.wallet).then(async (l) => { await recordHealth(r.wallet, Object.fromEntries(l.map((x) => [x.rescue, x.hf]))).catch(() => {}); return l; }));
       const worst = (await memo.get(r.wallet)!).sort((a, b) => a.hf - b.hf)[0];
       checked++;
       if (!worst || worst.hf >= r.hf) continue;

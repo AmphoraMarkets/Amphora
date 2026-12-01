@@ -8,6 +8,8 @@ import { Mark } from "../Mark";
 import WalletButton from "./WalletButton";
 import { useState } from "react";
 import { Sheet } from "./Sheet";
+import HealthHistory from "./HealthHistory";
+import type { HealthPoint } from "@/lib/healthHistory";
 import type { LenderPosition } from "@/lib/aave";
 import type { ClearinghouseState } from "@/lib/hl";
 
@@ -56,6 +58,20 @@ function DemoLoanSheet({ p, px, onClose }: { p: LenderPosition; px: number; onCl
       </div>
     </Sheet>
   );
+}
+
+/** A made-up 30-day hourly health path ending at today's demo health, for the demo chart. */
+function demoHistory(ps: LenderPosition[]): HealthPoint[] {
+  const now = Date.now(), n = 30 * 24;
+  return Array.from({ length: n }, (_, i) => {
+    const k = n - 1 - i, t = now - k * 3600_000;
+    const loans: Record<string, number> = {};
+    ps.forEach((p, j) => {
+      const wave = Math.sin(k / (40 + j * 17)) * 0.22 + Math.sin(k / 9 + j) * 0.05 - (k > 300 && k < 420 ? 0.35 * Math.sin(((k - 300) / 120) * Math.PI) : 0);
+      loans[`aave:${p.id}`] = Math.max(1.05, (p.healthFactor ?? 1.5) * (1 + wave * (k / n)));
+    });
+    return { t, loans };
+  });
 }
 
 export default function DemoDashboard({ onExit }: { onExit: () => void }) {
@@ -134,6 +150,7 @@ export default function DemoDashboard({ onExit }: { onExit: () => void }) {
         <span className="num" style={{ fontWeight: 600, color: "var(--aqua-deep)" }}>~{vaultApy}%</span>
       </div>
 
+      <HealthHistory wallet="demo" names={{ "aave:hyperlend": "HyperLend", "aave:hypurrfi": "HypurrFi" }} demo={demoHistory(positions)} />
       <CombinedRisk perps={perps} mids={mids} positions={positions} />
       <StressTest positions={positions} mids={mids} />
       <ExitCost positions={positions} mids={mids} />
