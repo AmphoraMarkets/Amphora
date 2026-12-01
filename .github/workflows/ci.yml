@@ -57,7 +57,7 @@ jobs:
       - run: npx hardhat test
       # Static analysis: any new Medium or High finding fails CI. Findings already reviewed one by one are listed in
       # slither.db.json (reasons in contracts/SLITHER.md); after changing a contract, re-review and refresh that file.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - name: Slither (fails on new Medium / High findings)
         run: |
