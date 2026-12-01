@@ -16,7 +16,7 @@ import { runAaveGuard } from "@/lib/aaveGuard";
 import { runFelixGuard } from "@/lib/felixGuard";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 300; // keeper sends wait for HyperEVM big blocks (about one a minute)
 
 /** Runs every 5 minutes from Vercel Schedules: liquidation push alerts, price alerts, the radar index, the soft-liquidation keeper and self-monitoring. */
 export async function GET(req: Request) {

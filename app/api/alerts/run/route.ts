@@ -23,7 +23,7 @@ import { pauseState } from "@/lib/killSwitch";
 import { recordRuns } from "@/lib/keeperLog";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 300; // keeper sends wait for HyperEVM big blocks (about one a minute)
 
 /** Runs every 30 minutes from Vercel Schedules: rate alerts, withdrawal-risk alerts, rate history, and the on-chain risk oracle on Elysium. */
 export async function GET(req: Request) {
