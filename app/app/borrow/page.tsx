@@ -16,6 +16,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { pct, usd, num } from "@/lib/format";
 import Ticker from "@/components/app/Ticker";
+import { chanceWords, liqChance, type Vol } from "@/lib/liqOdds";
 import RateHistory from "@/components/app/RateHistory";
 import RateAlerts from "@/components/app/RateAlerts";
 import { GRADE_PENALTY, GradeBadge, useGrades } from "@/components/app/GradeBadge";
@@ -73,6 +74,9 @@ function BorrowInner() {
   const collUsd = qty * price;
   const borrowUsd = (collUsd * ltv) / 100;
   const liqPrice = liq && qty ? borrowUsd / (qty * liq) : 0;
+  const vols = useQuery({ queryKey: ["vol"], queryFn: async () => (await (await fetch("/api/vol")).json()) as { vols: Vol[] }, staleTime: 3600e3 });
+  const sigma = vols.data?.vols.find((v) => v.coin === rc.coin)?.dailyVol ?? 0;
+  const odds = (d: number) => (sigma && liqPrice && price ? liqChance(price, liqPrice, sigma, d) : null);
   // Rate impact: how this borrow's size moves each lender's variable rate (debounced, size rounded to 2 digits).
   const [sizeKey, setSizeKey] = useState(0);
   useEffect(() => {
@@ -160,6 +164,10 @@ function BorrowInner() {
             <Stat label={`You borrow (${borrow})`} value={num(borrowUsd, 0)} />
             <Stat label={`Liquidation price (${collateral})`} value={liqPrice ? usd(liqPrice) : "—"} />
           </div>
+          {depth === "ok" && odds(30) != null && (() => {
+            const m = odds(30)!, w = odds(7)!;
+            return <div style={{ fontSize: 13, lineHeight: 1.5, color: m >= 0.1 ? "var(--err-fg)" : m >= 0.02 ? "var(--warn-fg)" : "var(--ink-2)" }}>Chance {collateral} touches the liquidation price: <b className="num">{chanceWords(w)}</b> in 7 days, <b className="num">{chanceWords(m)}</b> in 30, at its last 60 days of volatility. Sharp crashes make the real odds higher.</div>;
+          })()}
           {liqPct > 0 && ltv > safe * 100 && <div style={{ background: "var(--err-bg)", color: "var(--err-fg)", borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.5 }}>This is above Amphora&apos;s safe limit for {collateral}. A lender may allow it, but a liquidation could move the market more than {2}%.</div>}
         </div>
       </div>
