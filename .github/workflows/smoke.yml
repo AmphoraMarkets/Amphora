@@ -1,0 +1,39 @@
+name: Live site test
+
+# Every hour: open the live site on a phone and check that a visitor can load the landing page, see lender offers
+# in Borrow, open Earn, search, call the API and render share images. The result is posted to /status (Jobs).
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: smoke
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SMOKE_URL: https://amphora-seven.vercel.app
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Test the live site
+        id: run
+        run: npx playwright test -c playwright.smoke.config.ts
+      - name: Report to /status
+        if: always()
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::warning::CRON_SECRET secret not set; result not posted to /status"; exit 0; fi
+          ok=$([ "${{ steps.run.outcome }}" = "success" ] && echo true || echo false)
+          failed=$(jq -c '[.. | objects | select(has("specs")) | .specs[] | select(.ok == false) | .title]' smoke-results.json 2>/dev/null || echo '[]')
+          curl -sf -m 20 -X POST "$SMOKE_URL/api/smoke" -H "authorization: Bearer $CRON_SECRET" -H "content-type: application/json" -d "{\"ok\":$ok,\"failed\":$failed}"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: smoke-traces, path: test-results, retention-days: 7 }

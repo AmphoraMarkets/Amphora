@@ -30,7 +30,8 @@ const beatPath = (job: string) => `status/beat-${job}.json`;
 const JOBS: { id: string; name: string; everyMin: number }[] = [
   { id: "health", name: "Liquidation alerts and radar index (every 5 min)", everyMin: 5 },
   { id: "rates", name: "Rate alerts (every 30 min)", everyMin: 30 },
-  { id: "digest", name: "Weekly digest (Mondays)", everyMin: 7 * 24 * 60 }
+  { id: "digest", name: "Weekly digest (Mondays)", everyMin: 7 * 24 * 60 },
+  { id: "smoke", name: "Live site test: pages, Borrow, Earn, API (hourly)", everyMin: 60 }
 ];
 
 const hasBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
@@ -52,9 +53,9 @@ export async function lastBeats(): Promise<Record<string, number | null>> {
 }
 
 /** Scheduled jobs call this at the end of each run. */
-export async function beat(job: string, ok = true) {
+export async function beat(job: string, ok = true, note?: string) {
   if (!hasBlob()) return;
-  await writeJson(beatPath(job), { at: Date.now(), ok }).catch(() => {});
+  await writeJson(beatPath(job), { at: Date.now(), ok, ...(note ? { note: note.slice(0, 200) } : {}) }).catch(() => {});
 }
 
 async function timed<T>(fn: () => Promise<T>, ms = 10_000): Promise<{ v?: T; ms: number; err?: string }> {
@@ -78,7 +79,7 @@ export async function runChecks(): Promise<Check[]> {
     timed(() => pendleMarkets()),
     timed(() => readIndex()),
     timed(async () => RISK_ORACLE ? ely.readContract({ address: RISK_ORACLE as Address, abi: riskOracleAbi, functionName: "latest", args: [assetKey("HYPE")] }) : null),
-    ...JOBS.map((j) => timed(() => readJson<{ at: number; ok: boolean }>(beatPath(j.id))))
+    ...JOBS.map((j) => timed(() => readJson<{ at: number; ok: boolean; note?: string }>(beatPath(j.id))))
   ]);
   const now = Date.now() / 1000;
   const out: Check[] = [];
@@ -135,7 +136,7 @@ export async function runChecks(): Promise<Check[]> {
     const b = beats[i].v;
     if (!b) return out.push({ id: `job-${j.id}`, name: j.name, group: "Jobs", status: "off", detail: "waiting for its first recorded run" });
     const late = (Date.now() - b.at) / 60_000;
-    out.push({ id: `job-${j.id}`, name: j.name, group: "Jobs", status: !b.ok ? "degraded" : late < j.everyMin * 3 ? "ok" : late < j.everyMin * 12 ? "degraded" : "down", detail: `last run ${ago(late * 60)} ago${b.ok ? "" : " · finished with errors"}` });
+    out.push({ id: `job-${j.id}`, name: j.name, group: "Jobs", status: !b.ok ? "degraded" : late < j.everyMin * 3 ? "ok" : late < j.everyMin * 12 ? "degraded" : "down", detail: `last run ${ago(late * 60)} ago${b.ok ? "" : ` · ${b.note ?? "finished with errors"}`}` });
   });
   return out;
 }
