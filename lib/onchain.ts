@@ -4,16 +4,18 @@ import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, PORTFOLIO_TOKENS, dataP
 import { LENDERS } from "./rates";
 import { FELIX, borrowerOpsAbi, felixPrice, troveManagerAbi, troveNftAbi, type FelixBranch, type FelixTrove } from "./felix";
 
-// The official public RPC rate-limits bursts (every keeper runs in the same 5-minute job), so the server falls back to
-// other public nodes until a private RPC is set. A pinned NEXT_PUBLIC_HYPEREVM_RPC (tests use a fork) is used alone.
-const RPCS = process.env.NEXT_PUBLIC_HYPEREVM_RPC ? [] : ["https://rpc.hypurrscan.io", "https://hyperliquid.drpc.org"];
-/** Transport for keeper wallet clients: the client's own node when it has one (tests), else the same fallback list. */
+// Server-side HyperEVM nodes, in order: the private RPC (HYPEREVM_RPC_URL, server-only so its key never reaches the
+// browser), the official public node, then other public nodes. The public ones rate-limit the 5-minute keeper burst,
+// so they are fallbacks only. A pinned NEXT_PUBLIC_HYPEREVM_RPC (tests use a fork) is used alone.
+const PINNED = !!process.env.NEXT_PUBLIC_HYPEREVM_RPC;
+const NODES: (string | undefined)[] = PINNED ? [undefined] : [...(process.env.HYPEREVM_RPC_URL ? [process.env.HYPEREVM_RPC_URL] : []), undefined, "https://rpc.hypurrscan.io", "https://hyperliquid.drpc.org"];
+/** Transport for keeper wallet clients: the client's own node when it has one (tests), else the same node list. */
 export function sendTransport(client: { transport?: { url?: string } }, opts: { timeout?: number } = {}) {
   const url = client.transport?.url;
-  if (url || !RPCS.length) return http(url, opts);
-  return fallback([http(undefined, opts), ...RPCS.map((u) => http(u, opts))]);
+  if (url || PINNED) return http(url, opts);
+  return fallback(NODES.map((u) => http(u, opts)));
 }
-export const evm = createPublicClient({ chain: hyperEvm, transport: RPCS.length ? fallback([http(undefined, { retryCount: 1 }), ...RPCS.map((u) => http(u, { retryCount: 1 }))]) : http() });
+export const evm = createPublicClient({ chain: hyperEvm, transport: PINNED ? http() : fallback(NODES.map((u) => http(u, { retryCount: 1 }))) });
 
 /** `room`: for a borrow reserve with a cap, how many tokens can still be borrowed before the cap refuses new loans. */
 export type ReserveStatus = { open: boolean; reason?: string; room?: number };
