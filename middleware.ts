@@ -30,7 +30,7 @@ const hits = new Map<string, { n: number; reset: number }>();
 export async function middleware(req: NextRequest) {
   const path = req.nextUrl.pathname;
   // Scheduled jobs authenticate with CRON_SECRET and must never be throttled.
-  if (path.startsWith("/api/alerts/") && req.headers.get("authorization")) return NextResponse.next();
+  if ((path.startsWith("/api/alerts/") || path === "/api/route-canary") && req.headers.get("authorization")) return NextResponse.next();
   if (req.method === "OPTIONS") return NextResponse.next();
   // The live stream re-reads Amphora's own endpoints from the server; those reads were already limited at connect.
   const internal = process.env.CRON_SECRET && req.headers.get("x-amphora-internal") === process.env.CRON_SECRET;

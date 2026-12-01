@@ -12,6 +12,7 @@ import { KEEPER_JOBS, readRuns } from "./keeperLog";
 import { pauseState } from "./killSwitch";
 import { errorsToday } from "./clientErrors";
 import { checkRoles } from "./contractWatch";
+import { readCanary } from "./routeCanary";
 
 /**
  * Public status: each dependency Amphora relies on is probed, and the scheduled jobs leave a heartbeat.
@@ -31,7 +32,8 @@ const JOBS: { id: string; name: string; everyMin: number }[] = [
   { id: "health", name: "Liquidation alerts and radar index (every 5 min)", everyMin: 5 },
   { id: "rates", name: "Rate alerts (every 30 min)", everyMin: 30 },
   { id: "digest", name: "Weekly digest (Mondays)", everyMin: 7 * 24 * 60 },
-  { id: "smoke", name: "Live site test: pages, Borrow, Earn, API (hourly)", everyMin: 60 }
+  { id: "smoke", name: "Live site test: pages, Borrow, Earn, API (hourly)", everyMin: 60 },
+  { id: "routes", name: "Keeper swap routes simulated on live HyperEVM (hourly)", everyMin: 60 }
 ];
 
 const hasBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
@@ -128,6 +130,10 @@ export async function runChecks(): Promise<Check[]> {
     const status: Level = late > j.everyMin * 12 ? "down" : r.failed > 0 || late > j.everyMin * 3 ? "degraded" : "ok";
     out.push({ id: `k-${j.id}`, name: j.name, group: "Keepers", status, detail: `last run ${ago(late * 60)} ago · ${r.note ?? `${r.checked} checked, ${r.acted} acted${r.failed ? `, ${r.failed} failed` : ""}`}` });
   }
+  // Keeper swap routes: the hourly canary executes each route as an eth_call on live state.
+  const canary = await readCanary();
+  if (canary && Date.now() - canary.at < 3 * 3600_000) for (const r of canary.results)
+    out.push({ id: `route-${r.name.split(" (")[0].replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, name: `Swap route ${r.name}`, group: "Routing", status: r.ok ? "ok" : "degraded", detail: r.detail });
   // Roles on Amphora's own contracts: an unexpected owner or keeper change is treated as an outage.
   const roles = await timed(() => checkRoles(), 15_000);
   if (roles.err) out.push({ id: "roles", name: "Contract roles", group: "Contracts", status: "degraded", ms: roles.ms, detail: roles.err });

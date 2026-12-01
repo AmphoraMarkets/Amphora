@@ -16,6 +16,11 @@
       "schedule": "47 0 * * 1",
       "path": "/api/alerts/digest",
       "requestMethod": "GET"
+    },
+    "route-canary": {
+      "schedule": "41 * * * *",
+      "path": "/api/route-canary",
+      "requestMethod": "GET"
     }
   }
 }
