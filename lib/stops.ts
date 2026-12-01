@@ -2,7 +2,7 @@ import { createWalletClient, http, type Address, type Hex, type PublicClient } f
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { MORPHO, STOPS, morphoAbi, stopsAbi, toParams } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
 import { swapBuild, swapQuote } from "./swap";
@@ -61,7 +61,7 @@ export async function runStops(opts: { client?: PublicClient; send?: boolean; pa
           const sim = await client.simulateContract({ account, address: stops, abi: stopsAbi, functionName: "execute", args });
           if (!opts.send) { results.push({ user: p.user, market: m.id, status: "simulated" }); done = true; break; }
           const est = await client.estimateContractGas({ account, address: stops, abi: stopsAbi, functionName: "execute", args });
-          const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
+          const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 180_000 }) });
           const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
           const rc = await client.waitForTransactionReceipt({ hash });
           results.push({ user: p.user, market: m.id, status: rc.status, hash }); done = true; break;

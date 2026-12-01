@@ -3,7 +3,7 @@ import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
-import { borrowCapFull, evm } from "./onchain";
+import { borrowCapFull, evm, sendTransport } from "./onchain";
 import { AAVE_MARKETS, reserveTokensAbi } from "./aave";
 import { AUTO_REFI, MORPHO, autoRefiAbi, morphoAbi, toParams, type MarketParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
@@ -109,7 +109,7 @@ export async function runAutoRefi(opts: { client?: PublicClient; send?: boolean;
           const sim = await client.simulateContract({ account, address: ar, abi: autoRefiAbi, ...call } as never);
           if (!opts.send) { st = `would move ${from.kind === "aave" ? from.id : from.name} → ${v.kind === "aave" ? v.id : v.name}`; break; }
           const est = await client.estimateContractGas({ account, address: ar, abi: autoRefiAbi, ...call } as never);
-          const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
+          const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 180_000 }) });
           const hash = await wallet.writeContract({ ...(sim as { request: object }).request, gas: (est * 14n) / 10n } as never);
           st = `${(await client.waitForTransactionReceipt({ hash })).status}: ${from.kind === "aave" ? from.id : from.name} → ${v.kind === "aave" ? v.id : v.name} ${hash}`;
           break;

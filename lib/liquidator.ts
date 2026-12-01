@@ -1,7 +1,7 @@
 import { createWalletClient, http, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { MORPHO, morphoAbi, oracleAbi, toParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
 import { readIndex, morphoPair } from "./borrowerIndex";
@@ -79,7 +79,7 @@ export async function runLiquidator(opts: { client?: PublicClient; send?: boolea
           const sim = await client.simulateContract({ account, address: liquidator, abi: liquidatorAbi, functionName: "run", args });
           if (!opts.send) { results.push({ ...base, status: "simulated", profit: String(sim.result) }); done = true; break; }
           const est = await client.estimateContractGas({ account, address: liquidator, abi: liquidatorAbi, functionName: "run", args });
-          const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
+          const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 180_000 }) });
           const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
           const rc = await client.waitForTransactionReceipt({ hash });
           if (rc.status === "success") { const amt = Number(sim.result) / 10 ** c.market.loan.decimals; await recordEarning({ kind: "liquidation", tx: hash, market: `${c.market.collateral.symbol}/${c.market.loan.symbol}`, earnedUsd: amt * (c.market.loan.priceUsd || 1), token: c.market.loan.symbol, amount: amt }, rc); }

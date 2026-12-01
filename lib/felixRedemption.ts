@@ -3,7 +3,7 @@ import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { FELIX, FELIX_MIN_RATE, delegateAbi, hintHelpersAbi, troveManagerAbi, type FelixBranch } from "./felix";
 export { delegateAbi };
 
@@ -117,7 +117,7 @@ export async function runAutoRate(opts: { send?: boolean; client?: PublicClient 
       const args = [BigInt(a.id), newRate, 0n, 0n, (fee * 105n) / 100n + 1n] as const;
       if (!opts.send) { results.push({ branch: a.branch, id: a.id, from: t.rate, to: want, status: "would adjust" }); continue; }
       const sim = await client.simulateContract({ account, address: b.bo, abi: delegateAbi, functionName: "adjustTroveInterestRate", args });
-      const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 120_000 }) });
+      const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 120_000 }) });
       const hash = await wallet.writeContract(sim.request);
       const rc = await client.waitForTransactionReceipt({ hash });
       memo.delete(a.branch);

@@ -2,7 +2,7 @@ import { createWalletClient, http, parseAbi, type Address, type Hex, type Public
 import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { MORPHO, morphoAbi, toParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
 import { grades } from "./grades";
@@ -90,7 +90,7 @@ export async function runCurator(opts: { client?: PublicClient; send?: boolean; 
   const client = opts.client ?? (evm as unknown as PublicClient);
   if (opts.send) { const g = await gasGuard(client); if (g) return { skipped: g }; }
   const account = privateKeyToAccount(key);
-  const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 120_000 }) });
+  const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 120_000 }) });
   const actions: string[] = [];
   const write = async (functionName: "submitCap" | "acceptCap" | "setSupplyQueue" | "reallocate", args: readonly unknown[], label: string) => {
     if (!opts.send) { actions.push(`would ${label}`); return; }

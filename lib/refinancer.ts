@@ -3,7 +3,7 @@ import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { MORPHO, REFINANCER, morphoAbi, oracleAbi, refinancerAbi, toParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
 import { eachLimit, memo } from "./keeperPool";
@@ -101,7 +101,7 @@ export async function runRefinancer(opts: { client?: PublicClient; send?: boolea
       const sim = await client.simulateContract({ account, address: refinancer, abi: refinancerAbi, functionName: "refinance", args });
       if (!opts.send) { results.push({ ...base, status: "simulated" }); continue; }
       const est = await client.estimateContractGas({ account, address: refinancer, abi: refinancerAbi, functionName: "refinance", args });
-      const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
+      const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 180_000 }) });
       const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
       const rc = await client.waitForTransactionReceipt({ hash });
       results.push({ ...base, status: rc.status, hash });

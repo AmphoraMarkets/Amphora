@@ -2,7 +2,7 @@ import { createWalletClient, http, type Address, type Hex, type PublicClient } f
 import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { RATE_ORDER, rateOrderAbi } from "./morpho";
 import { logAction } from "./keeperLog";
 import { canaryAllows } from "./killSwitch";
@@ -30,7 +30,7 @@ export async function runRateOrders(opts: { client?: PublicClient; send?: boolea
       const sim = await client.simulateContract({ account, address: ro, abi: rateOrderAbi, functionName: "fill", args: [BigInt(id)] });
       if (!opts.send) { results.push({ id, status: "fillable" }); continue; }
       const est = await client.estimateContractGas({ account, address: ro, abi: rateOrderAbi, functionName: "fill", args: [BigInt(id)] });
-      const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
+      const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 180_000 }) });
       const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
       const st = `${(await client.waitForTransactionReceipt({ hash })).status} ${hash}`;
       results.push({ id, status: st });

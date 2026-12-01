@@ -1,10 +1,19 @@
-import { createPublicClient, formatUnits, http, type Address, type PublicClient } from "viem";
+import { createPublicClient, fallback, formatUnits, http, type Address, type PublicClient } from "viem";
 import { hyperEvm } from "./chains";
 import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, PORTFOLIO_TOKENS, dataProviderAbi, poolAbi, userReserveAbi, type LenderPosition } from "./aave";
 import { LENDERS } from "./rates";
 import { FELIX, borrowerOpsAbi, felixPrice, troveManagerAbi, troveNftAbi, type FelixBranch, type FelixTrove } from "./felix";
 
-export const evm = createPublicClient({ chain: hyperEvm, transport: http() });
+// The official public RPC rate-limits bursts (every keeper runs in the same 5-minute job), so the server falls back to
+// other public nodes until a private RPC is set. A pinned NEXT_PUBLIC_HYPEREVM_RPC (tests use a fork) is used alone.
+const RPCS = process.env.NEXT_PUBLIC_HYPEREVM_RPC ? [] : ["https://rpc.hypurrscan.io", "https://hyperliquid.drpc.org"];
+/** Transport for keeper wallet clients: the client's own node when it has one (tests), else the same fallback list. */
+export function sendTransport(client: { transport?: { url?: string } }, opts: { timeout?: number } = {}) {
+  const url = client.transport?.url;
+  if (url || !RPCS.length) return http(url, opts);
+  return fallback([http(undefined, opts), ...RPCS.map((u) => http(u, opts))]);
+}
+export const evm = createPublicClient({ chain: hyperEvm, transport: RPCS.length ? fallback([http(undefined, { retryCount: 1 }), ...RPCS.map((u) => http(u, { retryCount: 1 }))]) : http() });
 
 /** `room`: for a borrow reserve with a cap, how many tokens can still be borrowed before the cap refuses new loans. */
 export type ReserveStatus = { open: boolean; reason?: string; room?: number };

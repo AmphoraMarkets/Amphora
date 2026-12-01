@@ -2,7 +2,7 @@ import { createWalletClient, encodeAbiParameters, http, keccak256, parseAbi, typ
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { AAVE_GUARD, AAVE_MARKETS, aaveGuardAbi, dataProviderAbi, poolAbi, reserveTokensAbi } from "./aave";
 import { swapBuild, swapQuote } from "./swap";
 import { logAction } from "./keeperLog";
@@ -48,7 +48,7 @@ export async function runAaveGuard(opts: { client?: PublicClient; send?: boolean
     const sim = await client.simulateContract({ account, address: guard, abi: aaveGuardAbi, functionName, args: args as never });
     if (!opts.send) return "simulated";
     const est = await client.estimateContractGas({ account, address: guard, abi: aaveGuardAbi, functionName, args: args as never });
-    const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
+    const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 180_000 }) });
     const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
     return (await client.waitForTransactionReceipt({ hash })).status + ` ${hash}`;
   });

@@ -1,7 +1,7 @@
 import { createWalletClient, http, parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { MORPHO, morphoAbi, oracleAbi, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
 import { PRE_LIQ_FACTORY, preLiqFactoryAbi, preLiquidation } from "./preLiquidation";
@@ -114,7 +114,7 @@ export async function runKeeper(opts: { client?: PublicClient; send?: boolean; p
       if (b && b.expectedProfit < b.minProfit) { results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: "unprofitable" }); continue; }
       if (!sim) throw lastErr ?? new Error("simulation failed");
       if (!opts.send) { results.push({ borrower: c.borrower, market: c.market.id, ltv: c.ltv, status: "simulated", profit: String(sim.result) }); continue; }
-      const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
+      const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 180_000 }) });
       // Aggregator routes touch many pools; the estimate is often tight, so send with headroom.
       const est = await client.estimateContractGas({ account, address: liquidator, abi: preLiquidatorAbi, functionName: "run", args: b!.args });
       const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });

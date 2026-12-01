@@ -2,7 +2,7 @@ import { createWalletClient, http, type Address, type Hex, type PublicClient } f
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { evm, sendTransport } from "./onchain";
 import { FELIX, FELIX_GUARD, FELIX_MIN_DEBT, felixGuardAbi, type FelixBranch } from "./felix";
 import { swapBuild, swapQuote } from "./swap";
 import { logAction } from "./keeperLog";
@@ -48,7 +48,7 @@ export async function runFelixGuard(opts: { client?: PublicClient; send?: boolea
     const sim = await client.simulateContract({ account, address: guard, abi: felixGuardAbi, functionName, args: args as never });
     if (!opts.send) return "simulated";
     const est = await client.estimateContractGas({ account, address: guard, abi: felixGuardAbi, functionName, args: args as never });
-    const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 180_000 }) });
+    const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: sendTransport(client as never, { timeout: 180_000 }) });
     const cap = 15_000_000n; // HyperEVM big blocks cap a transaction near 16.7M gas
     const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n > cap ? (est > cap ? est : cap) : (est * 14n) / 10n });
     console.log(`  ${functionName} gas estimate ${est}`);
