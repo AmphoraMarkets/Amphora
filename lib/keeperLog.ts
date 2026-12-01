@@ -39,7 +39,11 @@ export function summarize(r: unknown): KeeperRun {
   if (typeof o.error === "string") return { at: now, checked: 0, acted: 0, failed: 1, note: o.error.slice(0, 120) };
   const list = (Array.isArray(o.results) ? o.results : Array.isArray(o.actions) ? o.actions : []) as Record<string, unknown>[];
   const text = (x: Record<string, unknown>) => String(x.status ?? x.result ?? "");
-  return { at: now, checked: Number(o.checked ?? list.length) || list.length, acted: list.filter((x) => /0x[0-9a-f]{64}/i.test(text(x))).length, failed: list.filter((x) => /^(failed|error)/i.test(text(x))).length };
+  const bad = list.filter((x) => /^(failed|error)/i.test(text(x)));
+  // The first failure's reason goes on /status, so a failing job can be diagnosed without re-running it.
+  const why = bad.length ? text(bad[0]).replace(/\s+/g, " ").slice(0, 140) : undefined;
+  const checked = Number(o.checked ?? o.watched ?? list.length) || list.length;
+  return { at: now, checked, acted: list.filter((x) => /0x[0-9a-f]{64}/i.test(text(x))).length, failed: bad.length, ...(why ? { note: `${checked} checked, ${bad.length} failed: ${why}` } : {}) };
 }
 
 const DAILY = "keepers/daily-v1.json";
