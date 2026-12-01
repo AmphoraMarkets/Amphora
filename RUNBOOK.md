@@ -111,3 +111,29 @@ Deploys need about **28.6M gas** in total, and 10 of the 12 contracts are larger
 4. `KEY=$DEPLOYER_KEY npx tsx scripts/bigBlocks.mts --off` if the deployer will send ordinary transactions afterwards.
 5. Hand over: `SAFE=0x… node scripts/handover.js --network hyperevm`, then the Safe signs the accept batch.
 6. The keeper key also needs big blocks for flash-loan transactions: run step 2 with the keeper key.
+
+## Traffic spikes and the firewall
+
+Load test on 2026-12-01 from one machine (20 connections, 15 s per page): landing, Borrow, /compare, the share image
+and the v1 API answered at 500–700 requests a second with a median of 26 ms. After about a second Vercel's built-in
+DDoS mitigation started answering that single address with 403, so one client cannot flood the site; ordinary
+visitors are spread over many addresses and are not affected. No custom firewall rules are active.
+
+If an API client misbehaves after launch, stage these rules in **log** mode first, watch them for a day, then switch
+the action to `deny` (Vercel CLI, from the repository root after `vercel link`):
+
+```bash
+vercel firewall rules add "API burst per IP" \
+  --condition '{"type":"path","op":"pre","value":"/api/"}' \
+  --action rate_limit --rate-limit-window 60 --rate-limit-requests 600 \
+  --rate-limit-keys ip --rate-limit-action log --yes
+vercel firewall rules add "Admin API per IP" \
+  --condition '{"type":"path","op":"pre","value":"/api/admin"}' \
+  --action rate_limit --rate-limit-window 60 --rate-limit-requests 30 \
+  --rate-limit-keys ip --rate-limit-action log --yes
+vercel firewall diff                       # review
+vercel firewall publish --confirm-name amphora
+```
+
+The app also limits each IP per endpoint in `middleware.ts` (240 API calls a minute, 20 on /api/admin).
+Under an active attack, Attack Mode in the Vercel dashboard (Firewall → Attack Mode) challenges every unverified visitor.
