@@ -9,7 +9,7 @@ export function CopyCode({ text, style, className, dark = true }: { text: string
   };
   return (
     <div style={{ position: "relative" }}>
-      <pre className={className} style={{ ...style, paddingRight: 64 }}>{text}</pre>
+      <pre className={className} style={{ ...style, paddingRight: 100 }}>{text}</pre>
       <button
         type="button"
         onClick={copy}

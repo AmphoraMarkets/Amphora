@@ -37,7 +37,7 @@ export default function Markets() {
                 style={{ textAlign: "left", border: 0, background: "transparent", padding: 0, display: "flex", alignItems: "center", gap: 12, minHeight: 52, color: "var(--ink)", cursor: "pointer" }}>
                 <MiniVessel id={`mv-${r.coin}`} level={r.safeLtv / 0.7} color={color} />
                 <div style={{ flexGrow: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 17, fontWeight: 600 }}>{r.coin === "HYPE" && <Logo name="HYPE" size={20} />}{r.coin}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 17, fontWeight: 600 }}><Logo name={r.coin} size={20} />{r.coin}</div>
                   <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}><Ticker value={r.mid} format={(n) => usd(n)} /> · <span style={{ color: r.change24h >= 0 ? "var(--aqua-deep)" : "var(--err-fg)" }}>{r.change24h >= 0 ? "+" : ""}{pct(r.change24h)}</span></div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
