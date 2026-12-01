@@ -39,7 +39,9 @@ export async function GET(req: Request) {
       if (!(q.lender.id in AAVE_MARKETS) || !st) return { ...q, open: true, direct: false };
       const col = st.get(`${q.lender.id}:collateral:${c}`), bor = st.get(`${q.lender.id}:borrow:${b}`);
       const open = !!col?.open && !!bor?.open;
-      return { ...q, open, status: open ? undefined : `${!col?.open ? c : b} ${(!col?.open ? col?.reason : bor?.reason) ?? "unavailable"}`, direct: open && b in BORROW_TOKENS };
+      // A borrow cap close to full limits a loan as much as missing cash does: quote the smaller of the two.
+      const capped = open && bor?.room != null && (!(q.liquidityUsd > 0) || bor.room < q.liquidityUsd);
+      return { ...q, ...(capped ? { liquidityUsd: bor!.room!, note: [q.note, `borrow cap: ${Math.round(bor!.room!).toLocaleString("en-US")} ${b} left`].filter(Boolean).join(" · ") } : {}), open, status: open ? undefined : `${!col?.open ? c : b} ${(!col?.open ? col?.reason : bor?.reason) ?? "unavailable"}`, direct: open && b in BORROW_TOKENS };
     }).sort((x, y) => Number(y.open) - Number(x.open) || x.borrowApy - y.borrowApy);
     return NextResponse.json(
       { collateral: c, borrow: b, quotes, supply: supplyApys(rows).slice(0, 6), source: "DefiLlama yields API", updatedAt: Date.now() },

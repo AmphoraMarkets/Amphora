@@ -6,7 +6,8 @@ import { FELIX, borrowerOpsAbi, felixPrice, troveManagerAbi, troveNftAbi, type F
 
 export const evm = createPublicClient({ chain: hyperEvm, transport: http() });
 
-export type ReserveStatus = { open: boolean; reason?: string };
+/** `room`: for a borrow reserve with a cap, how many tokens can still be borrowed before the cap refuses new loans. */
+export type ReserveStatus = { open: boolean; reason?: string; room?: number };
 let memo: { at: number; map: Map<string, ReserveStatus> } | null = null;
 
 /** Whether each lender/asset reserve can take new supply and borrows right now (not frozen, paused or disabled). */
@@ -32,7 +33,8 @@ export async function reserveStatuses(): Promise<Map<string, ReserveStatus>> {
           const supplyFull = !!caps && !!data && caps[1] > 0n && data[2] >= (caps[1] * unit * 999n) / 1000n;
           const reason = !active ? "inactive" : paused ? "paused" : frozen ? "frozen" : role === "collateral" && !canCollateral ? "not collateral" : role === "borrow" && !canBorrow ? "borrowing off"
             : role === "borrow" && borrowFull ? "borrow cap reached" : role === "collateral" && supplyFull ? "supply cap reached" : undefined;
-          map.set(`${id}:${role}:${key}`, { open: !reason, reason });
+          const room = role === "borrow" && caps && data && caps[0] > 0n ? Math.max(0, Number(caps[0] * unit - data[3] - data[4]) / Number(unit)) : undefined;
+          map.set(`${id}:${role}:${key}`, { open: !reason, reason, ...(room != null ? { room } : {}) });
         } catch {
           map.set(`${id}:${role}:${key}`, { open: false, reason: "not listed" });
         }
