@@ -1,0 +1,130 @@
+{
+  "AmphoraProtector": {
+    "address": "0x523E1Af5654C36d1e7A69Da7e03a2B1314fF6819",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0"
+    ],
+    "tx": "0xa8113a46de97b4be7d18c5324f6893732f64dae442ab1015c8cf5ebc68db6ebc",
+    "at": "2026-12-01T11:50:04.507Z",
+    "verified": true
+  },
+  "AmphoraStops": {
+    "address": "0xCFD3e4834c1D9D9d4e64Eeb5AF34728E4C04282f",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0"
+    ],
+    "tx": "0xbe09f64724d624c33893d9557285a327aa25fd5c83baa54c09897facc1118c2d",
+    "at": "2026-12-01T11:51:04.952Z",
+    "verified": true
+  },
+  "AmphoraRefinancer": {
+    "address": "0x3601fFAb67019Cb1a804d60c4Eb3635a2ae7894E",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0"
+    ],
+    "tx": "0x32100af53dd18d050fcfd4acde2f268029cdcf7aafb4ed07e3c3737d64735101",
+    "at": "2026-12-01T11:52:05.578Z",
+    "verified": true
+  },
+  "AmphoraMorphoSwap": {
+    "address": "0xFCf3753976f401C514211A24f3294F1794D7042E",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5"
+    ],
+    "tx": "0xf8ea37063df739a8eebd1ae1c90af68ba9f28c8ad4162d1bcd6eb6e6b56fa363",
+    "at": "2026-12-01T11:53:01.390Z",
+    "verified": true
+  },
+  "AmphoraMigrator": {
+    "address": "0xFda12Fc23f7A6B844861911aFD47b6a913E4dFe0",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5"
+    ],
+    "tx": "0x95207be38a60907f79b1800af92ad7d50b72581052d33706385c6e14de17d161",
+    "at": "2026-12-01T11:59:03.395Z",
+    "verified": true
+  },
+  "AmphoraAaveGuard": {
+    "address": "0x05Da6366390C51248628f3c26766630EB6aB8D1c",
+    "args": [
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0"
+    ],
+    "tx": "0x76b7f4a95a4171012c33f7ccbd5999ec07882a390fdaaf57a2320205618d12a4",
+    "at": "2026-12-01T12:02:04.275Z",
+    "verified": true
+  },
+  "AmphoraFelixGuard": {
+    "address": "0x6e1Cf97AAad2624Ed289621D45AF84157D6873A8",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+      "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+      "0x02c6a2fA58cC01A18B8D9E00eA48d65E4dF26c70",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0"
+    ],
+    "tx": "0xe6479f5b6a7a7118cc9062db51fb59a2b050b9ba58684d5682ed56fb3fab6a78",
+    "at": "2026-12-01T12:05:04.421Z",
+    "verified": true
+  },
+  "AmphoraAutoRefi": {
+    "address": "0x0D252Ec5cB7fD15Ce762b14544b242d61CbF44Bb",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0"
+    ],
+    "tx": "0xb39699d29857b95d32de04df41da308fe06e235808e485f42e977155650430a0",
+    "at": "2026-12-01T12:08:04.920Z",
+    "verified": true
+  },
+  "AmphoraAutoYield": {
+    "address": "0x95156eF9CF5280762Dc9e3Bf30708C6458C2a99b",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0"
+    ],
+    "tx": "0xb82ec2e981a331b1ecde74f414317c6d5b81844fda507320b5ae70a8df74e059",
+    "at": "2026-12-01T12:11:02.486Z",
+    "verified": true
+  },
+  "AmphoraRateOrder": {
+    "address": "0x1FA5Ffd68ff17dCeC49C5D5BdEa36BabdF2918EE",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0"
+    ],
+    "tx": "0x72d88f222cafeb3642136f5ae07777d670cdc57a3e68938997463fec79be20b9",
+    "at": "2026-12-01T12:14:04.449Z",
+    "verified": true
+  },
+  "AmphoraPreLiquidator": {
+    "address": "0xb271dD6E3683e58cc8bB994FDDF66a1868f015c6",
+    "args": [
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0",
+      "0xdF9F650042Dc97206e5b0A9439B9F58931046708"
+    ],
+    "tx": "0x378e09d35c5576840465f96833256a3df05b243e0c59718d2d6f34f030486539",
+    "at": "2026-12-01T12:15:04.319Z",
+    "verified": true
+  },
+  "AmphoraLiquidator": {
+    "address": "0x524a479C40cDD4Eba9fD66EdCB4484E40065D617",
+    "args": [
+      "0x68e37dE8d93d3496ae143F2E900490f6280C57cD",
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0",
+      "0xdF9F650042Dc97206e5b0A9439B9F58931046708"
+    ],
+    "tx": "0x928e1307777761f1ace56c275143136a91e49d4d5a120bdf9130b7dae79d2e99",
+    "at": "2026-12-01T12:16:04.238Z",
+    "verified": true
+  }
+}
