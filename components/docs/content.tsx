@@ -68,7 +68,7 @@ export const DOCS: DocPage[] = [
   },
   // ---------------------------------------------------------------- Borrow
   {
-    slug: "borrowing", group: "Borrow", title: "Borrowing", description: "Routing, Felix troves, split borrows, rate orders and backtests.", keywords: "borrow route rate felix feusd split rate order backtest",
+    slug: "borrowing", group: "Borrow", title: "Borrowing", description: "Routing, Felix troves, split borrows, rate orders and backtests.", keywords: "borrow route rate felix feusd split rate order backtest liquidation odds chance share plan compare lenders",
     body: () => (<>
       <H2>Best-rate routing</H2>
       <P>Choose collateral (HYPE, kHYPE, BTC, ETH) and the asset to borrow (USDC, USD₮0, feUSD). Amphora ranks live offers by borrow APY and shows each lender&apos;s maximum LTV next to Amphora&apos;s safe limit, the liquidity left, and how your borrow would push the lender&apos;s variable rate up. Markets frozen or paused on-chain show as <i>Closed</i>.</P>
@@ -82,6 +82,12 @@ export const DOCS: DocPage[] = [
       <Pending what="Rate orders" />
       <H2>Backtest a loan</H2>
       <P><b>Backtest this loan</b> replays the last 30, 60 or 90 days of the collateral&apos;s real price (Hyperliquid candles, using each period&apos;s low) with interest at each lender&apos;s recorded rate, and shows the lowest health, when it happened, interest paid and whether the loan would have been liquidated.</P>
+      <H2>Liquidation odds</H2>
+      <P>Next to the liquidation price, Borrow shows the chance that the collateral touches it within 7 and 30 days. It treats the price as a random walk with the collateral&apos;s volatility over the last 60 daily candles on Hyperliquid (<A href="/api/vol">/api/vol</A>) and uses the reflection principle: P = 2·Φ(ln(liq / price) / (σ·√t)). Real markets jump and have fat tails, so read the number as a floor. When the 30-day chance is above 10%, <b>Borrow here</b> asks once more and offers the highest LTV that keeps it under 5%.</P>
+      <H2>Share a plan</H2>
+      <P><b>Share this plan</b> opens a page with a live card of the loan you set up (collateral, amount, LTV against the safe limit, best lender and liquidation price) to post or download. <b>Open this plan</b> on that page brings the same inputs back into Borrow.</P>
+      <H2>Compare lenders</H2>
+      <P><A href="/compare">/compare</A> puts HyperLend, HypurrFi, Felix, Morpho and Euler side by side: the cheapest open stablecoin loan per collateral, max LTV, the biggest pool, safety grade and bad debt, with a page for every pair.</P>
       <H2>Public Allocator</H2>
       <P>When a Morpho market is short of liquidity, the borrow first asks Morpho&apos;s Public Allocator to move liquidity in from vaults that allow it (within their curators&apos; limits), in the same batch.</P>
     </>)
@@ -304,7 +310,10 @@ const s = stream(["rates:HYPE/USDC", "wallet:0xYourWallet"], (m) => {
         ["Are there fees?", "No Amphora fee on routes, swaps or automations today."],
         ["What if the keeper stops?", "Automations pause; nothing moves. Your loans stay as they are, so keep alerts on."],
         ["Can the keeper take my funds?", "No. It can only call the rules you set; payouts always go to you."],
-        ["Why is a button missing?", "Its contract is not deployed yet, or it does not apply to that lender or loan."]
+        ["Why is a button missing?", "Its contract is not deployed yet, or it does not apply to that lender or loan."],
+        ["How do I find a page fast?", "Press ⌘K, Ctrl+K or / in the app, or tap the search icon, and type a page, an action such as revoke, or a coin."],
+        ["Dark mode?", "The site follows your device. Pick light or dark with the moon or sun button in the footer or the app bar; the choice is remembered in this browser."],
+        ["Where do I see announcements?", "On /status and as a thin banner at the top of every page while one is active."]
       ]} />
       <P>More in the <A href="/help">Help center</A>.</P>
     </>)
