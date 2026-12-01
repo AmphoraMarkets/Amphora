@@ -32,7 +32,8 @@ export async function postRisk(rows: RiskRow[], opts: { force?: boolean } = {}) 
   if (bal < 10n ** 14n) return { skipped: "updater has no gas" };
   const { ids, values, count } = buildPost(rows);
   if (!opts.force) {
-    const prev = await pub.multicall({ allowFailure: true, contracts: ids.map((id) => ({ address: RISK_ORACLE as Address, abi: riskOracleAbi, functionName: "latest" as const, args: [id] as const })) });
+    // Elysium has no multicall3 registered, so read each asset directly (about a dozen calls).
+    const prev = await Promise.all(ids.map((id) => pub.readContract({ address: RISK_ORACLE as Address, abi: riskOracleAbi, functionName: "latest", args: [id] }).then((result) => ({ status: "success" as const, result }), () => ({ status: "failure" as const, result: undefined }))));
     const now = Math.floor(Date.now() / 1000);
     const oldest = Math.min(...prev.map((p) => (p.status === "success" ? Number((p.result as { updatedAt: number }).updatedAt) : 0)));
     const moved = values.some((v, i) => {
