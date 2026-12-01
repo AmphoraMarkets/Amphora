@@ -1,0 +1,90 @@
+{
+  "version": "1.0",
+  "chainId": "999",
+  "createdAt": 1796137744616,
+  "meta": {
+    "name": "Amphora: accept ownership",
+    "description": "acceptOwnership on 11 contracts",
+    "txBuilderVersion": "1.16.5",
+    "createdFromSafeAddress": "0x9c1eF712103BeD47CE664B228d1163B507457405"
+  },
+  "transactions": [
+    {
+      "to": "0x523E1Af5654C36d1e7A69Da7e03a2B1314fF6819",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0xCFD3e4834c1D9D9d4e64Eeb5AF34728E4C04282f",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x3601fFAb67019Cb1a804d60c4Eb3635a2ae7894E",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0xFda12Fc23f7A6B844861911aFD47b6a913E4dFe0",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x05Da6366390C51248628f3c26766630EB6aB8D1c",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x6e1Cf97AAad2624Ed289621D45AF84157D6873A8",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x0D252Ec5cB7fD15Ce762b14544b242d61CbF44Bb",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x95156eF9CF5280762Dc9e3Bf30708C6458C2a99b",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x1FA5Ffd68ff17dCeC49C5D5BdEa36BabdF2918EE",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0xb271dD6E3683e58cc8bB994FDDF66a1868f015c6",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    },
+    {
+      "to": "0x524a479C40cDD4Eba9fD66EdCB4484E40065D617",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    }
+  ]
+}
