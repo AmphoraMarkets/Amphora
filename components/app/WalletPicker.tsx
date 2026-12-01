@@ -16,7 +16,17 @@ export default function WalletPicker({ connectors, onPick, onClose }: { connecto
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {list.map((c) => (
           <button key={c.uid} onClick={() => onPick(c)} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 56, padding: "8px 12px", borderRadius: 16, border: 0, cursor: "pointer", textAlign: "left", background: "var(--surface-2)", color: "var(--ink)" }}>
-            {c.icon ? <img src={c.icon} alt="" width={32} height={32} style={{ borderRadius: 8 }} /> : <span aria-hidden style={{ width: 32, height: 32, borderRadius: 8, background: c.id === "walletConnect" ? "#3B99FC" : c.id === "coinbaseWalletSDK" ? "#0052FF" : "#14213D", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }}>{c.id === "walletConnect" ? "WC" : c.id === "coinbaseWalletSDK" ? "C" : "W"}</span>}
+            {c.icon ? <img src={c.icon} alt="" width={32} height={32} style={{ borderRadius: 8 }} />
+              : c.id === "walletConnect" ? <img src="/wallets/wallet-connect.svg" alt="" width={32} height={32} style={{ borderRadius: 8 }} />
+              : c.id === "coinbaseWalletSDK" ? <img src="/wallets/coinbase.svg" alt="" width={32} height={32} style={{ borderRadius: 8 }} />
+              : (
+                // Generic browser wallet: the three extensions people use most, stacked.
+                <span aria-hidden style={{ position: "relative", width: 32, height: 32, flex: "none" }}>
+                  <img src="/wallets/rabby.svg" alt="" width={20} height={20} style={{ position: "absolute", left: 0, top: 0, borderRadius: 6, boxShadow: "0 0 0 2px var(--surface-2)" }} />
+                  <img src="/wallets/metamask.svg" alt="" width={20} height={20} style={{ position: "absolute", right: 0, top: 4, borderRadius: 6, boxShadow: "0 0 0 2px var(--surface-2)" }} />
+                  <img src="/wallets/okx.svg" alt="" width={20} height={20} style={{ position: "absolute", left: 6, bottom: 0, borderRadius: 6, boxShadow: "0 0 0 2px var(--surface-2)" }} />
+                </span>
+              )}
             <span style={{ flexGrow: 1 }}>
               <span style={{ display: "block", fontWeight: 600 }}>{NICE[c.id] ?? c.name}</span>
               {SUB[c.id] && <span style={{ display: "block", fontSize: 12, color: "var(--muted)" }}>{SUB[c.id]}</span>}

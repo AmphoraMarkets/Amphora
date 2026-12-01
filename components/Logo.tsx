@@ -58,7 +58,7 @@ export function Logo({ name, size = 32 }: { name: string; size?: number }) {
   }
   const letters = name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
   return (
-    <span style={{ width: size, height: size, borderRadius: "50%", background: "#14213D", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.36, fontWeight: 700, flexShrink: 0, boxShadow: "0 0 0 2px #fff" }} aria-hidden>
+    <span data-logo-missing={name} style={{ width: size, height: size, borderRadius: "50%", background: "#14213D", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.36, fontWeight: 700, flexShrink: 0, boxShadow: "0 0 0 2px #fff" }} aria-hidden>
       {letters}
     </span>
   );
