@@ -33,7 +33,7 @@ export async function runRateOrders(opts: { client?: PublicClient; send?: boolea
       const st = `${(await client.waitForTransactionReceipt({ hash })).status} ${hash}`;
       results.push({ id, status: st });
       await logAction(o[0], "rateOrders", `Rate order #${id} filled: borrowed for you at your target rate`, st);
-    } catch (e) { results.push({ id, status: `waiting: ${String((e as Error).message).match(/RateTooHigh|Unsafe|pull|delegation|[A-Z][a-zA-Z]+\(/)?.[0] ?? "not yet"}` }); }
+    } catch (e) { results.push({ id, status: `waiting: ${String((e as Error).message).match(/RateTooHigh|Unsafe|pull|delegation|[A-Z][a-zA-Z]+\(/)?.[0] ?? (/reverted|signature/.test(String((e as Error).message)) ? String((e as Error).message).match(/(?:reason|signature):\s*\n?([^\n]{0,40})/)?.[1]?.trim() ?? "not yet" : "not yet")}` }); }
   }
   return { open: results.length, results: results.slice(0, 50) };
 }

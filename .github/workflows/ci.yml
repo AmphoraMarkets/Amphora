@@ -97,6 +97,8 @@ jobs:
         run: (cd contracts && npx hardhat compile --quiet) && SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkMigrator.mts
       - name: Felix guard (auto-protect then stop on a real Felix trove)
         run: SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkFelixGuard.mts
+      - name: Loan tools (rate order fill, loan handed to another wallet, Aave close with collateral)
+        run: SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkLoanTools.mts
       - name: Morpho helper (swap, leverage, close)
         run: |
           curl -s localhost:3100/api/morpho > /tmp/m.json
@@ -123,8 +125,6 @@ jobs:
         run: bash scripts/ci/retry.sh npx tsx scripts/forkAutoRefi.mts
       - name: Auto-yield and auto-repay (real Morpho vaults and a real Morpho loan)
         run: bash scripts/ci/retry.sh npx tsx scripts/forkAutoYield.mts
-      - name: Loan tools (rate order fill, loan handed to another wallet, Aave close with collateral)
-        run: SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkLoanTools.mts
       - name: Logs on failure
         if: failure()
         run: tail -n 80 hardhat.log next.log || true
