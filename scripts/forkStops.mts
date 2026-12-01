@@ -43,7 +43,7 @@ await send(wu, KH, encodeFunctionData({ abi, functionName: "approve", args: [MOR
 await send(wu, MORPHO, encodeFunctionData({ abi, functionName: "supplyCollateral", args: [P, parseEther("100"), borrower, "0x"] }));
 await send(wu, MORPHO, encodeFunctionData({ abi, functionName: "borrow", args: [P, borrowAmt, 0n, borrower, borrower] }));
 await send(wu, MORPHO, encodeFunctionData({ abi, functionName: "setAuthorization", args: [stops, true] }));
-await send(wu, stops, encodeFunctionData({ abi: stopsAbi, functionName: "setOrder", args: [P, (price * 101n) / 100n, 0n, 100] }));
+await send(wu, stops, encodeFunctionData({ abi: stopsAbi, functionName: "setOrder", args: [P, (price * 101n) / 100n, 0n, 300] })); // 3%: the fork excludes PropAMM routes, so its depth is thinner than live
 const usdcBefore = await pub.readContract({ address: USDC, abi, functionName: "balanceOf", args: [borrower] });
 const r = await runStops({ client: pub, send: true, pairs: [{ id: M.id, user: borrower }], stops, key: KEY });
 console.log(JSON.stringify(r));

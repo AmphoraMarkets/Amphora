@@ -52,7 +52,7 @@ export async function runStops(opts: { client?: PublicClient; send?: boolean; pa
       const coll = (pos as readonly bigint[])[2];
       const lim = await launchGuard(p.user, (Number(coll) / 10 ** m.collateral.decimals) * (m.collateral.priceUsd || 0)); // guarded launch (position value)
       if (lim) { results.push({ user: p.user, market: m.id, status: lim }); continue; }
-      let done = false;
+      let done = false, why = "";
       for (const slip of [50, 100, 200]) {
         const { routeSummary } = await swapQuote(m.params.collateralToken, m.params.loanToken, coll);
         const tx = await swapBuild(routeSummary, stops, slip);
@@ -65,9 +65,9 @@ export async function runStops(opts: { client?: PublicClient; send?: boolean; pa
           const hash = await wallet.writeContract({ ...sim.request, gas: (est * 14n) / 10n });
           const rc = await client.waitForTransactionReceipt({ hash });
           results.push({ user: p.user, market: m.id, status: rc.status, hash }); done = true; break;
-        } catch { /* stale route or a sale under the borrower's limit: re-quote */ }
+        } catch (e) { why = String((e as Error).message).match(/reverted with the following (?:reason|signature):\s*\n?([^\n]{0,40})/)?.[1]?.trim() ?? ""; /* stale route or a sale under the borrower's limit: re-quote */ }
       }
-      if (!done) results.push({ user: p.user, market: m.id, status: "not executable: the sale would be worse than the borrower's slippage" });
+      if (!done) results.push({ user: p.user, market: m.id, status: `not executable: the sale would be worse than the borrower's slippage${why ? ` (${why})` : ""}` });
     } catch (e) { results.push({ user: p.user, market: m.id, status: `failed: ${String((e as Error).message).slice(0, 120)}` }); }
   }
   return { orders: live.length, results };
