@@ -1,3 +1,4 @@
+import { PAIRS } from "@/lib/compare";
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
 import { loadRisk } from "@/lib/riskdata";
@@ -18,6 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/app/swap`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE}/app/elysium`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE}/docs`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
+    { url: `${SITE}/compare`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
+    ...PAIRS.map((p) => ({ url: `${SITE}/compare/${p}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.6 })),
     { url: `${SITE}/terms`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
     { url: `${SITE}/privacy`, lastModified: now, changeFrequency: "monthly", priority: 0.3 },
     { url: `${SITE}/launch`, lastModified: now, changeFrequency: "daily", priority: 0.7 },

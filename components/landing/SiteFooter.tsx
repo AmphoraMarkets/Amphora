@@ -6,7 +6,7 @@ const FOOT_LINK: React.CSSProperties = { color: "rgba(255,255,255,0.86)", textDe
 /** Footer: the pages people look for, a few per group. Everything else is one tap away in the data hub and docs. */
 const FOOTER: [string, [string, string][]][] = [
   ["Product", [["Borrow", "/app/borrow"], ["Earn", "/app/earn"], ["Markets", "/app/markets"], ["Your automations", "/app/automations"], ["Safe App", "/safe"]]],
-  ["Risk data", [["Liquidation radar", "/radar"], ["Safety grades", "/grades"], ["Lender X-ray", "/lenders"], ["Vault X-ray", "/vaults"], ["All data →", "/data"]]],
+  ["Risk data", [["Liquidation radar", "/radar"], ["Safety grades", "/grades"], ["Compare lenders", "/compare"], ["Lender X-ray", "/lenders"], ["Vault X-ray", "/vaults"], ["All data →", "/data"]]],
   ["Build", [["Docs", "/docs"], ["API", "/docs/api"], ["SDK", "/docs/sdk"], ["Webhooks", "/webhooks"], ["MCP server", "/mcp"]]],
   ["Trust", [["Launch", "/launch"], ["Security", "/security"], ["Status", "/status"], ["Help center", "/help"], ["What's new", "/changelog"], ["GitHub", "https://github.com/AmphoraMarkets/Amphora"]]]
 ];
