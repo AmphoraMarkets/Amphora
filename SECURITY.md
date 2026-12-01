@@ -16,9 +16,9 @@ unless you prefer otherwise.
 
 | In scope | Notes |
 |---|---|
-| `contracts/src/AmphoraMarket.sol` | Not deployed yet. Findings help the pre-launch audit. |
+| `contracts/src/*.sol` | Guards, stops, refinancer, rate orders, pre-liquidator, risk oracle and helpers. Deployed addresses and owners: https://amphora-seven.vercel.app/launch |
 | The Amphora web app (`app/`, `components/`, `lib/`) | Transaction building, signing flows, API routes |
-| Public APIs under `/api/*` | Risk, rates, lender positions, Elysium |
+| Public APIs under `/api/*` | Risk, rates, lender positions, keepers, admin routes |
 
 Out of scope: third-party protocols Amphora routes to (HyperLend, HypurrFi, Felix, Hyperliquid,
 Elysium bridge), denial of service through volume, social engineering, and issues requiring a

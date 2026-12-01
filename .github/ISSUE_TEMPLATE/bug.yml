@@ -1,0 +1,21 @@
+name: Bug report
+description: Something in the site, app or API does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Found something that could put funds at risk? Do not open an issue: report it privately under **Security → Report a vulnerability**."
+  - type: input
+    id: where
+    attributes: { label: Where, description: "Page or endpoint, e.g. /app/borrow or /api/v1/rates", placeholder: /app/borrow }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: What you did, what you expected, and what you saw instead. }
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes: { label: Device and wallet, placeholder: "iPhone 15, Safari, Rabby" }
+  - type: input
+    id: tx
+    attributes: { label: Transaction hash, description: If a transaction failed. Never share a seed phrase or private key. }

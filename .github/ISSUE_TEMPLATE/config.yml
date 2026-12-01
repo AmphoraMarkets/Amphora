@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security issue privately
+    url: https://github.com/AmphoraMarkets/Amphora/security/advisories/new
+    about: Anything that could put user funds at risk. Please do not open a public issue.
+  - name: Help center
+    url: https://amphora-seven.vercel.app/help
+    about: Guides, glossary and what to do when a transaction fails.
+  - name: Live status
+    url: https://amphora-seven.vercel.app/status
+    about: Check whether a chain, data source or keeper is down.
