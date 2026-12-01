@@ -43,7 +43,7 @@ const borrowUsd = (Number(acct[0]) / 1e8) * (Number(acct[3]) / 1e4) / 1.3; // he
 await send(wu, HL.pool, encodeFunctionData({ abi, functionName: "borrow", args: [USDC, BigInt(Math.floor(borrowUsd * 1e6)), 2n, 0, user] }));
 const [aWhype] = await pub.readContract({ address: HL.dataProvider, abi: reserveTokensAbi, functionName: "getReserveTokensAddresses", args: [WHYPE] });
 await send(wu, aWhype, encodeFunctionData({ abi, functionName: "approve", args: [guard, 2n ** 256n - 1n] }));
-await send(wu, guard, encodeFunctionData({ abi: aaveGuardAbi, functionName: "setGuard", args: [HL.pool, WHYPE, USDC, 1350000000000000000n, 1600000000000000000n, 0n, 0n, 100] }));
+await send(wu, guard, encodeFunctionData({ abi: aaveGuardAbi, functionName: "setGuard", args: [HL.pool, WHYPE, USDC, 1350000000000000000n, 1600000000000000000n, 0n, 0n, 300] })); // 3%: the fork excludes oracle-priced AMMs, so its depth is thinner than live
 console.log("loan opened, health", (await hf(user)).toFixed(3));
 
 const items = [{ user, lender: "hyperlend", coll: WHYPE, debt: USDC }];

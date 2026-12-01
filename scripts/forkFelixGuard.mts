@@ -46,7 +46,7 @@ console.log("trove", id.toString().slice(0, 12), "status", await pub.readContrac
 
 await send(wu, B.bo, encodeFunctionData({ abi: managersAbi, functionName: "setRemoveManagerWithReceiver", args: [id, guard, guard] }));
 await send(wu, B.bo, encodeFunctionData({ abi: managersAbi, functionName: "setAddManager", args: [id, guard] }));
-await send(wu, guard, encodeFunctionData({ abi: felixGuardAbi, functionName: "setGuard", args: [B.collIndex, id, 1500000000000000000n, 1800000000000000000n, 0n, 0n, 100] }));
+await send(wu, guard, encodeFunctionData({ abi: felixGuardAbi, functionName: "setGuard", args: [B.collIndex, id, 1500000000000000000n, 1800000000000000000n, 0n, 0n, 300] })); // 3%: the fork excludes oracle-priced AMMs, so its depth is thinner than live
 const items = [{ owner: user, branch: "HYPE" as const, troveId: id.toString() }];
 const r1 = await runFelixGuard({ client: pub, send: true, items, guard, key: KEY });
 console.log(JSON.stringify(r1));
