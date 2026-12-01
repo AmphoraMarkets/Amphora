@@ -1,4 +1,5 @@
 import { createWalletClient, http, parseAbi, type Address, type Hex, type PublicClient } from "viem";
+import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
@@ -37,6 +38,7 @@ export async function runAutoYield(opts: { client?: PublicClient; send?: boolean
   const key = opts.key ?? (process.env.KEEPER_PRIVATE_KEY as Hex | undefined);
   if (!ay || !key) return { skipped: "Auto-yield not configured" };
   const client = opts.client ?? (evm as unknown as PublicClient);
+  if (opts.send) { const g = await gasGuard(client); if (g) return { skipped: g }; }
   const account = privateKeyToAccount(key);
   const items = opts.items ?? (await readYieldUsers());
   const vaults = opts.vaults ?? (await morphoVaults().catch(() => []));

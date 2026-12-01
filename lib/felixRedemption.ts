@@ -1,4 +1,5 @@
 import { createWalletClient, formatUnits, http, parseAbi, type Address, type Hex, type PublicClient } from "viem";
+import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
@@ -94,6 +95,7 @@ export async function runAutoRate(opts: { send?: boolean; client?: PublicClient 
   const key = process.env.KEEPER_PRIVATE_KEY as Hex | undefined;
   if (!key) return { skipped: "keeper not configured" };
   const client = opts.client ?? (evm as unknown as PublicClient);
+  if (opts.send) { const g = await gasGuard(client); if (g) return { skipped: g }; }
   const account = privateKeyToAccount(key);
   const list = await readAuto();
   const results: { branch: string; id: string; from: number; to?: number; status: string }[] = [];

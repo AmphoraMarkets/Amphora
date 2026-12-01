@@ -1,4 +1,5 @@
 import { createWalletClient, http, parseAbi, type Address, type Hex, type PublicClient } from "viem";
+import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { hyperEvm } from "./chains";
 import { evm } from "./onchain";
@@ -87,6 +88,7 @@ export async function runCurator(opts: { client?: PublicClient; send?: boolean; 
   const key = opts.key ?? (process.env.KEEPER_PRIVATE_KEY as Hex | undefined);
   if (!vault || !key) return { skipped: "Amphora vault not deployed" };
   const client = opts.client ?? (evm as unknown as PublicClient);
+  if (opts.send) { const g = await gasGuard(client); if (g) return { skipped: g }; }
   const account = privateKeyToAccount(key);
   const wallet = createWalletClient({ account, chain: client.chain ?? hyperEvm, transport: http(client.transport?.url as string | undefined, { timeout: 120_000 }) });
   const actions: string[] = [];

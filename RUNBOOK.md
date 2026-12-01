@@ -34,6 +34,13 @@ curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
 
 `KEEPER_MAX_USD` in Vercel is the fallback when nothing has been set through the API.
 
+## Gas ceiling
+
+Jobs that can wait (refinancing, cross-lender auto-refi, auto-yield, rate orders, vault curation, Felix rate moves) pause
+while HyperEVM gas is above `KEEPER_MAX_GWEI` (default 2 gwei; normal is about 0.1). Their run reports
+`skipped: gas … above the … ceiling`. Jobs that protect a loan (protect, stops, HyperLend and Felix guards,
+pre-liquidation, liquidation) ignore the ceiling. Set `KEEPER_MAX_GWEI=0` to turn the ceiling off.
+
 ## 2. If a keeper key may be leaked
 
 1. Pause (step 1).

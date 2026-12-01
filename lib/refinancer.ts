@@ -1,4 +1,5 @@
 import { createWalletClient, http, type Address, type Hex, type PublicClient } from "viem";
+import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
@@ -89,6 +90,7 @@ export async function runRefinancer(opts: { client?: PublicClient; send?: boolea
   const key = opts.key ?? (process.env.KEEPER_PRIVATE_KEY as Hex | undefined);
   if (!refinancer || !key) return { skipped: "auto-refinance not configured" };
   const client = opts.client ?? (evm as unknown as PublicClient);
+  if (opts.send) { const g = await gasGuard(client); if (g) return { skipped: g }; }
   const account = privateKeyToAccount(key);
   const moves = await findMoves(client, opts.users, refinancer);
   const results: { user: string; from: string; to: string; fromApr: number; toApr: number; status: string; hash?: string }[] = [];

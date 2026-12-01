@@ -1,4 +1,5 @@
 import { createWalletClient, http, type Address, type Hex, type PublicClient } from "viem";
+import { gasGuard } from "./gasGuard";
 import { privateKeyToAccount } from "viem/accounts";
 import { hyperEvm } from "./chains";
 import { evm } from "./onchain";
@@ -16,6 +17,7 @@ export async function runRateOrders(opts: { client?: PublicClient; send?: boolea
   const key = opts.key ?? (process.env.KEEPER_PRIVATE_KEY as Hex | undefined);
   if (!ro || !key) return { skipped: "Rate orders not configured" };
   const client = opts.client ?? (evm as unknown as PublicClient);
+  if (opts.send) { const g = await gasGuard(client); if (g) return { skipped: g }; }
   const account = privateKeyToAccount(key);
   const n = Number(await client.readContract({ address: ro, abi: rateOrderAbi, functionName: "count" }));
   const now = Number((await client.getBlock()).timestamp);
