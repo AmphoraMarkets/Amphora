@@ -45,7 +45,9 @@ for (let i = 0; i < N; i++) {
 }
 await test.mine({ blocks: 1 });
 const items = users.map((user) => ({ user, lender: "hyperlend", coll: WHYPE, debt: USDC }));
-await runAaveGuard({ client: fast, send: false, items: items.slice(0, 5), guard, key: KEY }); // warm the fork's cache
+// Warm the fork's cache with every wallet: a cold fork fetches each slot from the upstream RPC, which measures the
+// public endpoint, not the keeper. The timed pass below then sees only the simulated round trips and our own work.
+await runAaveGuard({ client: fast, send: false, items, guard, key: KEY });
 
 const t = Date.now();
 const r = await runAaveGuard({ client: slow, send: false, items, guard, key: KEY });

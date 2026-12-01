@@ -37,7 +37,8 @@ test("swap HYPE to USDC (one step at a time)", async ({ page }) => {
   expect(await erc20Balance(USDC)).toBeGreaterThan(before);
 });
 
-test("lend USDC at the best open rate with a batching wallet (approve + supply in one prompt)", async ({ page }) => {
+test("lend USDC at the best open rate with a batching wallet (approve + supply in one prompt)", async ({ page }, info) => {
+  test.setTimeout(300_000);
   await installWallet(page, { batch: true });
   await page.goto("/app/earn?tab=pools&asset=USDC");
   await connect(page);
@@ -46,8 +47,10 @@ test("lend USDC at the best open rate with a batching wallet (approve + supply i
   const before = await erc20Balance(USDC);
   await page.locator("#lnd").fill("100");
   await page.getByRole("button", { name: "Supply" }).click();
-  await expect(page.getByText(/^Supplied\./)).toBeVisible({ timeout: 90_000 });
-  await expect(page.getByText("Signed together with the other steps").first()).toBeVisible();
+  // A Morpho vault supply touches many markets: on a cold fork every slot comes from the upstream RPC, so allow time.
+  await expect(page.getByText(/^Supplied\./)).toBeVisible({ timeout: 180_000 });
+  // On a retry the first attempt's approval may already be on the fork, leaving a single supply step.
+  await expect(page.getByText(info.retry ? /Signed together with the other steps|Approve USDC \(not needed\)/ : "Signed together with the other steps").first()).toBeVisible();
   expect(before - (await erc20Balance(USDC))).toBe(100n * 10n ** 6n);
 });
 
