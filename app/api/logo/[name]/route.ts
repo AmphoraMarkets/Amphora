@@ -35,7 +35,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ name: s
   }
   const list = await curatorImages().catch(() => []);
   const lower = name.toLowerCase();
-  const hit = list.filter((c) => lower === c.name.toLowerCase() || lower.startsWith(c.name.toLowerCase() + " ")).sort((a, b) => b.name.length - a.name.length)[0];
+  // Exact name, a vault named after its curator ("Gauntlet USDC"), or the same first word ("K3 USDC" → "K3 Capital").
+  const first = lower.split(/\s+/)[0];
+  const hit = list.filter((c) => lower === c.name.toLowerCase() || lower.startsWith(c.name.toLowerCase() + " ")).sort((a, b) => b.name.length - a.name.length)[0]
+    ?? (first.length >= 2 ? list.find((c) => c.name.toLowerCase().split(/\s+/)[0] === first) : undefined);
   if (hit) { const img = await pass(hit.image); if (img) return img; }
   return new Response("no logo", { status: 404, headers: { "cache-control": "public, max-age=3600, s-maxage=86400" } });
 }
