@@ -187,6 +187,7 @@ liquidation threshold = ltv + ${LIQ_BUFFER}`}</Code>
   function safeLtvBps(bytes32 asset, uint256 maxAge) external view returns (uint16);
   function key(string calldata symbol) external pure returns (bytes32); // key("HYPE")
 }`}</Code>
+        <P>Values are posted when a safe LTV moves by at least one percentage point or a tier changes, and at least every three hours otherwise. Read with a <code>maxAge</code> of four hours or more.</P>
       </>);
     }
   },

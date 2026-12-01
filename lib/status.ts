@@ -106,7 +106,14 @@ export async function runChecks(): Promise<Check[]> {
   }
   if (!RISK_ORACLE) out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: "off", detail: "not deployed yet" });
   else if (oracle.err || !oracle.v) out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: "down", ms: oracle.ms, detail: oracle.err ?? "no value" });
-  else { const age = now - Number((oracle.v as { updatedAt: number }).updatedAt); out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: age < 3 * 3600 ? "ok" : age < 24 * 3600 ? "degraded" : "down", ms: oracle.ms, detail: `last post ${ago(age)} ago` }); }
+  else {
+    // Posts happen on change or every ~3 h, so up to 4 h is normal. A low updater balance is flagged before posts stop.
+    const age = now - Number((oracle.v as { updatedAt: number }).updatedAt);
+    const upd = await timed(async () => ely.getBalance({ address: await ely.readContract({ address: RISK_ORACLE as Address, abi: riskOracleAbi, functionName: "updater" }) }));
+    const gas = upd.v != null ? Number(upd.v) / 1e18 : null;
+    const low = gas != null && gas < 0.005;
+    out.push({ id: "oracle", name: "Risk oracle on Elysium", group: "Jobs", status: age >= 24 * 3600 ? "down" : age >= 4 * 3600 || low ? "degraded" : "ok", ms: oracle.ms, detail: `last post ${ago(age)} ago${gas != null ? ` · updater ${gas.toFixed(4)} HYPE${low ? ", top up soon" : ""}` : ""}` });
+  }
   // Keepers: one gas wallet sends every automated transaction; each job reports its last run.
   const live = KEEPER_JOBS.filter((j) => j.env && process.env[j.env]);
   if (!process.env.KEEPER_PRIVATE_KEY || !live.length) out.push({ id: "keeper-gas", name: "Keeper gas wallet", group: "Keepers", status: "off", detail: "no keeper contract deployed yet" });

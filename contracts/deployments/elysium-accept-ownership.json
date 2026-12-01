@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "chainId": "99901",
+  "createdAt": 1796145657966,
+  "meta": {
+    "name": "Amphora: accept ownership",
+    "description": "acceptOwnership on 1 contracts",
+    "txBuilderVersion": "1.16.5",
+    "createdFromSafeAddress": "0xD4aA9a122CdC2596C033d65ab50477d0737f1267"
+  },
+  "transactions": [
+    {
+      "to": "0x0200E52eb881926e2E5182F61c9F1516a7F6eB16",
+      "value": "0",
+      "data": "0x79ba5097",
+      "contractMethod": null,
+      "contractInputsValues": null
+    }
+  ]
+}
