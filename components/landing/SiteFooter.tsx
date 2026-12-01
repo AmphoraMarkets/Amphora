@@ -8,10 +8,10 @@ const FOOTER: [string, [string, string][]][] = [
   ["Product", [["Borrow", "/app/borrow"], ["Earn", "/app/earn"], ["Markets", "/app/markets"], ["Your automations", "/app/automations"], ["Safe App", "/safe"]]],
   ["Risk data", [["Liquidation radar", "/radar"], ["Safety grades", "/grades"], ["Compare lenders", "/compare"], ["Lender X-ray", "/lenders"], ["Vault X-ray", "/vaults"], ["All data →", "/data"]]],
   ["Build", [["Docs", "/docs"], ["API", "/docs/api"], ["SDK", "/docs/sdk"], ["Webhooks", "/webhooks"], ["MCP server", "/mcp"]]],
-  ["Trust", [["Launch", "/launch"], ["Security", "/security"], ["Status", "/status"], ["Help center", "/help"], ["What's new", "/changelog"], ["GitHub", "https://github.com/AmphoraMarkets/Amphora"]]]
+  ["Trust", [["Launch", "/launch"], ["Security", "/security"], ["Status", "/status"], ["Help center", "/help"], ["What's new", "/changelog"], ["GitHub", "https://github.com/AmphoraMarkets/Amphora"], ["X (Twitter)", "https://x.com/AmphoraMarkets"]]]
 ];
 
-/** Site-wide footer for public pages: short groups, live status, GitHub and a legal line. */
+/** Site-wide footer for public pages: short groups, live status, X, GitHub and a legal line. */
 export default function SiteFooter() {
   return (
   <footer style={{ position: "relative", zIndex: 1, background: "#0B1424", color: "rgba(255,255,255,0.86)" }}>
@@ -21,6 +21,9 @@ export default function SiteFooter() {
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "rgba(255,255,255,0.62)" }}>Credit that knows the market: the best rate across every lender in the Hyperliquid stack, limits from real order-book depth, and loans that look after themselves.</p>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <Link href="/status" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 10px", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, fontFamily: "var(--mono)", fontSize: 11, letterSpacing: "0.08em", color: "#fff", textDecoration: "none" }}><span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: "#2FD3A5" }} />LIVE STATUS</Link>
+          <a href="https://x.com/AmphoraMarkets" aria-label="Amphora on X" target="_blank" rel="noopener" style={{ width: 34, height: 34, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, color: "#fff" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M18.9 1.2h3.68l-8.04 9.19L24 22.8h-7.4l-5.8-7.58-6.63 7.58H.48l8.6-9.83L0 1.2h7.59l5.24 6.93 6.07-6.93Zm-1.29 19.4h2.04L6.48 3.27H4.3L17.6 20.6Z" /></svg>
+          </a>
           <a href="https://github.com/AmphoraMarkets/Amphora" aria-label="GitHub" style={{ width: 34, height: 34, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, color: "#fff" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" /></svg>
           </a>
