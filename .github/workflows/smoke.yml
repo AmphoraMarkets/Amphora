@@ -19,8 +19,8 @@ jobs:
       SMOKE_URL: https://amphora-seven.vercel.app
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
@@ -34,6 +34,6 @@ jobs:
           ok=$([ "${{ steps.run.outcome }}" = "success" ] && echo true || echo false)
           failed=$(jq -c '[.. | objects | select(has("specs")) | .specs[] | select(.ok == false) | .title]' smoke-results.json 2>/dev/null || echo '[]')
           curl -sf -m 20 -X POST "$SMOKE_URL/api/smoke" -H "authorization: Bearer $CRON_SECRET" -H "content-type: application/json" -d "{\"ok\":$ok,\"failed\":$failed}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: smoke-traces, path: test-results, retention-days: 7 }
