@@ -35,8 +35,11 @@ const kw = createWalletClient({ chain, transport: http(RPC), account: keeper });
 const dh = await kw.deployContract({ abi: art.abi, bytecode: art.bytecode, args: [MORPHO, keeper.address], chain });
 const refinancer = (await pub.waitForTransactionReceipt({ hash: dh })).contractAddress!;
 console.log("AmphoraRefinancer", refinancer);
-const [r1, r2] = await Promise.all([SRC, DST].map((m) => pub.readContract({ address: refinancer, abi: refinancerAbi, functionName: "rateWith", args: [m.p, 0n] })));
-console.log("APR now: 77% market", ((Number(r1) / 1e18) * 31536000 * 100).toFixed(2), "% · 62.5% market", ((Number(r2) / 1e18) * 31536000 * 100).toFixed(2), "%");
+const price = await pub.readContract({ address: ORACLE, abi, functionName: "price" });
+const borrowAmt = (((parseEther("100") * price) / 10n ** 36n) * 30n) / 100n; // 30% LTV
+// The keeper prices the target with the moved debt already in it (utilisation rises), so the test must too.
+const [r1, r2] = await Promise.all([[SRC, 0n], [DST, borrowAmt]].map(([m, d]) => pub.readContract({ address: refinancer, abi: refinancerAbi, functionName: "rateWith", args: [(m as typeof SRC).p, d as bigint] })));
+console.log("APR now: 77% market", ((Number(r1) / 1e18) * 31536000 * 100).toFixed(2), "% · 62.5% market (with the moved debt)", ((Number(r2) / 1e18) * 31536000 * 100).toFixed(2), "%");
 // The gap between the two markets is live data. Ask for a third of today's gap (it was a fixed 1 point, which fails on
 // days the markets sit closer); if the target is not cheaper at all today there is nothing to test.
 const gapBps = Math.floor(((Number(r1) - Number(r2)) / 1e18) * 31536000 * 10_000);
@@ -45,8 +48,6 @@ const minGap = Math.max(10, Math.floor(gapBps / 3)); // the contract needs at le
 
 const wm = await as(MORPHO), wu = await as(borrower);
 await send(wm, WHYPE, encodeFunctionData({ abi, functionName: "transfer", args: [borrower, parseEther("100")] }));
-const price = await pub.readContract({ address: ORACLE, abi, functionName: "price" });
-const borrowAmt = (((parseEther("100") * price) / 10n ** 36n) * 30n) / 100n; // 30% LTV
 await send(wu, WHYPE, encodeFunctionData({ abi, functionName: "approve", args: [MORPHO, parseEther("100")] }));
 await send(wu, MORPHO, encodeFunctionData({ abi, functionName: "supplyCollateral", args: [SRC.p, parseEther("100"), borrower, "0x"] }));
 await send(wu, MORPHO, encodeFunctionData({ abi, functionName: "borrow", args: [SRC.p, borrowAmt, 0n, borrower, borrower] }));
