@@ -17,22 +17,24 @@ const T = {
   USDT0: "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb",
   feUSD: "0x02c6a2fA58cC01A18B8D9E00eA48d65E4dF26c70"
 } as const satisfies Record<string, Address>;
-export const CANARY_PAIRS: { name: string; tin: Address; tout: Address; amount: bigint }[] = [
-  { name: "kHYPE → USDC (pre-liquidation, stops)", tin: T.kHYPE, tout: T.USDC, amount: 50n * 10n ** 18n },
-  { name: "WHYPE → USDC (guards, protect)", tin: T.WHYPE, tout: T.USDC, amount: 50n * 10n ** 18n },
-  { name: "WHYPE → feUSD (Felix guard)", tin: T.WHYPE, tout: T.feUSD, amount: 50n * 10n ** 18n },
-  { name: "USDC → USD₮0 (debt swap)", tin: T.USDC, tout: T.USDT0, amount: 2_000n * 10n ** 6n },
-  { name: "USD₮0 → USDC (debt swap)", tin: T.USDT0, tout: T.USDC, amount: 2_000n * 10n ** 6n }
+// Built in a function: Next's file tracer chokes on BigInt arithmetic in module-level array literals.
+const units = (n: number, decimals: number) => BigInt(n) * 10n ** BigInt(decimals);
+export const canaryPairs = (): { name: string; tin: Address; tout: Address; amount: bigint }[] => [
+  { name: "kHYPE → USDC (pre-liquidation, stops)", tin: T.kHYPE, tout: T.USDC, amount: units(50, 18) },
+  { name: "WHYPE → USDC (guards, protect)", tin: T.WHYPE, tout: T.USDC, amount: units(50, 18) },
+  { name: "WHYPE → feUSD (Felix guard)", tin: T.WHYPE, tout: T.feUSD, amount: units(50, 18) },
+  { name: "USDC → USD₮0 (debt swap)", tin: T.USDC, tout: T.USDT0, amount: units(2000, 6) },
+  { name: "USD₮0 → USDC (debt swap)", tin: T.USDT0, tout: T.USDC, amount: units(2000, 6) }
 ];
 
 const erc20 = parseAbi(["function balanceOf(address) view returns (uint256)", "function allowance(address,address) view returns (uint256)"]);
 // OpenZeppelin v5 upgradeable ERC20 keeps its mappings in a namespaced slot (ERC-7201).
-const OZ5 = 0x52c63247e1f47db19d5ce0460030c497f067ca4cebf71ba98eeadabe20bace00n;
+const OZ5 = BigInt("0x52c63247e1f47db19d5ce0460030c497f067ca4cebf71ba98eeadabe20bace00");
 // Plain layouts put balances in an early slot; OpenZeppelin v4 upgradeable ones after a 50-slot gap (slot 51).
-const BASES = [...Array.from({ length: 70 }, (_, i) => BigInt(i)), OZ5];
+const bases = () => { const b: bigint[] = []; for (let i = 0; i < 70; i++) b.push(BigInt(i)); b.push(OZ5); return b; };
 const mapSlot = (key: Address, slot: bigint) => keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [key, slot]));
 const nestSlot = (a: Address, b: Address, slot: bigint) => keccak256(encodeAbiParameters([{ type: "address" }, { type: "bytes32" }], [b, mapSlot(a, slot)]));
-const MARK = 0x1234567890abcdefn;
+const MARK = BigInt("0x1234567890abcdef");
 
 /** Finds which storage slots hold balanceOf / allowance for a token by overriding a guess and reading it back. */
 async function findSlots(client: PublicClient, token: Address, spender: Address): Promise<{ bal: Hex; allow: Hex } | null> {
@@ -42,10 +44,12 @@ async function findSlots(client: PublicClient, token: Address, spender: Address)
     return !!r?.data && r.data !== "0x" && BigInt(r.data) === MARK;
   };
   let base: bigint | null = null;
-  for (const b of BASES) if (await probe("balanceOf", mapSlot(CANARY, b))) { base = b; break; }
+  for (const b of bases()) if (await probe("balanceOf", mapSlot(CANARY, b))) { base = b; break; }
   if (base == null) return null;
   // Allowances almost always sit right after balances.
-  for (const a of [base + 1n, base + 2n, base - 1n, base + 3n].filter((x) => x >= 0n)) {
+  const near: bigint[] = [];
+  for (const d of [1, 2, -1, 3]) if (base + BigInt(d) >= 0n) near.push(base + BigInt(d));
+  for (const a of near) {
     const slot = nestSlot(CANARY, spender, a);
     if (await probe("allowance", slot)) return { bal: mapSlot(CANARY, base), allow: slot };
   }
@@ -56,7 +60,7 @@ export type CanaryResult = { name: string; ok: boolean; detail: string };
 
 export async function runRouteCanary(client: PublicClient = evm as unknown as PublicClient): Promise<CanaryResult[]> {
   const out: CanaryResult[] = [];
-  for (const p of CANARY_PAIRS) {
+  for (const p of canaryPairs()) {
     try {
       const { routeSummary, router } = await swapQuote(p.tin, p.tout, p.amount);
       const b = await swapBuild(routeSummary, CANARY, 100);
