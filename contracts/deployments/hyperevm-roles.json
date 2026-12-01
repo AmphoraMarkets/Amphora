@@ -1,0 +1,6 @@
+{
+  "safe": { "address": "0x9c1eF712103BeD47CE664B228d1163B507457405", "owners": ["0x583964d5Ba47D3209Dbd85DF72674B1981d31aCE", "0xdF9F650042Dc97206e5b0A9439B9F58931046708"], "threshold": 1, "role": "owner of every Amphora contract" },
+  "treasury": { "address": "0x935F62578c6E97C505b240F87507C9795790a999", "owners": ["0x583964d5Ba47D3209Dbd85DF72674B1981d31aCE", "0xdF9F650042Dc97206e5b0A9439B9F58931046708"], "threshold": 1, "role": "beneficiary of AmphoraLiquidator and AmphoraPreLiquidator" },
+  "keeper": { "address": "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0", "role": "keeper on every contract (gas only)" },
+  "deployer": { "address": "0xdF9F650042Dc97206e5b0A9439B9F58931046708" }
+}
