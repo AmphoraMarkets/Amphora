@@ -9,6 +9,7 @@ export const config = { matcher: "/api/:path*", runtime: "nodejs" };
 
 const WINDOW_MS = 60_000;
 const LIMITS: [RegExp, number][] = [
+  [/^\/api\/admin/, 20],              // guesses at ADMIN_SECRET
   [/^\/api\/simulate/, 40],          // each call is a full EVM simulation upstream
   [/^\/api\/(swap|pendle\/quote)/, 60],
   [/^\/api\/(net|lenders|v1\/wallets)/, 60],
