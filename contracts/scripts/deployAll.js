@@ -4,6 +4,7 @@
 //   Rehearsal on a local fork (no real funds):
 //     npx hardhat node --fork https://rpc.hyperliquid.xyz/evm   (another terminal)
 //     node scripts/deployAll.js --network localhost
+//     (Elysium: fork https://rpc.elysium.kinetiq.xyz instead, then add --rehearse elysium)
 //   For real:
 //     DEPLOYER_KEY=0x… KEEPER=0x… BENEFICIARY=0x… CONFIRM=yes \
 //     ETHERSCAN_API_KEY=… VERCEL_TOKEN=… node scripts/deployAll.js --network hyperevm
@@ -37,9 +38,11 @@ const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.a
 const net = arg("--network") || "hyperevm";
 const rehearsal = net === "localhost";
 const only = (arg("--only") || "").split(",").filter(Boolean).map((x) => (x.startsWith("Amphora") ? x : `Amphora${x}`));
-const steps = STEPS[rehearsal ? "hyperevm" : net];
+// A rehearsal deploys the HyperEVM set unless --rehearse elysium is given (fork Elysium on :8545 first).
+const rehearseNet = arg("--rehearse") || "hyperevm";
+const steps = STEPS[rehearsal ? rehearseNet : net];
 if (!steps) throw new Error(`Unknown network ${net} (hyperevm, elysium or localhost)`);
-const tag = rehearsal ? "rehearsal" : net;
+const tag = rehearsal ? (rehearseNet === "elysium" ? "rehearsal-elysium" : "rehearsal") : net;
 const file = path.join(__dirname, "..", "deployments", `${tag}.json`);
 const read = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {});
 if (!rehearsal && !process.env.DEPLOYER_KEY) throw new Error("Set DEPLOYER_KEY");

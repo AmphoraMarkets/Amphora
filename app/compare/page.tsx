@@ -18,7 +18,7 @@ export default async function CompareIndex() {
       <div className="label">Compare lenders · live</div>
       <h1 className="serif" style={{ margin: "6px 0 14px", fontSize: "clamp(40px, 6.5vw, 72px)", lineHeight: 0.98 }}>Every HyperEVM <em className="grad">lender.</em></h1>
       <p style={{ margin: "0 0 22px", fontSize: 17, lineHeight: 1.65, color: "var(--ink-2)" }}>Cheapest open stablecoin loan per collateral right now, with each lender&apos;s safety grade. Pick a pair below for the full side-by-side.</p>
-      <div className="card" style={{ padding: 0, overflowX: "auto" }}>
+      <div className="card" tabIndex={0} role="region" aria-label="Lenders compared: cheapest loan per collateral and grade" style={{ padding: 0, overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14, minWidth: 560 }}>
           <thead><tr style={{ textAlign: "left" }}><th style={{ padding: "12px 16px" }}>Lender</th>{COLLS.map((c) => <th key={c} style={{ padding: "12px 16px" }}>vs {c}</th>)}<th style={{ padding: "12px 16px" }}>Grade</th></tr></thead>
           <tbody>

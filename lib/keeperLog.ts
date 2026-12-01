@@ -42,12 +42,25 @@ export function summarize(r: unknown): KeeperRun {
   return { at: now, checked: Number(o.checked ?? list.length) || list.length, acted: list.filter((x) => /0x[0-9a-f]{64}/i.test(text(x))).length, failed: list.filter((x) => /^(failed|error)/i.test(text(x))).length };
 }
 
+const DAILY = "keepers/daily-v1.json";
+export type KeeperDaily = Record<string, Record<string, { acted: number; failed: number }>>; // UTC day → job → totals
+
 export async function recordRuns(results: Record<string, unknown>) {
   if (!hasBlob()) return;
   const prev = (await readJson<Record<string, KeeperRun>>(RUNS)) ?? {};
   for (const [k, v] of Object.entries(results)) prev[k] = summarize(v);
   await write(RUNS, prev).catch(() => {});
+  // Daily totals for the launch-week view: only runs that did something are counted, last 30 days kept.
+  const did = Object.entries(prev).filter(([k]) => k in results).filter(([, r]) => r.acted || r.failed);
+  if (!did.length) return;
+  const daily = (await readJson<KeeperDaily>(DAILY)) ?? {};
+  const day = new Date().toISOString().slice(0, 10);
+  const d = (daily[day] ??= {});
+  for (const [k, r] of did) { const t = (d[k] ??= { acted: 0, failed: 0 }); t.acted += r.acted; t.failed += r.failed; }
+  const keep = Object.keys(daily).sort().slice(-30);
+  await write(DAILY, Object.fromEntries(keep.map((k) => [k, daily[k]]))).catch(() => {});
 }
+export const readKeeperDaily = async () => (await readJson<KeeperDaily>(DAILY)) ?? {};
 export const readRuns = async () => (await readJson<Record<string, KeeperRun>>(RUNS)) ?? {};
 
 /** Append to a wallet's keeper log (last 200 entries). */

@@ -1,6 +1,6 @@
 /**
  * Fork test for auto-refinance: deploys AmphoraRefinancer on a local HyperEVM fork (hardhat node on :8545), opens a
- * WHYPE/USDC loan in the 77% market, approves it and the cheaper 62.5% market with a 1-point gap, runs one keeper
+ * WHYPE/USDC loan in the 77% market, approves it and the cheaper 62.5% market with a third of today's rate gap, runs one keeper
  * pass through lib/refinancer and checks the whole loan moved.
  * Run: npx tsx scripts/forkRefinancer.mts
  */
@@ -37,6 +37,11 @@ const refinancer = (await pub.waitForTransactionReceipt({ hash: dh })).contractA
 console.log("AmphoraRefinancer", refinancer);
 const [r1, r2] = await Promise.all([SRC, DST].map((m) => pub.readContract({ address: refinancer, abi: refinancerAbi, functionName: "rateWith", args: [m.p, 0n] })));
 console.log("APR now: 77% market", ((Number(r1) / 1e18) * 31536000 * 100).toFixed(2), "% · 62.5% market", ((Number(r2) / 1e18) * 31536000 * 100).toFixed(2), "%");
+// The gap between the two markets is live data. Ask for a third of today's gap (it was a fixed 1 point, which fails on
+// days the markets sit closer); if the target is not cheaper at all today there is nothing to test.
+const gapBps = Math.floor(((Number(r1) - Number(r2)) / 1e18) * 31536000 * 10_000);
+if (gapBps < 30) { console.log(`SKIP: the 62.5% market is not cheaper today (gap ${gapBps} bps)`); process.exit(0); }
+const minGap = Math.max(10, Math.floor(gapBps / 3)); // the contract needs at least 10 bps, measured after the moved debt lands
 
 const wm = await as(MORPHO), wu = await as(borrower);
 await send(wm, WHYPE, encodeFunctionData({ abi, functionName: "transfer", args: [borrower, parseEther("100")] }));
@@ -46,7 +51,7 @@ await send(wu, WHYPE, encodeFunctionData({ abi, functionName: "approve", args: [
 await send(wu, MORPHO, encodeFunctionData({ abi, functionName: "supplyCollateral", args: [SRC.p, parseEther("100"), borrower, "0x"] }));
 await send(wu, MORPHO, encodeFunctionData({ abi, functionName: "borrow", args: [SRC.p, borrowAmt, 0n, borrower, borrower] }));
 await send(wu, MORPHO, encodeFunctionData({ abi, functionName: "setAuthorization", args: [refinancer, true] }));
-await send(wu, refinancer, encodeFunctionData({ abi: refinancerAbi, functionName: "setRule", args: [[SRC.id, DST.id], 100, 6000] }));
+await send(wu, refinancer, encodeFunctionData({ abi: refinancerAbi, functionName: "setRule", args: [[SRC.id, DST.id], minGap, 6000] }));
 console.log("loan opened in the 77% market:", Number(borrowAmt) / 1e6, "USDC");
 
 const r = await runRefinancer({ client: pub, send: true, users: [borrower], refinancer, key: KEY });

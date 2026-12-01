@@ -2,6 +2,11 @@
 import { useEffect, useState } from "react";
 
 type Pause = { paused: boolean; reason?: string; maxUsd?: number | null; canary?: string[] | null };
+type Launch = {
+  stats: { days: { day: string; wallets: number; connects: number; tx: Record<string, number>; usd: Record<string, number>; opens: Record<string, number> }[]; uniqueWallets: number };
+  keepers: Record<string, Record<string, { acted: number; failed: number }>>; jobs: Record<string, string>;
+  errors: { total: number; rows: { msg: string; path: string; count: number }[] }; alertSubscribers: number;
+};
 type Notice = { text: string; level: "info" | "warn" | "down"; link?: string; until?: number; auto?: boolean } | null;
 const KEY = "amphora-admin";
 
@@ -22,6 +27,7 @@ export default function Admin() {
   const [nText, setNText] = useState("");
   const [nLevel, setNLevel] = useState<"info" | "warn" | "down">("info");
   const [nHours, setNHours] = useState("6");
+  const [launch, setLaunch] = useState<Launch | null>(null);
 
   const call = async (path: string, method = "GET", body?: unknown) => {
     const r = await fetch(path, { method, headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
@@ -33,6 +39,7 @@ export default function Admin() {
   const load = async () => {
     const [p, n] = await Promise.all([call("/api/admin/keepers"), call("/api/admin/notice")]);
     setPause(p); setNotice(n.notice); setAuthed(true);
+    call("/api/admin/launch?days=14").then(setLaunch).catch(() => {});
     setMax(p.maxUsd ? String(p.maxUsd) : ""); setCanary((p.canary ?? []).join("\n"));
   };
   const act = async (fn: () => Promise<unknown>, done: string) => {
@@ -111,6 +118,54 @@ export default function Admin() {
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--ink-2)" }}>After a planned owner or keeper change (for example the Safe hand-over), accept the new roles as the baseline so the role watcher on /status stops flagging them.</p>
         <button disabled={busy} onClick={() => { if (confirm("Accept the current on-chain owners and keepers as correct?")) act(() => call("/api/admin/keepers", "POST", { acceptRoles: true }), "Roles accepted as the new baseline"); }} className="btn btn-ghost" style={{ minHeight: 46 }}>Accept current roles</button>
       </section>
+
+      {launch && (() => {
+        const days = launch.stats.days;
+        const sum = (f: (d: (typeof days)[number]) => number) => days.reduce((a, d) => a + f(d), 0);
+        const txAll = (d: (typeof days)[number]) => Object.values(d.tx).reduce((a, b) => a + b, 0);
+        const byFeature: Record<string, { tx: number; usd: number; opens: number }> = {};
+        for (const d of days) {
+          for (const [f, n] of Object.entries(d.tx)) (byFeature[f] ??= { tx: 0, usd: 0, opens: 0 }).tx += n;
+          for (const [f, n] of Object.entries(d.usd)) (byFeature[f] ??= { tx: 0, usd: 0, opens: 0 }).usd += n;
+          for (const [f, n] of Object.entries(d.opens)) (byFeature[f] ??= { tx: 0, usd: 0, opens: 0 }).opens += n;
+        }
+        const maxW = Math.max(1, ...days.map((d) => d.wallets));
+        const kDays = Object.keys(launch.keepers).sort().slice(-14);
+        const kTot: Record<string, { acted: number; failed: number }> = {};
+        for (const d of kDays) for (const [j, t] of Object.entries(launch.keepers[d])) { const x = (kTot[j] ??= { acted: 0, failed: 0 }); x.acted += t.acted; x.failed += t.failed; }
+        const th: React.CSSProperties = { textAlign: "left", fontWeight: 600, padding: "6px 8px", fontSize: 12, color: "var(--muted)" };
+        const td: React.CSSProperties = { padding: "6px 8px", fontSize: 14 };
+        return (
+          <section className="card" style={card} aria-label="Launch week">
+            <div className="label">Launch week · last 14 days (UTC)</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+              {[["Wallets", String(launch.stats.uniqueWallets)], ["Connects", String(sum((d) => d.connects))], ["Transactions", String(sum(txAll))], ["Alert subscribers", String(launch.alertSubscribers)]].map(([k, v]) => (
+                <div key={k} style={{ background: "var(--surface-2)", borderRadius: 12, padding: "8px 10px" }}><div style={{ fontSize: 12, color: "var(--muted)" }}>{k}</div><div className="num" style={{ fontWeight: 700, fontSize: 20 }}>{v}</div></div>
+              ))}
+            </div>
+            <div role="img" aria-label={`Wallets per day: ${days.map((d) => d.wallets).join(", ")}`} style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 70 }}>
+              {days.map((d) => <span key={d.day} title={`${d.day}: ${d.wallets} wallets, ${txAll(d)} tx`} style={{ flex: 1, height: `${Math.max(3, (d.wallets / maxW) * 100)}%`, background: "#1FB5A6", borderRadius: 3 }} />)}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--muted)", display: "flex", justifyContent: "space-between" }}><span>{days[0]?.day}</span><span>wallets per day</span><span>{days.at(-1)?.day}</span></div>
+            <div style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-label="By feature">
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead><tr><th style={th}>Feature</th><th style={th}>Opened</th><th style={th}>Tx</th><th style={th}>USD</th></tr></thead>
+                <tbody>{Object.entries(byFeature).sort((a, b) => b[1].tx - a[1].tx || b[1].opens - a[1].opens).slice(0, 12).map(([f, x]) => (
+                  <tr key={f} style={{ borderTop: "1px solid var(--line)" }}><td style={td}>{f}</td><td style={td} className="num">{x.opens || "—"}</td><td style={td} className="num">{x.tx || "—"}</td><td style={td} className="num">{x.usd ? `$${Math.round(x.usd).toLocaleString()}` : "—"}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+            <div className="label" style={{ marginTop: 6 }}>Keeper actions</div>
+            {Object.keys(kTot).length === 0 ? <div style={{ fontSize: 14, color: "var(--muted)" }}>No keeper transactions yet.</div> : Object.entries(kTot).map(([j, t]) => (
+              <div key={j} style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span>{launch.jobs[j] ?? j}</span><span className="num">{t.acted} sent{t.failed ? ` · ${t.failed} failed` : ""}</span></div>
+            ))}
+            <div className="label" style={{ marginTop: 6 }}>Browser errors · 7 days · {launch.errors.total}</div>
+            {launch.errors.rows.length === 0 ? <div style={{ fontSize: 14, color: "var(--muted)" }}>None.</div> : launch.errors.rows.slice(0, 6).map((r) => (
+              <div key={r.msg + r.path} style={{ fontSize: 13, lineHeight: 1.4 }}><b className="num">{r.count}×</b> {r.path} · <span style={{ color: "var(--ink-2)" }}>{r.msg.slice(0, 90)}</span></div>
+            ))}
+          </section>
+        );
+      })()}
 
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Every action here is the same as the curl commands in RUNBOOK.md. <a href="/status">Status</a> · <a href="/launch">Launch</a></p>
     </main>

@@ -5,7 +5,8 @@
 set -u
 RPCS=()
 [ -n "${HYPEREVM_FORK_RPC:-}" ] && RPCS+=("$HYPEREVM_FORK_RPC")
-RPCS+=("https://rpc.hyperliquid.xyz/evm" "https://rpc.hypurrscan.io" "https://hyperliquid.drpc.org")
+# hypurrscan first: the official endpoint rate-limits forks hard (seen 2026-12-01).
+RPCS+=("https://rpc.hypurrscan.io" "https://hyperliquid.drpc.org" "https://rpc.hyperliquid.xyz/evm")
 rpc() { curl -s -m 10 localhost:8545 -H 'content-type: application/json' -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":$2}"; }
 for u in "${RPCS[@]}"; do
   echo "fork: trying ${u%%\?*}"
