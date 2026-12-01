@@ -34,7 +34,9 @@ export const erc20Abi = parseAbi([
 export const wethAbi = parseAbi(["function deposit() payable", "function withdraw(uint256 wad)"]);
 export const dataProviderAbi = parseAbi([
   "function getReserveConfigurationData(address asset) view returns (uint256 decimals, uint256 ltv, uint256 liquidationThreshold, uint256 liquidationBonus, uint256 reserveFactor, bool usageAsCollateralEnabled, bool borrowingEnabled, bool stableBorrowRateEnabled, bool isActive, bool isFrozen)",
-  "function getPaused(address asset) view returns (bool)"
+  "function getPaused(address asset) view returns (bool)",
+  "function getReserveCaps(address asset) view returns (uint256 borrowCap, uint256 supplyCap)",
+  "function getReserveData(address asset) view returns (uint256 unbacked, uint256 accruedToTreasuryScaled, uint256 totalAToken, uint256 totalStableDebt, uint256 totalVariableDebt, uint256 liquidityRate, uint256 variableBorrowRate, uint256 stableBorrowRate, uint256 averageStableBorrowRate, uint256 liquidityIndex, uint256 variableBorrowIndex, uint40 lastUpdateTimestamp)"
 ]);
 
 /** Assets shown in the cross-lender portfolio. */

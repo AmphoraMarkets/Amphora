@@ -2,7 +2,7 @@ import { createWalletClient, http, parseAbi, type Address, type Hex, type Public
 import { privateKeyToAccount } from "viem/accounts";
 import { get, put } from "@vercel/blob";
 import { hyperEvm } from "./chains";
-import { evm } from "./onchain";
+import { borrowCapFull, evm } from "./onchain";
 import { AAVE_MARKETS, reserveTokensAbi } from "./aave";
 import { AUTO_REFI, MORPHO, autoRefiAbi, morphoAbi, toParams, type MarketParams, type MorphoMarket } from "./morpho";
 import { morphoMarkets } from "./morphoApi";
@@ -93,7 +93,10 @@ export async function runAutoRefi(opts: { client?: PublicClient; send?: boolean;
         ...Object.entries(AAVE_MARKETS).filter(([id]) => from!.kind !== "aave" || (from as { id: string }).id !== id).map(([id, m]) => ({ kind: "aave" as const, id, pool: m.pool })),
         ...pair.filter((x) => from!.kind !== "morpho" || (from as { id: Hex }).id !== x.id).filter((x) => x.liquidityUsd > Math.max(debtUsd * 1.2, 1000)).map((x) => ({ kind: "morpho" as const, market: toParams(x.params), id: x.id, name: `Morpho ${x.collateral.symbol}/${x.loan.symbol}` }))
       ];
-      const ranked = (await Promise.all(cands.map(async (v) => ({ v, r: await rate(v).catch(() => null) })))).filter((x): x is { v: Venue; r: bigint } => x.r != null && x.r + BigInt(cfg[0]) * 10n ** 14n <= now).sort((a, b) => (a.r < b.r ? -1 : 1));
+      // An Aave-style lender at its borrow cap would refuse the new loan: skip it rather than burn a simulation.
+      const full = await Promise.all(cands.map((v) => v.kind === "aave" ? cached(`cap:${v.id}:${it.debt}`, () => borrowCapFull(AAVE_MARKETS[v.id as keyof typeof AAVE_MARKETS].dataProvider, it.debt, client)) : Promise.resolve(false)));
+      const open = cands.filter((_, i) => !full[i]);
+      const ranked = (await Promise.all(open.map(async (v) => ({ v, r: await rate(v).catch(() => null) })))).filter((x): x is { v: Venue; r: bigint } => x.r != null && x.r + BigInt(cfg[0]) * 10n ** 14n <= now).sort((a, b) => (a.r < b.r ? -1 : 1));
       let st = `no cheaper lender (now ${(Number(now) / 1e16).toFixed(2)}%)`;
       for (const { v } of ranked.slice(0, 4)) {
         if (from.kind === "morpho" && v.kind === "morpho") continue; // Morpho → Morpho is AmphoraRefinancer's job
@@ -108,7 +111,11 @@ export async function runAutoRefi(opts: { client?: PublicClient; send?: boolean;
           const hash = await wallet.writeContract({ ...(sim as { request: object }).request, gas: (est * 14n) / 10n } as never);
           st = `${(await client.waitForTransactionReceipt({ hash })).status}: ${from.kind === "aave" ? from.id : from.name} → ${v.kind === "aave" ? v.id : v.name} ${hash}`;
           break;
-        } catch (e) { st = `not now: ${String((e as Error).message).slice(0, 80)}`; }
+        } catch (e) {
+          // Keep why each venue was refused (cap reached, not cheaper after the move, …), not only the last one.
+          const why = String((e as Error).message).match(/reverted with the following (?:reason|signature):\s*\n?([^\n]{0,60})/)?.[1] ?? String((e as Error).message).slice(0, 60);
+          st = `${st.startsWith("not now:") ? `${st}; ` : "not now: "}${v.kind === "aave" ? v.id : v.name}: ${why.trim()}`;
+        }
       }
       results.push({ user: it.user, status: st });
       if (opts.send) await logAction(it.user, "crossRefi", `Auto-refinance: ${st.split(" 0x")[0].replace(/^success: /, "moved your loan ")}`, st);

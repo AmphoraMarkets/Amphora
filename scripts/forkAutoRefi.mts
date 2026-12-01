@@ -10,6 +10,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { AAVE_MARKETS, reserveTokensAbi } from "../lib/aave";
 import { MORPHO, autoRefiAbi, delegationAbi, morphoAbi } from "../lib/morpho";
 import { morphoMarkets } from "../lib/morphoApi";
+import { borrowCapFull } from "../lib/onchain";
 import { runAutoRefi } from "../lib/autoRefi";
 
 const RPC = process.env.FORK_RPC ?? "http://127.0.0.1:8545";
@@ -53,6 +54,18 @@ const rHL = await pub.readContract({ address: ar, abi: autoRefiAbi, functionName
 const rHF = await pub.readContract({ address: ar, abi: autoRefiAbi, functionName: "aaveRate", args: [HF.pool, USDC] });
 console.log("HyperLend", (Number(rHL) / 1e16).toFixed(2) + "%", "HypurrFi", (Number(rHF) / 1e16).toFixed(2) + "%");
 
+// Live HypurrFi USDC often sits at its borrow cap. First check the keeper skips a full lender,
+// then lift the cap on the fork (as the pool's ACL admin) so the move itself is exercised.
+const capAbi = parseAbi(["function ADDRESSES_PROVIDER() view returns (address)", "function getPoolConfigurator() view returns (address)", "function getACLManager() view returns (address)", "function getACLAdmin() view returns (address)", "function RISK_ADMIN_ROLE() view returns (bytes32)", "function grantRole(bytes32,address)", "function setBorrowCap(address,uint256)"]);
+if (await borrowCapFull(HF.dataProvider, USDC, pub)) {
+  console.log("HypurrFi USDC at its borrow cap: lifting it on the fork");
+  const ap = await pub.readContract({ address: HF.pool, abi: capAbi, functionName: "ADDRESSES_PROVIDER" });
+  const [cfgr, acl, admin] = await Promise.all([pub.readContract({ address: ap, abi: capAbi, functionName: "getPoolConfigurator" }), pub.readContract({ address: ap, abi: capAbi, functionName: "getACLManager" }), pub.readContract({ address: ap, abi: capAbi, functionName: "getACLAdmin" })]);
+  const wa = await as(admin);
+  await send(wa, acl, encodeFunctionData({ abi: capAbi, functionName: "grantRole", args: [await pub.readContract({ address: acl, abi: capAbi, functionName: "RISK_ADMIN_ROLE" }), admin] }));
+  await send(wa, cfgr, encodeFunctionData({ abi: capAbi, functionName: "setBorrowCap", args: [USDC, 0n] }));
+  if (await borrowCapFull(HF.dataProvider, USDC, pub)) fail("cap still full");
+}
 const markets = await morphoMarkets();
 const items = [{ user, coll: WHYPE, debt: USDC }];
 const r1 = await runAutoRefi({ client: pub, send: true, items, contract: ar, key: KEY, markets });

@@ -1,4 +1,4 @@
-import { createPublicClient, formatUnits, http, type Address } from "viem";
+import { createPublicClient, formatUnits, http, type Address, type PublicClient } from "viem";
 import { hyperEvm } from "./chains";
 import { AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, PORTFOLIO_TOKENS, dataProviderAbi, poolAbi, userReserveAbi, type LenderPosition } from "./aave";
 import { LENDERS } from "./rates";
@@ -19,12 +19,19 @@ export async function reserveStatuses(): Promise<Map<string, ReserveStatus>> {
     for (const [key, t, role] of tokens) {
       jobs.push((async () => {
         try {
-          const [cfg, paused] = await Promise.all([
+          const [cfg, paused, caps, data] = await Promise.all([
             evm.readContract({ address: m.dataProvider, abi: dataProviderAbi, functionName: "getReserveConfigurationData", args: [t.address] }),
-            evm.readContract({ address: m.dataProvider, abi: dataProviderAbi, functionName: "getPaused", args: [t.address] }).catch(() => false)
+            evm.readContract({ address: m.dataProvider, abi: dataProviderAbi, functionName: "getPaused", args: [t.address] }).catch(() => false),
+            evm.readContract({ address: m.dataProvider, abi: dataProviderAbi, functionName: "getReserveCaps", args: [t.address] }).catch(() => null),
+            evm.readContract({ address: m.dataProvider, abi: dataProviderAbi, functionName: "getReserveData", args: [t.address] }).catch(() => null)
           ]);
-          const [, , , , , canCollateral, canBorrow, , active, frozen] = cfg;
-          const reason = !active ? "inactive" : paused ? "paused" : frozen ? "frozen" : role === "collateral" && !canCollateral ? "not collateral" : role === "borrow" && !canBorrow ? "borrowing off" : undefined;
+          const [decimals, , , , , canCollateral, canBorrow, , active, frozen] = cfg;
+          // Caps are in whole tokens; a reserve at its cap refuses new borrowing (Aave error 50) or new supply (51).
+          const unit = 10n ** decimals;
+          const borrowFull = !!caps && !!data && caps[0] > 0n && (data[3] + data[4]) >= (caps[0] * unit * 999n) / 1000n;
+          const supplyFull = !!caps && !!data && caps[1] > 0n && data[2] >= (caps[1] * unit * 999n) / 1000n;
+          const reason = !active ? "inactive" : paused ? "paused" : frozen ? "frozen" : role === "collateral" && !canCollateral ? "not collateral" : role === "borrow" && !canBorrow ? "borrowing off"
+            : role === "borrow" && borrowFull ? "borrow cap reached" : role === "collateral" && supplyFull ? "supply cap reached" : undefined;
           map.set(`${id}:${role}:${key}`, { open: !reason, reason });
         } catch {
           map.set(`${id}:${role}:${key}`, { open: false, reason: "not listed" });
@@ -35,6 +42,17 @@ export async function reserveStatuses(): Promise<Map<string, ReserveStatus>> {
   await Promise.all(jobs);
   memo = { at: Date.now(), map };
   return map;
+}
+
+/** True when an Aave-style reserve is at its borrow cap, so new borrowing of `asset` there would revert (error 50). */
+export async function borrowCapFull(dataProvider: Address, asset: Address, client: PublicClient = evm as PublicClient): Promise<boolean> {
+  const [cfg, caps, data] = await Promise.all([
+    client.readContract({ address: dataProvider, abi: dataProviderAbi, functionName: "getReserveConfigurationData", args: [asset] }),
+    client.readContract({ address: dataProvider, abi: dataProviderAbi, functionName: "getReserveCaps", args: [asset] }),
+    client.readContract({ address: dataProvider, abi: dataProviderAbi, functionName: "getReserveData", args: [asset] })
+  ]).catch(() => [null, null, null] as const);
+  if (!cfg || !caps || !data || caps[0] === 0n) return false;
+  return data[3] + data[4] >= (caps[0] * 10n ** cfg[0] * 999n) / 1000n;
 }
 
 const dust = (s: string) => (/USD/.test(s) ? 0.01 : s === "BTC" || s === "ETH" ? 1e-5 : 1e-3);
