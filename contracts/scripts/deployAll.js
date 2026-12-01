@@ -7,7 +7,7 @@
 //     (Elysium: fork https://rpc.elysium.kinetiq.xyz instead, then add --rehearse elysium)
 //   For real:
 //     DEPLOYER_KEY=0x… KEEPER=0x… BENEFICIARY=0x… CONFIRM=yes \
-//     ETHERSCAN_API_KEY=… VERCEL_TOKEN=… node scripts/deployAll.js --network hyperevm
+//     [ETHERSCAN_API_KEY=…] [VERCEL_TOKEN=…] node scripts/deployAll.js --network hyperevm   (no key: verified on Sourcify)
 //     DEPLOYER_KEY=0x… UPDATER=0x… node scripts/deployAll.js --network elysium
 //
 // It is resumable: contracts already in deployments/<network>.json are skipped, so a failed run can simply be run again.
@@ -89,7 +89,7 @@ if (rehearsal) { console.log("\nRehearsal only: nothing verified or sent to Verc
   // 2. Verify the source on the explorer (Etherscan API v2 covers HyperEVM).
   if (!process.argv.includes("--skip-verify")) {
     const key = process.env.ETHERSCAN_API_KEY;
-    if (!key) console.log("\n… source verification skipped: set ETHERSCAN_API_KEY");
+    if (!key) await verifySourcify(done);
     else for (const [name, d] of Object.entries(done)) {
       if (d.verified) continue;
       const bi = findBuildInfo(name);
@@ -122,6 +122,30 @@ if (rehearsal) { console.log("\nRehearsal only: nothing verified or sent to Verc
     else console.log("  Redeploy the app (push to main or Redeploy in Vercel) so it picks the addresses up.");
   }
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Without an Etherscan key, verify on Sourcify (free, no key; covers HyperEVM 999 and Elysium 99901).
+async function verifySourcify(done) {
+  console.log("\n… verifying on Sourcify (no ETHERSCAN_API_KEY set)");
+  const API = "https://sourcify.dev/server/v2";
+  for (const [name, d] of Object.entries(done)) {
+    if (d.verified) continue;
+    const bi = findBuildInfo(name);
+    if (!bi) { console.log(`  ${name}: build info not found, run npx hardhat compile`); continue; }
+    try {
+      const res = await fetch(`${API}/verify/${CHAIN[net]}/${d.address}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ stdJsonInput: bi.input, compilerVersion: bi.solcLongVersion, contractIdentifier: `${bi.source}:${name}` }) });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 409) { console.log(`  ${name}: already verified`); }
+      else if (!j.verificationId) { console.log(`  ${name}: ${j.message || j.customCode || res.status}`); continue; }
+      else {
+        let job = {};
+        for (let i = 0; i < 24 && !job.isJobCompleted; i++) { await new Promise((ok) => setTimeout(ok, 5000)); job = await (await fetch(`${API}/verify/${j.verificationId}`)).json().catch(() => ({})); }
+        if (!job.isJobCompleted || job.error) { console.log(`  ${name}: ${job.error?.message || "still pending"}`); continue; }
+        console.log(`  ${name}: ${job.contract?.match || "verified"} on Sourcify`);
+      }
+      const all = read(); all[name].verified = true; fs.writeFileSync(file, JSON.stringify(all, null, 2));
+    } catch (e) { console.log(`  ${name}: ${String(e.message).slice(0, 80)}`); }
+  }
+}
 
 function findBuildInfo(name) {
   const dir = path.join(__dirname, "..", "out", "build-info");

@@ -37,7 +37,12 @@ for (const [name, d] of Object.entries(deployed)) {
   if (process.env.ETHERSCAN_API_KEY) {
     const r = await (await fetch(`https://api.etherscan.io/v2/api?chainid=999&module=contract&action=getsourcecode&address=${d.address}&apikey=${process.env.ETHERSCAN_API_KEY}`)).json().catch(() => null);
     add(`${name}: source verified`, !!r?.result?.[0]?.SourceCode, r?.result?.[0]?.SourceCode ? "verified" : "not verified");
-  } else add(`${name}: source verified`, !!d.verified, d.verified ? "verified (from deployAll)" : "unknown: set ETHERSCAN_API_KEY", false);
+  } else {
+    // No key: ask Sourcify, which needs none.
+    const r = await (await fetch(`https://sourcify.dev/server/v2/contract/999/${d.address}`)).json().catch(() => null);
+    const ok = !!r?.match;
+    add(`${name}: source verified`, ok || !!d.verified, ok ? `${r.match} on Sourcify` : d.verified ? "verified (from deployAll)" : "not verified on Sourcify");
+  }
 }
 
 // Keeper wallet.
