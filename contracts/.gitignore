@@ -2,3 +2,4 @@ deployments/rehearsal.json
 deployments/rehearsal-accept-ownership.json
 coverage/
 coverage.json
+deployments/rehearsal-*.json
