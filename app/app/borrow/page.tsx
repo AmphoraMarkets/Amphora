@@ -16,6 +16,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { pct, usd, num } from "@/lib/format";
 import Ticker from "@/components/app/Ticker";
+import { Sheet } from "@/components/app/Sheet";
 import { chanceWords, liqChance, type Vol } from "@/lib/liqOdds";
 import RateHistory from "@/components/app/RateHistory";
 import RateAlerts from "@/components/app/RateAlerts";
@@ -63,6 +64,8 @@ function BorrowInner() {
   const rates = useRates(collateral, borrow);
   const [racing, setRacing] = useState(true);
   const [route, setRoute] = useState<{ id: string; qty: number; amount: number; apy: number } | null>(null);
+  // Loans with a high chance of liquidation get one extra, explicit confirmation and a safer LTV to switch to.
+  const [risky, setRisky] = useState<{ id: string; qty: number; amount: number; apy: number } | null>(null);
   useEffect(() => { setRacing(true); const t = setTimeout(() => setRacing(false), 1100); return () => clearTimeout(t); }, [collateral, borrow, rates.dataUpdatedAt]);
 
   const rc = RISK_COIN[collateral];
@@ -234,7 +237,7 @@ function BorrowInner() {
               )}
               {open && (q.direct ? (
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button onClick={() => setRoute({ id: q.lender.id, qty, amount: borrowUsd, apy: q.borrowApy })} disabled={!canDirect} className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ flexGrow: 1, minHeight: 46, fontSize: 15, opacity: canDirect ? 1 : 0.55 }}>
+                  <button onClick={() => { const r = { id: q.lender.id, qty, amount: borrowUsd, apy: q.borrowApy }; if ((odds(30) ?? 0) > 0.1) setRisky(r); else setRoute(r); }} disabled={!canDirect} className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ flexGrow: 1, minHeight: 46, fontSize: 15, opacity: canDirect ? 1 : 0.55 }}>
                     {!fits ? `Above ${q.lender.name} max LTV` : !liquid ? "Not enough liquidity" : borrowUsd < 1 ? "Set an amount" : "Borrow here"}
                   </button>
                   <a href={q.lender.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${q.lender.name}`} className="btn btn-ghost" style={{ minHeight: 46, width: 46, padding: 0 }}><Icon name="ext" size={16} /></a>
@@ -256,6 +259,22 @@ function BorrowInner() {
         <RateAlerts borrow={borrow} collateral={collateral} lenders={quotes.filter((q) => q.open !== false).map((q) => ({ id: q.lender.id, name: q.lender.name, apy: q.borrowApy }))} />
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>Rates: live lender data via DefiLlama, refreshed every few minutes. &ldquo;Borrow here&rdquo; signs supply and borrow from your wallet straight to the lender&apos;s contracts on HyperEVM. Amphora never holds your collateral.</p>
       </div>
+      {risky && (() => {
+        const m = odds(30) ?? 0;
+        // Highest whole-number LTV whose 30-day odds stay under 5% (liquidation price scales with LTV).
+        const safer = sigma && liq ? Array.from({ length: ltv }, (_, i) => ltv - i).find((l) => liqChance(price, (price * l) / (100 * liq), sigma, 30) < 0.05) : undefined;
+        return (
+          <Sheet title="High chance of liquidation" onClose={() => setRisky(null)}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 15, lineHeight: 1.55 }}>
+              <p style={{ margin: 0 }}>At {Math.round(ltv)}% LTV this loan has <b className="num">{chanceWords(m)}</b> chance of being liquidated within 30 days, based on {collateral}&apos;s moves over the last 60 days. A liquidation sells part of your collateral at a penalty.</p>
+              {safer && <p style={{ margin: 0, color: "var(--ink-2)" }}>At <b>{safer}% LTV</b> the chance drops under 5%, and you would borrow about <b className="num">{num((collUsd * safer) / 100, 0)} {borrow}</b>.</p>}
+              {safer && <button onClick={() => { setLtv(safer); setRisky(null); }} className="btn btn-dark" style={{ minHeight: 48 }}>Use {safer}% LTV instead</button>}
+              <button onClick={() => { setRoute(risky); setRisky(null); }} className="btn btn-ghost" style={{ minHeight: 48, color: "var(--err-fg)" }}>I understand, borrow at {Math.round(ltv)}%</button>
+              <button onClick={() => setRisky(null)} className="btn btn-ghost" style={{ minHeight: 44 }}>Cancel</button>
+            </div>
+          </Sheet>
+        );
+      })()}
       {route && route.id === "felix" && <FelixOpen branch={collateral === "ETH" ? "HYPE" : collateral} collateralAmount={route.qty} borrowAmount={route.amount} suggestedRate={route.apy} onClose={() => setRoute(null)} />}
       {route && route.id === "morpho" && morphoMarket && <MorphoBorrow market={morphoMarket} collateral={collateral} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
       {route && route.id !== "felix" && route.id !== "morpho" && <DirectBorrow lenderId={route.id} collateral={collateral} borrow={borrow} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
