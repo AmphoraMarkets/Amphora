@@ -11,6 +11,7 @@ import { recordSnapshot } from "./portfolioHistory";
 import { AAVE_MARKETS } from "./aave";
 import { monitor } from "./status";
 import type { ParamEvent } from "./paramWatch";
+import { chanceWords, liqChance, realizedVol } from "./liqOdds";
 
 /**
  * Borrow-rate alerts delivered as Web Push. Subscriptions and their rules live in one private blob.
@@ -25,7 +26,8 @@ export type Rule =
   | { id: string; type: "price"; coin: "HYPE" | "BTC" | "ETH"; dir: "above" | "below"; px: number }
   | { id: string; type: "status" }
   | { id: string; type: "system" }
-  | { id: string; type: "liquidity"; wallet: `0x${string}` };
+  | { id: string; type: "liquidity"; wallet: `0x${string}` }
+  | { id: string; type: "odds"; wallet: `0x${string}`; pct: number };
 export type PushSub = { endpoint: string; keys: { p256dh: string; auth: string } };
 type Entry = { sub: PushSub; rules: Rule[]; created: number; last: Record<string, number> };
 type Store = Record<string, Entry>;
@@ -53,6 +55,7 @@ const validRule = (r: Rule): boolean =>
   r?.type === "price" ? typeof r.id === "string" && r.id.length <= 60 && ["HYPE", "BTC", "ETH"].includes(r.coin) && (r.dir === "above" || r.dir === "below") && r.px > 0 && r.px < 1e7 :
   r?.type === "digest" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) :
   r?.type === "health" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) && r.hf >= 1.05 && r.hf <= 3 :
+  r?.type === "odds" ? typeof r.id === "string" && r.id.length <= 60 && /^0x[0-9a-fA-F]{40}$/.test(r.wallet) && r.pct >= 1 && r.pct <= 50 :
   r && typeof r.id === "string" && r.id.length <= 40 && r.borrow in BORROWS && r.collateral in { HYPE: 1, kHYPE: 1, BTC: 1, ETH: 1 } &&
   (r.type === "below" ? r.apy > 0 && r.apy < 100 : r.type === "above" ? r.apy > 0 && r.apy < 100 && Object.values(LENDERS).some((l) => l.id === r.lender) : r.type === "cheaper" ? r.pp > 0 && r.pp < 50 && Object.values(LENDERS).some((l) => l.id === r.lender) : false);
 
@@ -99,7 +102,7 @@ export async function runAlerts() {
   for (const id of ids) {
     const e = store[id];
     for (const r of e.rules) {
-      if (r.type === "health" || r.type === "digest" || r.type === "price" || r.type === "status" || r.type === "system" || r.type === "liquidity") continue;
+      if (r.type === "health" || r.type === "odds" || r.type === "digest" || r.type === "price" || r.type === "status" || r.type === "system" || r.type === "liquidity") continue;
       if (now - (e.last[r.id] ?? 0) < COOLDOWN_MS) continue;
       const qs = quotes(r.collateral, r.borrow).filter((q) => q.open);
       const best = [...qs].sort((a, b) => a.apy - b.apy)[0];
@@ -121,7 +124,9 @@ export async function runAlerts() {
   return { subs: ids.length, sent, removed };
 }
 
-type Loan = { label: string; hf: number; rescue: string };
+type Loan = { label: string; hf: number; rescue: string; coin: "HYPE" | "BTC" | "ETH" | null };
+// Which volatile asset drives a loan's risk (staked HYPE counts as HYPE); null for stablecoin-only collateral.
+const volCoin = (syms: string[]): Loan["coin"] => syms.some((x) => /HYPE/i.test(x)) ? "HYPE" : syms.some((x) => /BTC/i.test(x)) ? "BTC" : syms.some((x) => /ETH/i.test(x)) ? "ETH" : null;
 /** Every open loan of a wallet with its health factor: HyperLend/HypurrFi, Felix troves and Morpho markets. */
 export async function loansOf(wallet: `0x${string}`): Promise<Loan[]> {
   const [aave, felix, morpho] = await Promise.all([
@@ -130,10 +135,20 @@ export async function loansOf(wallet: `0x${string}`): Promise<Loan[]> {
     morphoPositions(wallet).catch(() => [])
   ]);
   return [
-    ...aave.filter((p) => p.healthFactor != null && p.debtUsd > 1).map((p) => ({ label: `${p.name} loan`, hf: p.healthFactor as number, rescue: `aave:${p.id}` })),
-    ...felix.filter((t) => t.debt > 0).map((t) => ({ label: `Felix ${t.branch} trove`, hf: t.healthFactor, rescue: `felix:${t.id}` })),
-    ...morpho.filter((m) => m.healthFactor != null && m.debt > 0).map((m) => ({ label: `Morpho ${m.market.collateral.symbol}/${m.market.loan.symbol}`, hf: m.healthFactor as number, rescue: `morpho:${m.market.id}` }))
+    ...aave.filter((p) => p.healthFactor != null && p.debtUsd > 1).map((p) => ({ label: `${p.name} loan`, hf: p.healthFactor as number, rescue: `aave:${p.id}`, coin: volCoin(p.supplied.filter((x) => x.collateral).map((x) => x.symbol)) })),
+    ...felix.filter((t) => t.debt > 0).map((t) => ({ label: `Felix ${t.branch} trove`, hf: t.healthFactor, rescue: `felix:${t.id}`, coin: volCoin([t.branch]) })),
+    ...morpho.filter((m) => m.healthFactor != null && m.debt > 0).map((m) => ({ label: `Morpho ${m.market.collateral.symbol}/${m.market.loan.symbol}`, hf: m.healthFactor as number, rescue: `morpho:${m.market.id}`, coin: volCoin([m.market.collateral.symbol]) }))
   ];
+}
+
+/**
+ * 30-day liquidation chance of a loan at its collateral's recent volatility. Treats all collateral as the volatile
+ * asset, which overstates the risk a little for mixed collateral: the safe side for an alert.
+ */
+function loanOdds(l: Loan, vols: Map<string, number>): number {
+  const sigma = l.coin ? vols.get(l.coin) ?? 0 : 0;
+  if (!sigma || l.hf <= 0) return 0;
+  return liqChance(1, Math.min(1, 1 / l.hf), sigma, 30);
 }
 
 /**
@@ -144,10 +159,27 @@ export async function runHealth() {
   vapid();
   const store = await read();
   const memo = new Map<string, Promise<Loan[]>>();
-  let checked = 0, sent = 0, removed = 0;
+  let checked = 0, sent = 0, removed = 0, vols: Map<string, number> | undefined;
   const now = Date.now();
   for (const [id, e] of Object.entries(store)) {
     for (const r of e.rules) {
+      if (r.type === "odds") {
+        if (!memo.has(r.wallet) && memo.size >= 300) continue;
+        if (!memo.has(r.wallet)) memo.set(r.wallet, loansOf(r.wallet));
+        vols ??= await Promise.all((["HYPE", "BTC", "ETH"] as const).map((c) => realizedVol(c).then((v) => [c, v.dailyVol] as const).catch(() => [c, 0] as const))).then((x) => new Map(x));
+        const top = (await memo.get(r.wallet)!).map((l) => ({ l, p: loanOdds(l, vols!) })).sort((a, b) => b.p - a.p)[0];
+        checked++;
+        if (!top || top.p * 100 < r.pct || now - (e.last[r.id] ?? 0) < 24 * 3600_000) continue;
+        const msg = { title: `${top.l.label}: ${chanceWords(top.p)} chance of liquidation in 30 days`, body: `Above your ${r.pct}% alert at ${top.l.coin}'s recent volatility. Tap to add collateral or repay a little.`, url: `/app?rescue=${encodeURIComponent(top.l.rescue)}` };
+        try {
+          await webpush.sendNotification(e.sub, JSON.stringify(msg), { TTL: 3600 * 6 });
+          e.last[r.id] = now; sent++;
+        } catch (err) {
+          const code = (err as { statusCode?: number }).statusCode;
+          if (code === 404 || code === 410) { delete store[id]; removed++; break; }
+        }
+        continue;
+      }
       if (r.type !== "health") continue;
       if (!memo.has(r.wallet) && memo.size >= 300) continue;
       if (!memo.has(r.wallet)) memo.set(r.wallet, loansOf(r.wallet));
@@ -310,7 +342,7 @@ export async function runParamAlerts(events: ParamEvent[]) {
     return posCache.get(k)!;
   };
   for (const [id, e] of Object.entries(store)) {
-    const wallets = [...new Set(e.rules.filter((r) => r.type === "health" || r.type === "liquidity").map((r) => (r as { wallet: `0x${string}` }).wallet.toLowerCase() as `0x${string}`))];
+    const wallets = [...new Set(e.rules.filter((r) => r.type === "health" || r.type === "odds" || r.type === "liquidity").map((r) => (r as { wallet: `0x${string}` }).wallet.toLowerCase() as `0x${string}`))];
     for (const w of wallets) {
       const { pools, vaults } = await posOf(w);
       const msgs: { title: string; body: string; url: string }[] = [];
