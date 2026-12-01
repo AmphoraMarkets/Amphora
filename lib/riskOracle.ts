@@ -21,11 +21,11 @@ export async function postRisk(rows: RiskRow[]) {
   const key = process.env.ORACLE_UPDATER_KEY as `0x${string}` | undefined;
   if (!key || !RISK_ORACLE) return { skipped: "not configured" };
   const account = privateKeyToAccount(key);
-  const pub = createPublicClient({ chain: elysium, transport: http() });
+  const pub = createPublicClient({ chain: elysium, transport: http(process.env.ELYSIUM_RPC || undefined) });
   const bal = await pub.getBalance({ address: account.address });
   if (bal < 10n ** 14n) return { skipped: "updater has no gas" };
   const { ids, values, count } = buildPost(rows);
-  const wallet = createWalletClient({ chain: elysium, transport: http(), account });
+  const wallet = createWalletClient({ chain: elysium, transport: http(process.env.ELYSIUM_RPC || undefined), account });
   const hash = await wallet.writeContract({ address: RISK_ORACLE as Address, abi: riskOracleAbi, functionName: "post", args: [ids, values] });
   return { posted: count, hash };
 }

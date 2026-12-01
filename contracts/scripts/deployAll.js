@@ -44,6 +44,8 @@ const steps = STEPS[rehearsal ? rehearseNet : net];
 if (!steps) throw new Error(`Unknown network ${net} (hyperevm, elysium or localhost)`);
 const tag = rehearsal ? (rehearseNet === "elysium" ? "rehearsal-elysium" : "rehearsal") : net;
 const file = path.join(__dirname, "..", "deployments", `${tag}.json`);
+// A rehearsal runs against a fresh fork, so last time's addresses are stale: start clean unless --resume is given.
+if (rehearsal && !process.argv.includes("--resume") && fs.existsSync(file)) fs.rmSync(file);
 const read = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {});
 if (!rehearsal && !process.env.DEPLOYER_KEY) throw new Error("Set DEPLOYER_KEY");
 
