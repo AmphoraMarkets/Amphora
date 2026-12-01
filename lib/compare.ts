@@ -1,6 +1,7 @@
 import { GET as ratesGET } from "@/app/api/rates/route";
 import { GET as gradesGET } from "@/app/api/grades/route";
 import { badDebt } from "@/lib/badDebt";
+import { unstable_cache } from "next/cache";
 
 /** Lenders that can be compared head to head, with what kind of lender each is. */
 export const LENDERS = {
@@ -30,7 +31,7 @@ async function quotes(collateral: string, borrow: string): Promise<Quote[]> {
 }
 
 /** Live numbers for every comparable lender: cheapest open stablecoin loan per collateral, grade and bad debt. */
-export async function compareData(): Promise<Record<LenderId, Side>> {
+async function load(): Promise<Record<LenderId, Side>> {
   const [grid, gradesRes, bd] = await Promise.all([
     Promise.all(COLLS.flatMap((c) => BORROWS.map(async (b) => ({ c, b, q: await quotes(c, b) })))),
     gradesGET(new Request("http://x/api/grades?compact=1")).catch(() => null),
@@ -58,3 +59,6 @@ export async function compareData(): Promise<Record<LenderId, Side>> {
   }
   return out;
 }
+
+/** Shared across /compare, every pair page and their share images; refreshed at most every 5 minutes. */
+export const compareData = unstable_cache(load, ["compare-v1"], { revalidate: 300 });
