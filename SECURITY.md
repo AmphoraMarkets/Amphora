@@ -16,7 +16,7 @@ unless you prefer otherwise.
 
 | In scope | Notes |
 |---|---|
-| `contracts/src/*.sol` | Guards, stops, refinancer, rate orders, pre-liquidator, risk oracle and helpers. Deployed addresses and owners: https://amphora-seven.vercel.app/launch |
+| `contracts/src/*.sol` | Guards, stops, refinancer, rate orders, pre-liquidator, risk oracle and helpers. Deployed addresses and owners: https://amphora.markets/launch |
 | The Amphora web app (`app/`, `components/`, `lib/`) | Transaction building, signing flows, API routes |
 | Public APIs under `/api/*` | Risk, rates, lender positions, keepers, admin routes |
 

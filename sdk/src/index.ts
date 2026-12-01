@@ -37,7 +37,7 @@ export class AmphoraError extends Error {
 }
 
 export class Amphora {
-  constructor(private base = "https://amphora-seven.vercel.app", private fetcher: typeof fetch = fetch) {}
+  constructor(private base = "https://amphora.markets", private fetcher: typeof fetch = fetch) {}
 
   private async get<T>(path: string): Promise<T> {
     const r = await this.fetcher(`${this.base}/api/v1${path}`, { headers: { accept: "application/json" } });
@@ -82,7 +82,7 @@ export type StreamMessage =
  * Node 22+ (global WebSocket). Returns a handle to change topics or stop.
  */
 export function stream(topics: StreamTopic[], onMessage: (m: StreamMessage) => void, opts: { baseUrl?: string; apiKey?: string } = {}) {
-  const base = (opts.baseUrl ?? "https://amphora-seven.vercel.app").replace(/^http/, "ws").replace(/\/$/, "");
+  const base = (opts.baseUrl ?? "https://amphora.markets").replace(/^http/, "ws").replace(/\/$/, "");
   const url = `${base}/api/v1/stream${opts.apiKey ? `?key=${encodeURIComponent(opts.apiKey)}` : ""}`;
   let subs = [...topics], ws: WebSocket | null = null, stopped = false, wait = 1000;
   const open = () => {

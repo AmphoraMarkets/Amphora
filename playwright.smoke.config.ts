@@ -7,5 +7,5 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   workers: 2,
   reporter: [["list"], ["json", { outputFile: "smoke-results.json" }]],
-  use: { baseURL: process.env.SMOKE_URL ?? "https://amphora-seven.vercel.app", ...devices["Pixel 7"], trace: "retain-on-failure" }
+  use: { baseURL: process.env.SMOKE_URL ?? "https://amphora.markets", ...devices["Pixel 7"], trace: "retain-on-failure" }
 });

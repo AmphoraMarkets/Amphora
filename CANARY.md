@@ -10,7 +10,7 @@ and small positions, before anyone else can use the loan tools.
 3. Close the doors and set small limits (all three in one call, no redeploy):
 
    ```bash
-   curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+   curl -X POST https://amphora.markets/api/admin/keepers \
      -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" \
      -d '{"canary": ["0xTeamWallet1", "0xTeamWallet2"], "maxUsd": 2000}'
    ```

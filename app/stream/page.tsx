@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 const pre: React.CSSProperties = { margin: 0, padding: 14, borderRadius: 12, background: "var(--surface-3)", fontSize: 12.5, lineHeight: 1.55, overflowX: "auto" };
 
-const js = `const ws = new WebSocket("wss://amphora-seven.vercel.app/api/v1/stream"); // ?key=amk_… for higher limits
+const js = `const ws = new WebSocket("wss://amphora.markets/api/v1/stream"); // ?key=amk_… for higher limits
 ws.onopen = () => ws.send(JSON.stringify({
   subscribe: ["rates:HYPE/USDC", "wallet:0xYourWallet", "radar"]
 }));

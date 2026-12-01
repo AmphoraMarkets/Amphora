@@ -8,19 +8,19 @@
 </p>
 
 <p align="center">
-  <a href="https://amphora-seven.vercel.app"><b>Website</b></a> ·
-  <a href="https://amphora-seven.vercel.app/app">App</a> ·
-  <a href="https://amphora-seven.vercel.app/docs">Docs</a> ·
-  <a href="https://amphora-seven.vercel.app/developers">API</a> ·
-  <a href="https://amphora-seven.vercel.app/status">Status</a> ·
+  <a href="https://amphora.markets"><b>Website</b></a> ·
+  <a href="https://amphora.markets/app">App</a> ·
+  <a href="https://amphora.markets/docs">Docs</a> ·
+  <a href="https://amphora.markets/developers">API</a> ·
+  <a href="https://amphora.markets/status">Status</a> ·
   <a href="https://x.com/AmphoraMarkets">X</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/AmphoraMarkets/Amphora/actions/workflows/smoke.yml"><img src="https://github.com/AmphoraMarkets/Amphora/actions/workflows/smoke.yml/badge.svg" alt="Live site test"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-14213D" alt="MIT license"></a>
-  <a href="https://amphora-seven.vercel.app/openapi.json"><img src="https://img.shields.io/badge/API-OpenAPI%203.1-1FB5A6" alt="OpenAPI 3.1"></a>
-  <a href="https://amphora-seven.vercel.app/data"><img src="https://img.shields.io/badge/data-CC%20BY%204.0-6AE6CF" alt="Data CC BY 4.0"></a>
+  <a href="https://amphora.markets/openapi.json"><img src="https://img.shields.io/badge/API-OpenAPI%203.1-1FB5A6" alt="OpenAPI 3.1"></a>
+  <a href="https://amphora.markets/data"><img src="https://img.shields.io/badge/data-CC%20BY%204.0-6AE6CF" alt="Data CC BY 4.0"></a>
 </p>
 
 ---
@@ -45,7 +45,7 @@ depth₂   = USD bids within 2% of mid on the HyperCore order book
 safe LTV = 0.30 + 0.12 · log10(depth₂ / 50,000), capped at 70%; 0 below $20k of depth
 ```
 
-The idea: a limit should depend on how much selling the market can absorb when a large loan is liquidated, not only on the oracle price. The full method, the depth bands and the safety grades are in the [risk docs](https://amphora-seven.vercel.app/docs/risk-engine).
+The idea: a limit should depend on how much selling the market can absorb when a large loan is liquidated, not only on the oracle price. The full method, the depth bands and the safety grades are in the [risk docs](https://amphora.markets/docs/risk-engine).
 
 ## Architecture
 
@@ -61,8 +61,8 @@ flowchart LR
 ```
 
 - **Non-custodial.** The app builds transactions; your wallet signs them. Contracts hold no user deposits.
-- **Guarded launch.** Every automation has a per-position limit, an emergency stop and two-step ownership meant for a multisig. Live state: [/launch](https://amphora-seven.vercel.app/launch).
-- **Watched.** [/status](https://amphora-seven.vercel.app/status) checks chains, data, routing, keepers and contract roles every few minutes, with 90-day uptime and an incidents RSS feed.
+- **Guarded launch.** Every automation has a per-position limit, an emergency stop and two-step ownership meant for a multisig. Live state: [/launch](https://amphora.markets/launch).
+- **Watched.** [/status](https://amphora.markets/status) checks chains, data, routing, keepers and contract roles every few minutes, with 90-day uptime and an incidents RSS feed.
 
 ## Repository
 
@@ -102,11 +102,11 @@ Every push runs, in CI:
 - Playwright **layout and accessibility** checks (WCAG A/AA) on phone, tablet and desktop, light and dark;
 - end-to-end flows against a **HyperEVM fork**.
 
-Every hour a separate job tests the live site and reports to [/status](https://amphora-seven.vercel.app/status).
+Every hour a separate job tests the live site and reports to [/status](https://amphora.markets/status).
 
 ## Security
 
-The contracts are tested and statically analysed but **have not yet been audited by an outside firm**. Please read [SECURITY.md](SECURITY.md) to report a vulnerability privately, and [AUDIT.md](contracts/AUDIT.md) for scope and known limits. Amphora is software, not financial advice; see the [Terms](https://amphora-seven.vercel.app/terms).
+The contracts are tested and statically analysed but **have not yet been audited by an outside firm**. Please read [SECURITY.md](SECURITY.md) to report a vulnerability privately, and [AUDIT.md](contracts/AUDIT.md) for scope and known limits. Amphora is software, not financial advice; see the [Terms](https://amphora.markets/terms).
 
 ## License
 

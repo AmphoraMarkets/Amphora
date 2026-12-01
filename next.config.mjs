@@ -28,9 +28,10 @@ const nextConfig = {
     const host = process.env.CANONICAL_HOST;
     if (!host) return [];
     return ["amphora-seven.vercel.app", `www.${host}`].map((from) => ({
-      source: "/:path*",
+      // Pages only: API callers and scheduled jobs on the old address keep working without following a redirect.
+      source: "/:path((?!api/).*)",
       has: [{ type: "host", value: from }],
-      destination: `https://${host}/:path*`,
+      destination: `https://${host}/:path`,
       permanent: true
     }));
   },

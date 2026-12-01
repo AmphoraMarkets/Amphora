@@ -8,7 +8,7 @@ import { readFileSync, existsSync } from "fs";
 import { createPublicClient, formatEther, getAddress, http, parseAbi, type Address } from "viem";
 import { hyperEvm } from "../lib/chains";
 
-const SITE = process.env.SITE ?? "https://amphora-seven.vercel.app";
+const SITE = process.env.SITE ?? "https://amphora.markets";
 const SAFE = process.env.SAFE ? getAddress(process.env.SAFE.toLowerCase()) : null;
 const KEEPER = process.env.KEEPER ? getAddress(process.env.KEEPER.toLowerCase()) : null;
 const file = "contracts/deployments/hyperevm.json";

@@ -10,7 +10,7 @@ hold nothing between transactions, so the job in an incident is to stop automati
 ## 1. Stop every keeper (seconds, no redeploy)
 
 ```bash
-curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+curl -X POST https://amphora.markets/api/admin/keepers \
   -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" \
   -d '{"paused": true, "reason": "investigating <what>"}'
 ```
@@ -27,7 +27,7 @@ See `CANARY.md`: `{"canary": ["0x…"]}` restricts keepers and the loan tools to
 For the first weeks keepers only act on positions up to a USD limit; bigger ones are checked and reported, not touched.
 
 ```bash
-curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+curl -X POST https://amphora.markets/api/admin/keepers \
   -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" -d '{"maxUsd": 25000}'
 # raise it later, or remove it with {"maxUsd": null}
 ```
@@ -58,7 +58,7 @@ Anything else is compared with the first value seen. A change shows as **down** 
 If the change was yours (step 2 above, or a new owner), accept it:
 
 ```bash
-curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+curl -X POST https://amphora.markets/api/admin/keepers \
   -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" -d '{"acceptRoles": true}'
 ```
 
@@ -79,7 +79,7 @@ contracts, so liquidation risk shown in the app follows the chain even when Amph
 ## 5. Turn things back on
 
 ```bash
-curl -X POST https://amphora-seven.vercel.app/api/admin/keepers \
+curl -X POST https://amphora.markets/api/admin/keepers \
   -H "authorization: Bearer $ADMIN_SECRET" -H "content-type: application/json" -d '{"paused": false}'
 ```
 
@@ -90,7 +90,7 @@ Watch `/status` for one full cycle (5 min for guards, 30 min for refinance and y
 1. Buy `amphora.markets` in Vercel (team nexforgecom). $9.99 first year, $16.99 renewal.
 2. Project → Domains: add `amphora.markets` (production) and `www.amphora.markets`. Vercel DNS sets the records itself.
 3. Env (Production): `NEXT_PUBLIC_SITE_URL=https://amphora.markets` and `CANONICAL_HOST=amphora.markets`, then redeploy.
-   The old `amphora-seven.vercel.app` and `www` then forward permanently to the new address (path kept).
+   The old `amphora-seven.vercel.app` and `www` then forward pages permanently to the new address (path kept); `/api/*` on the old address keeps answering.
 4. Update the WalletConnect allowed origins and any webhook URLs to the new domain. Admin curl calls above work on either host.
 
 ## Site announcement

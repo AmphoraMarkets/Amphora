@@ -26,7 +26,7 @@ export default function Webhooks() {
       </div>
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="label">API</div>
-        <pre style={pre}>{`curl -X POST https://amphora-seven.vercel.app/api/v1/webhooks \\
+        <pre style={pre}>{`curl -X POST https://amphora.markets/api/v1/webhooks \\
   -H 'content-type: application/json' \\
   -d '{"url":"https://your-app.com/amphora","events":["liquidation","position.health"],
        "wallet":"0xYourWallet","hf":1.2,"minUsd":25000,"protocols":["morpho","felix"]}'
