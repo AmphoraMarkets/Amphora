@@ -94,7 +94,7 @@ jobs:
         run: bash scripts/ci/retry.sh node tests/fork/flows.mjs
       # Runs early: its debt swaps are quoted on live pools, and the fork drifts further from them with every test.
       - name: Migrator (HyperLend debt swap, HyperLend → Morpho, Morpho debt swap)
-        run: SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkMigrator.mts
+        run: (cd contracts && npx hardhat compile --quiet) && SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkMigrator.mts
       - name: Morpho helper (swap, leverage, close)
         run: |
           curl -s localhost:3100/api/morpho > /tmp/m.json
