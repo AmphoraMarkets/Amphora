@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { RemoteLogo } from "./RemoteLogo";
 
 const SRC: Record<string, string> = {
   HyperLend: "/logos/hyperlend.webp",
@@ -30,7 +31,9 @@ export function logoKey(name: string): string | undefined {
   if (SRC[name]) return name;
   const n = name.trim();
   const u = n.toUpperCase();
-  if (/^PT-/i.test(n)) return "Pendle";
+  if (/(^|\s)PT[-\s]/i.test(n) || /pendle/i.test(n)) return "Pendle";
+  // Vault and market names start with who runs them ("Felix USDC V2", "Morpho …").
+  for (const k of ["Felix", "Morpho", "HyperLend", "HypurrFi", "Euler", "Kinetiq"]) if (new RegExp(`\\b${k}\\b`, "i").test(n)) return k;
   if (/^EULER/i.test(n)) return "Euler";
   if (u === "KHYPE") return "Kinetiq";
   if (u === "USD₮0" || u === "USDT0" || /USDT$/i.test(n)) return "USDT";
@@ -57,9 +60,11 @@ export function Logo({ name, size = 32 }: { name: string; size?: number }) {
     return <Image src={src} unoptimized={src.endsWith(".svg")} alt={`${name} logo`} width={size} height={size} style={{ borderRadius: "50%", flexShrink: 0, boxShadow: "0 0 0 2px #fff", objectFit: "cover" }} />;
   }
   const letters = name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase();
-  return (
+  const mono = (
     <span data-logo-missing={name} style={{ width: size, height: size, borderRadius: "50%", background: "#14213D", color: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.36, fontWeight: 700, flexShrink: 0, boxShadow: "0 0 0 2px #fff" }} aria-hidden>
       {letters}
     </span>
   );
+  // No bundled logo: ask our logo route (Hyperliquid coin icons, Morpho curator images); keep the monogram if it has none.
+  return <RemoteLogo name={name} size={size}>{mono}</RemoteLogo>;
 }

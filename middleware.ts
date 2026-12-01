@@ -32,6 +32,8 @@ export async function middleware(req: NextRequest) {
   // Scheduled jobs authenticate with CRON_SECRET and must never be throttled.
   if ((path.startsWith("/api/alerts/") || path === "/api/route-canary") && req.headers.get("authorization")) return NextResponse.next();
   if (req.method === "OPTIONS") return NextResponse.next();
+  // Logos are a dozen small cached images per page; the CDN serves them, so they never count against the limit.
+  if (path.startsWith("/api/logo/")) return NextResponse.next();
   // The live stream re-reads Amphora's own endpoints from the server; those reads were already limited at connect.
   const internal = process.env.CRON_SECRET && req.headers.get("x-amphora-internal") === process.env.CRON_SECRET;
   if (internal) return NextResponse.next();
