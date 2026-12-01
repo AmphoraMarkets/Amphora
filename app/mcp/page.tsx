@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CopyCode } from "@/components/CopyCode";
 import Link from "next/link";
 import { TOOLS } from "@/lib/mcp";
 import { SITE } from "@/lib/site";
@@ -21,15 +22,15 @@ export default function Mcp() {
       </div>
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="label">Server URL</div>
-        <pre style={pre}>{url}</pre>
+        <CopyCode dark={false} style={pre} text={url} />
         <div className="label">Claude (Settings → Connectors → Add custom connector), or a config file</div>
-        <pre style={pre}>{`{
+        <CopyCode dark={false} style={pre} text={`{
   "mcpServers": {
     "amphora": { "type": "http", "url": "${url}" }
   }
-}`}</pre>
+}`} />
         <div className="label">Claude Code</div>
-        <pre style={pre}>{`claude mcp add --transport http amphora ${url}`}</pre>
+        <CopyCode dark={false} style={pre} text={`claude mcp add --transport http amphora ${url}`} />
       </div>
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div className="label">Tools</div>
@@ -37,7 +38,7 @@ export default function Mcp() {
       </div>
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div className="label">Try it</div>
-        <pre style={pre}>{`curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"borrow_rates","arguments":{"collateral":"HYPE","borrow":"USDC"}}}'`}</pre>
+        <CopyCode dark={false} style={pre} text={`curl -s ${url} -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"borrow_rates","arguments":{"collateral":"HYPE","borrow":"USDC"}}}'`} />
       </div>
       <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Data, not advice. Transactions from <code>prepare_lend</code> are unsigned; check them in your wallet. <Link href="/docs">REST API</Link> · <Link href="/webhooks">Webhooks</Link></p>
     </main>

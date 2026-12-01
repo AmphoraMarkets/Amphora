@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CopyCode } from "@/components/CopyCode";
 import Link from "next/link";
 import { STREAM_LIMITS, TOPIC_HELP } from "@/lib/stream";
 
@@ -42,9 +43,9 @@ export default function StreamPage() {
       </div>
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="label">Connect</div>
-        <pre style={pre}>{js}</pre>
+        <CopyCode dark={false} style={pre} text={js} />
         <div className="label">With the SDK</div>
-        <pre style={pre}>{sdk}</pre>
+        <CopyCode dark={false} style={pre} text={sdk} />
       </div>
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 14, lineHeight: 1.6, color: "var(--ink-2)" }}>
         <div className="label">Messages and limits</div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CopyCode } from "@/components/CopyCode";
 import Link from "next/link";
 import { grades, type Grade } from "@/lib/grades";
 import { SITE } from "@/lib/site";
@@ -32,8 +33,8 @@ export default async function Badges() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/badge/${encodeURIComponent(g.key)}`} alt={`Amphora safety grade ${g.grade}`} height={20} />
             </div>
-            <pre style={pre}>{`[![Amphora safety](${src})](${link})`}</pre>
-            <pre style={pre}>{`<a href="${link}"><img src="${src}" alt="Amphora safety grade" height="20"></a>`}</pre>
+            <CopyCode dark={false} style={pre} text={`[![Amphora safety](${src})](${link})`} />
+            <CopyCode dark={false} style={pre} text={`<a href="${link}"><img src="${src}" alt="Amphora safety grade" height="20"></a>`} />
           </div>
         );
       })}

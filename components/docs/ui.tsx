@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CopyCode } from "@/components/CopyCode";
 
 /** Building blocks for docs pages (Mintlify-style: calm type, callouts, steps, cards, code). */
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -19,7 +20,7 @@ export function Code({ children, title }: { children: string; title?: string }) 
   return (
     <div style={{ margin: "0 0 18px", borderRadius: 14, overflow: "hidden", border: "1px solid var(--line)", background: "var(--navy-deep)" }}>
       {title && <div className="num" style={{ padding: "8px 14px", fontSize: 12, color: "#9FB3C8", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>{title}</div>}
-      <pre className="num" style={{ margin: 0, padding: "14px 16px", color: "#DDF5EF", fontSize: 13, lineHeight: 1.6, overflowX: "auto" }}>{children}</pre>
+      <CopyCode className="num" text={children} style={{ margin: 0, padding: "14px 16px", color: "#DDF5EF", fontSize: 13, lineHeight: 1.6, overflowX: "auto" }} />
     </div>
   );
 }

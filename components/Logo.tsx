@@ -14,12 +14,38 @@ const SRC: Record<string, string> = {
   Derive: "/logos/derive.webp",
   Pendle: "/logos/pendle.webp",
   Euler: "/logos/euler.webp",
-  Elysium: "/logos/kinetiq.webp"
+  Elysium: "/logos/kinetiq.webp",
+  SOL: "/logos/sol.svg",
+  NEAR: "/logos/near.svg",
+  XMR: "/logos/xmr.svg",
+  XRP: "/logos/xrp.svg",
+  ZEC: "/logos/zec.svg",
+  USDC: "/logos/usdc.svg",
+  USDT: "/logos/usdt.svg",
+  USDe: "/logos/usde.svg"
 };
+
+/** Maps wrapped, staked and bridged variants to the logo of what they hold (USD₮0 → USDT, UBTC → BTC, kHYPE → Kinetiq…). */
+export function logoKey(name: string): string | undefined {
+  if (SRC[name]) return name;
+  const n = name.trim();
+  const u = n.toUpperCase();
+  if (/^PT-/i.test(n)) return "Pendle";
+  if (/^EULER/i.test(n)) return "Euler";
+  if (u === "KHYPE") return "Kinetiq";
+  if (u === "USD₮0" || u === "USDT0" || /USDT$/i.test(n)) return "USDT";
+  if (u === "SUSDE" || u === "USDE") return "USDe";
+  if (u === "UBTC" || u === "WBTC") return "BTC";
+  if (u === "UETH" || u === "WETH") return "ETH";
+  if (/HLP$/i.test(n)) return "Hyperliquid";
+  if (/HYPE$/i.test(n)) return "HYPE";
+  return Object.keys(SRC).find((k) => k.toUpperCase() === u);
+}
 
 /** Partner/asset logo. Falls back to a monogram when no official logo is bundled. */
 export function Logo({ name, size = 32 }: { name: string; size?: number }) {
-  const src = SRC[name];
+  const key = logoKey(name);
+  const src = key ? SRC[key] : undefined;
   if (name === "Amphora") {
     return (
       <span style={{ width: size, height: size, borderRadius: "50%", background: "linear-gradient(135deg,#22B39A,#8C82FF)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: size * 0.42, fontWeight: 700, flexShrink: 0, boxShadow: "0 0 0 2px #fff" }} aria-hidden>

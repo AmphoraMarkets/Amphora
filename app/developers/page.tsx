@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CopyCode } from "@/components/CopyCode";
 import Link from "next/link";
 import { KeyPortal } from "@/components/KeyPortal";
 import { SITE } from "@/lib/site";
@@ -29,7 +30,7 @@ export default function Developers() {
         <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "var(--ink-2)" }}>Everything on Amphora is open to use without a key. A free key gives you five times the per-minute limits, its own rate bucket and a usage view.</p>
       </div>
       <KeyPortal />
-      <pre style={pre}>{`curl -H 'x-api-key: amk_…' ${SITE}/api/v1/grades`}</pre>
+      <CopyCode dark={false} style={pre} text={`curl -H 'x-api-key: amk_…' ${SITE}/api/v1/grades`} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
         {tools.map(([t, h, d]) => <Link key={h} href={h} className="card" style={{ textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", gap: 4 }}><b>{t}</b><span style={{ fontSize: 13, color: "var(--ink-2)" }}>{d}</span></Link>)}
       </div>
