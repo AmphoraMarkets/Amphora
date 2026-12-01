@@ -23,7 +23,10 @@ export type RouteSummary = { tokenIn: string; amountIn: string; amountInUsd: str
 
 export async function swapQuote(tokenIn: Address, tokenOut: Address, amountIn: bigint) {
   // SWAP_EXCLUDED_SOURCES (comma list) lets a fork test skip sources that need live-only state, e.g. signed-quote AMMs.
-  const ex = process.env.SWAP_EXCLUDED_SOURCES ? `&excludedSources=${encodeURIComponent(process.env.SWAP_EXCLUDED_SOURCES)}` : "";
+  // SWAP_INCLUDED_SOURCES is the stricter form: only these plain AMMs (fork CI uses it, since oracle-priced and
+  // signed-quote sources keep appearing and revert once a fork's clock or prices drift from live).
+  const ex = (process.env.SWAP_EXCLUDED_SOURCES ? `&excludedSources=${encodeURIComponent(process.env.SWAP_EXCLUDED_SOURCES)}` : "")
+    + (process.env.SWAP_INCLUDED_SOURCES ? `&includedSources=${encodeURIComponent(process.env.SWAP_INCLUDED_SOURCES)}` : "");
   const u = `${BASE}/routes?tokenIn=${tokenIn}&tokenOut=${tokenOut}&amountIn=${amountIn}${ex}`;
   const j = await fetch(u, { headers: HEADERS, cache: "no-store" }).then((r) => r.json());
   if (j.code !== 0 || !j.data?.routeSummary) throw new Error(j.message ?? "No route");
