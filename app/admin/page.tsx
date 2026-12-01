@@ -147,14 +147,15 @@ export default function Admin() {
               {days.map((d) => <span key={d.day} title={`${d.day}: ${d.wallets} wallets, ${txAll(d)} tx`} style={{ flex: 1, height: `${Math.max(3, (d.wallets / maxW) * 100)}%`, background: "#1FB5A6", borderRadius: 3 }} />)}
             </div>
             <div style={{ fontSize: 12, color: "var(--muted)", display: "flex", justifyContent: "space-between" }}><span>{days[0]?.day}</span><span>wallets per day</span><span>{days.at(-1)?.day}</span></div>
-            <div style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-label="By feature">
+            <div className="label" style={{ marginTop: 6 }}>By feature</div>
+            {Object.keys(byFeature).length === 0 ? <div style={{ fontSize: 14, color: "var(--muted)" }}>No feature opened yet.</div> : <div style={{ overflowX: "auto" }} tabIndex={0} role="region" aria-label="By feature">
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead><tr><th style={th}>Feature</th><th style={th}>Opened</th><th style={th}>Tx</th><th style={th}>USD</th></tr></thead>
                 <tbody>{Object.entries(byFeature).sort((a, b) => b[1].tx - a[1].tx || b[1].opens - a[1].opens).slice(0, 12).map(([f, x]) => (
                   <tr key={f} style={{ borderTop: "1px solid var(--line)" }}><td style={td}>{f}</td><td style={td} className="num">{x.opens || "—"}</td><td style={td} className="num">{x.tx || "—"}</td><td style={td} className="num">{x.usd ? `$${Math.round(x.usd).toLocaleString()}` : "—"}</td></tr>
                 ))}</tbody>
               </table>
-            </div>
+            </div>}
             <div className="label" style={{ marginTop: 6 }}>Keeper actions</div>
             {Object.keys(kTot).length === 0 ? <div style={{ fontSize: 14, color: "var(--muted)" }}>No keeper transactions yet.</div> : Object.entries(kTot).map(([j, t]) => (
               <div key={j} style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span>{launch.jobs[j] ?? j}</span><span className="num">{t.acted} sent{t.failed ? ` · ${t.failed} failed` : ""}</span></div>
