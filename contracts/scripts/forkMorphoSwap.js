@@ -75,8 +75,12 @@ async function main() {
   // Close everything: sell all collateral for USDC, repay, keep the rest.
   const usdcC = new ethers.Contract(src.params.loanToken, eAbi, user);
   const u0 = await usdcC.balanceOf(userAddr);
-  const r2 = await route(dst.params.collateralToken, src.params.loanToken, afterLev[2]);
-  await (await helper.close(P(dst), r2.data, (BigInt(r2.amountOut) * 960n) / 1000n)).wait();
+  // The leverage swap just moved the fork's pools, which the live router does not know: re-quote up to three times.
+  for (let i = 0; ; i++) {
+    const r2 = await route(dst.params.collateralToken, src.params.loanToken, afterLev[2]);
+    try { await (await helper.close(P(dst), r2.data, (BigInt(r2.amountOut) * 960n) / 1000n)).wait(); break; }
+    catch (e) { if (i === 2) throw e; console.log("  close: re-quoting after", String(e.message).slice(0, 80)); }
+  }
   const closed = await morpho.position(dst.id, userAddr);
   console.log("close: borrowShares", closed[1].toString(), "collateral", closed[2].toString(), "USDC returned", ethers.formatUnits((await usdcC.balanceOf(userAddr)) - u0, 6));
   await (await morpho.setAuthorization(h, false)).wait();
