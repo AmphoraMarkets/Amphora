@@ -92,9 +92,11 @@ jobs:
         env: { HYPEREVM_FORK_RPC: "${{ secrets.HYPEREVM_FORK_RPC }}" }
       - name: User flows
         run: bash scripts/ci/retry.sh node tests/fork/flows.mjs
-      # Runs early: its debt swaps are quoted on live pools, and the fork drifts further from them with every test.
+      # Run early: their swaps are quoted on live pools, and the fork drifts further from them with every test.
       - name: Migrator (HyperLend debt swap, HyperLend → Morpho, Morpho debt swap)
         run: (cd contracts && npx hardhat compile --quiet) && SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkMigrator.mts
+      - name: Felix guard (auto-protect then stop on a real Felix trove)
+        run: SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkFelixGuard.mts
       - name: Morpho helper (swap, leverage, close)
         run: |
           curl -s localhost:3100/api/morpho > /tmp/m.json
@@ -117,8 +119,6 @@ jobs:
         run: bash scripts/ci/retry.sh npx tsx scripts/forkSafety.mts
       - name: Keeper load test (300 guarded wallets checked in one pass, 80 ms RPC round trips)
         run: N=300 RTT_MS=80 npx tsx scripts/loadKeepers.mts
-      - name: Felix guard (auto-protect then stop on a real Felix trove)
-        run: SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkFelixGuard.mts
       - name: Cross-lender auto-refinance (a real HyperLend loan moved to the cheapest lender)
         run: bash scripts/ci/retry.sh npx tsx scripts/forkAutoRefi.mts
       - name: Auto-yield and auto-repay (real Morpho vaults and a real Morpho loan)
