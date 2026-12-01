@@ -97,3 +97,17 @@ curl -X DELETE "$SITE/api/admin/notice" -H "authorization: Bearer $ADMIN_SECRET"
 ```
 
 Levels: `info` (grey), `warn` (amber), `down` (red, cannot be dismissed). While keepers are paused and no announcement is set, the pause reason is shown automatically.
+
+## Deploy day: HyperEVM big blocks
+
+Rehearsed on a HyperEVM fork on 2026-12-01: all 12 contracts deployed in 18 s and 11 handed to a Safe (the swap helper has no owner).
+Deploys need about **28.6M gas** in total, and 10 of the 12 contracts are larger than HyperEVM's 2M-gas fast blocks. So:
+
+1. Send the deployer address a small balance **on HyperCore** (any token) so the account exists there, and HYPE on HyperEVM for gas.
+   At the big-block gas price on 2026-12-01 (0.1 gwei) the whole deploy costs about 0.003 HYPE; keep 0.05 HYPE for spikes and retries.
+2. `KEY=$DEPLOYER_KEY npx tsx scripts/bigBlocks.mts` (big blocks on). `deployAll.js` refuses to start until `eth_usingBigBlocks` is true.
+3. `cd contracts && DEPLOYER_KEY=… KEEPER=… BENEFICIARY=… CONFIRM=yes ETHERSCAN_API_KEY=… VERCEL_TOKEN=… node scripts/deployAll.js --network hyperevm`
+   (each big block comes about once a minute, so expect roughly 12 minutes).
+4. `KEY=$DEPLOYER_KEY npx tsx scripts/bigBlocks.mts --off` if the deployer will send ordinary transactions afterwards.
+5. Hand over: `SAFE=0x… node scripts/handover.js --network hyperevm`, then the Safe signs the accept batch.
+6. The keeper key also needs big blocks for flash-loan transactions: run step 2 with the keeper key.

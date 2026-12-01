@@ -44,6 +44,24 @@ const file = path.join(__dirname, "..", "deployments", `${tag}.json`);
 const read = () => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {});
 if (!rehearsal && !process.env.DEPLOYER_KEY) throw new Error("Set DEPLOYER_KEY");
 
+// 0. HyperEVM fast blocks fit only 2M gas; most Amphora contracts need 2–5M to deploy, so the deployer must be on
+// big blocks (30M gas, about one a minute). Checked here so a real deploy never half-runs and stalls.
+if (net === "hyperevm") {
+  const { Wallet } = require("ethers");
+  const me = new Wallet(process.env.DEPLOYER_KEY).address;
+  const rpc = process.env.HYPEREVM_RPC || "https://rpc.hyperliquid.xyz/evm";
+  const out = execFileSync("curl", ["-s", "-m", "20", "-X", "POST", "-H", "content-type: application/json", "--data", JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_usingBigBlocks", params: [me] }), rpc]).toString();
+  const big = (() => { try { return JSON.parse(out).result; } catch { return undefined; } })();
+  if (big !== true) {
+    console.error(`\n✗ ${me} is not on big blocks (eth_usingBigBlocks → ${big}). Turn them on first, then run this again:\n` +
+      `    KEY=$DEPLOYER_KEY npx tsx scripts/bigBlocks.mts     (from the repository root)\n` +
+      `  The address must exist on HyperCore: send it any small balance there first. Turn big blocks off after the deploy\n` +
+      `  with --off if the same key will send everyday transactions.`);
+    process.exit(1);
+  }
+  console.log(`✓ ${me} uses big blocks`);
+}
+
 // 1. Deploy what is missing.
 for (const s of steps) {
   const names = Object.keys(s.out);
