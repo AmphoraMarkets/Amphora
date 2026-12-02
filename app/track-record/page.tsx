@@ -92,7 +92,7 @@ export default async function TrackRecord() {
             <Stat k="Transactions sent" v={r.keepers.acted30} />
             <Stat k="Protective actions" v={r.keepers.protective30} sub="auto-protect, guards, soft liquidations, stops" />
             <Stat k="Failed" v={r.keepers.failed30} sub="retried on the next run" />
-            <Stat k="Liquidations by Amphora" v={r.liquidations.count} sub={r.liquidations.count ? `${usd(r.liquidations.earnedUsd)} earned` : undefined} />
+            <Stat k="Liquidations by Amphora" v={r.liquidations.count} sub={r.liquidations.count ? (r.liquidations.earnedUsd < 0.01 ? "under $0.01 earned" : `${usd(r.liquidations.earnedUsd)} earned`) : undefined} />
           </div>
           <div>
             {r.keepers.jobs.map((j) => (
@@ -106,9 +106,10 @@ export default async function TrackRecord() {
         <section className="card" style={card} aria-labelledby="u">
           <h2 id="u" style={{ margin: 0, fontSize: 20 }}>Reliability, last 30 days</h2>
           <div style={grid}>
-            {r.reliability.groups.map((g) => <Stat key={g.group} k={g.group} v={g.pct == null ? "—" : `${g.pct.toFixed(2)}%`} sub="checks fully up" />)}
+            {r.reliability.groups.map((g) => <Stat key={g.group} k={g.group} v={g.pct == null ? "—" : `${(g.pct * 100).toFixed(g.pct > 0.999 ? 2 : 1)}%`} sub="checks fully up" />)}
           </div>
           <p style={{ margin: 0, fontSize: 14, color: "var(--ink-2)" }}>{r.reliability.incidents30} incident{r.reliability.incidents30 === 1 ? "" : "s"} recorded{r.reliability.open ? `, ${r.reliability.open} open now` : ", none open now"}. Every one is listed with its start and end on <Link href="/status">Status</Link>.</p>
+          <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>Until 2 Dec 2026, 13:00 UTC the chain check read HyperEVM only through the public node, which rate-limits often, so most chain incidents before then were that node refusing the check rather than Amphora being down. Since then it uses the same private-first node list as the app and keepers. The record is left as it was.</p>
         </section>
       )}
 
