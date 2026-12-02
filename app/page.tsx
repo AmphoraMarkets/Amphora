@@ -70,8 +70,8 @@ export default async function Landing() {
           <div className="lp-wrap lp-hero-grid">
             <div className="lp-hero-copy">
               <Link href="/status" className="lp-live"><span className="lp-live-logos"><Logo name="Hyperliquid" size={22} /><Logo name="Elysium" size={22} /></span>Live on HyperEVM and Elysium</Link>
-              <h1 className="lp-display">Borrow anywhere on Hyperliquid. Stay clear of liquidation.</h1>
-              <p className="lp-lead">Amphora finds the cheapest loan across every HyperEVM lender, sizes it to what the order book can really absorb, and steps in before a liquidation can. All from your own wallet.</p>
+              <h1 className="lp-display">Borrow anywhere. Stay clear of liquidation.</h1>
+              <p className="lp-lead">Amphora finds the cheapest loan across every lender on Hyperliquid&apos;s HyperEVM, sizes it to what the order book can really absorb, and steps in before a liquidation can. All from your own wallet.</p>
               <div className="lp-ctas">
                 <Link prefetch={false} href="/app/borrow" className="btn btn-aqua lp-btn">Find a loan</Link>
                 <Link prefetch={false} href="/app/automations" className="btn lp-btn lp-btn-ghost">Protect a loan</Link>

@@ -284,7 +284,7 @@ html[data-theme="dark"] .btn-dark:hover { background: #3cc9ae; }
 html[data-theme="dark"] .lp { --dv-line: #2b4c55; --dv-glass-a: rgba(185,238,223,0.10); --dv-glass-b: rgba(185,238,223,0.03); }
 .lp-wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
 .lp-display, .lp-h2, .lp-h3 { font-family: var(--sans); font-variation-settings: "wdth" 125; color: var(--ink); }
-.lp-display { margin: 18px 0 0; font-size: clamp(40px, 5.8vw, 82px); line-height: 0.98; font-weight: 760; letter-spacing: -0.04em; max-width: 12ch; }
+.lp-display { margin: 18px 0 0; font-size: clamp(38px, 4.9vw, 70px); line-height: 1; font-weight: 760; letter-spacing: -0.04em; max-width: 13ch; }
 .lp-lead { margin: 22px 0 0; font-size: clamp(16.5px, 1.35vw, 19px); line-height: 1.6; color: var(--ink-2); max-width: 34em; }
 .lp-hero { padding: clamp(36px, 6vw, 72px) 0 clamp(28px, 4vw, 44px); border-bottom: 1px solid var(--line); }
 .lp-hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(20px, 4vw, 56px); align-items: center; }
