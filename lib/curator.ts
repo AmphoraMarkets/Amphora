@@ -154,7 +154,9 @@ export async function runCurator(opts: { client?: PublicClient; send?: boolean; 
     const last = ins.pop();
     const mid = ins.map((r) => ({ marketParams: toParams(r.market.params), assets: BigInt(Math.floor(r.targetUsd)) * 1_000_000n }));
     const tail = last ? [{ marketParams: toParams(last.market.params), assets: 2n ** 256n - 1n }] : [];
-    if (outs.length || mid.length || tail.length) await write("reallocate", [[...outs, ...mid, ...tail]], `reallocate (${outs.length} out, ${mid.length + tail.length} in)`);
+    // MetaMorpho needs every withdrawn dollar supplied again in the same call, so a pass with nowhere to put money
+    // (every market already at target, the rest being the idle buffer) leaves the book as it is.
+    if (tail.length) await write("reallocate", [[...outs, ...mid, ...tail]], `reallocate (${outs.length} out, ${mid.length + tail.length} in)`);
   }
   return { totalUsd: total, actions };
 }
