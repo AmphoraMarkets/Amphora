@@ -2,6 +2,10 @@
 
 Typed client for Amphora's public, read-only API. No key, no dependencies.
 
+```sh
+npm i https://amphora.markets/sdk/amphora-sdk-latest.tgz
+```
+
 ```ts
 import { Amphora } from "@amphora-markets/sdk";
 

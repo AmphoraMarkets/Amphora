@@ -243,7 +243,11 @@ GET /api/backtest?collateral=HYPE&borrow=USDC&amount=100&ltv=0.5&days=90  loan b
   {
     slug: "sdk", group: "Builders", title: "SDK", description: "TypeScript client for the API and the live stream.", keywords: "sdk typescript npm client stream",
     body: () => (<>
-      <Code title="npm i @amphora-markets/sdk">{`import { Amphora, stream } from "@amphora-markets/sdk";
+      <P>Install it straight from amphora.markets: no npm account, no key, no dependencies. Works with npm, pnpm and yarn.</P>
+      <Code title="Install">{`npm i ${SITE}/sdk/amphora-sdk-latest.tgz
+# or pin a version
+npm i ${SITE}/sdk/amphora-sdk-0.2.1.tgz`}</Code>
+      <Code title="Use">{`import { Amphora, stream } from "@amphora-markets/sdk";
 
 const amphora = new Amphora();
 const { quotes } = await amphora.rates("HYPE", "USDC");

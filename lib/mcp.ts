@@ -1,5 +1,6 @@
 import { encodeFunctionData, parseUnits, type Address } from "viem";
-import { loadLenderData, quotesFor, COLLATERALS, BORROWS, type CollateralKey, type BorrowKey } from "./rates";
+import { COLLATERALS, BORROWS, type CollateralKey, type BorrowKey } from "./rates";
+import { liveQuotes } from "./liveRates";
 import { lendOffers, LEND_ASSETS, type LendAsset } from "./lend";
 import { grades } from "./grades";
 import { cascade } from "./cascade";
@@ -27,10 +28,9 @@ export const TOOLS: Tool[] = [
     description: "Live borrow rates on HyperEVM lenders (HyperLend, HypurrFi, Felix, Morpho, Euler) for a collateral and loan asset, cheapest first, with max LTV, available liquidity and Amphora's A–D safety grade.",
     inputSchema: { type: "object", properties: { collateral: enumOf(COLLATERALS), borrow: enumOf(BORROWS) }, required: ["collateral", "borrow"] },
     run: async (a) => {
-      const [rows, gs] = await Promise.all([loadLenderData(), grades().catch(() => [])]);
+      const [{ quotes: qs }, gs] = await Promise.all([liveQuotes(a.collateral as CollateralKey, a.borrow as BorrowKey), grades().catch(() => [])]);
       const g = new Map(gs.map((x) => [x.key, x.grade]));
-      const qs = quotesFor(rows, a.collateral as CollateralKey, a.borrow as BorrowKey).sort((x, y) => Number(y.open !== false) - Number(x.open !== false) || x.borrowApy - y.borrowApy);
-      return { collateral: a.collateral, borrow: a.borrow, link: `${SITE}/app/borrow?collateral=${a.collateral}&borrow=${a.borrow}`, quotes: qs.map((q) => ({ lender: q.lender.name, borrowApyPct: round(q.borrowApy), maxLtv: round(q.maxLtv, 3), liquidityUsd: Math.round(q.liquidityUsd), open: q.open !== false, note: q.note, grade: g.get(q.lender.id === "morpho" && q.market ? `morpho:${q.market.id.toLowerCase()}` : q.lender.id) ?? null })) };
+      return { collateral: a.collateral, borrow: a.borrow, link: `${SITE}/app/borrow?collateral=${a.collateral}&borrow=${a.borrow}`, quotes: qs.map((q) => ({ lender: q.lender.name, borrowApyPct: round(q.borrowApy), maxLtv: round(q.maxLtv, 3), liquidityUsd: Math.round(q.liquidityUsd), open: q.open !== false, ...(q.open === false && q.status ? { closedBecause: q.status } : {}), note: q.note, grade: g.get(q.lender.id === "morpho" && q.market ? `morpho:${q.market.id.toLowerCase()}` : q.lender.id) ?? null })) };
     }
   },
   {

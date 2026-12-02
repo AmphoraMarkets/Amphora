@@ -1,6 +1,6 @@
 {
   "name": "@amphora-markets/sdk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Tiny typed client for the Amphora public API: depth-aware safe LTVs, best borrow routes on HyperEVM, yields and wallet loan health.",
   "type": "module",
   "main": "dist/index.js",

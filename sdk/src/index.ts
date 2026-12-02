@@ -7,7 +7,7 @@
  *   const best = (await a.rates("HYPE", "USDC")).quotes[0];
  *   const loans = await a.loans("0x…");          // health of every loan of a wallet
  */
-export type Collateral = "HYPE" | "kHYPE" | "BTC" | "ETH";
+export type Collateral = "HYPE" | "kHYPE" | "BTC" | "ETH" | "SOL";
 export type Borrow = "USDC" | "USDT0" | "USDe" | "USDH" | "feUSD";
 
 export type RiskAsset = {
