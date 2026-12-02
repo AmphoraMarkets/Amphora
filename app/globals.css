@@ -259,3 +259,20 @@ html[data-theme="dark"] { --code-bg: #0d151b; }
 .docs-article > :first-child { margin-top: 0; }
 html[data-theme="dark"] .docs-root .btn-dark { background: var(--aqua); color: #04140f; }
 html[data-theme="dark"] .docs-root .btn-dark::before { display: none; }
+
+/* ---------------------------------------------------------------- landing */
+:root { --foot-bg: #0B1424; }
+html[data-theme="dark"] { --foot-bg: #0c1419; }
+/* Primary buttons: teal on dark everywhere, like the app. */
+html[data-theme="dark"] .btn-dark { background: var(--aqua); color: #04140f; }
+html[data-theme="dark"] .btn-dark::before { display: none; }
+html[data-theme="dark"] .btn-dark:hover { background: #3cc9ae; }
+.btn-aqua { background: var(--aqua); color: #04140f; }
+.btn-aqua:hover { background: #3cc9ae; }
+.safety-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .safety-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.foot-group { border-bottom: 1px solid rgba(255,255,255,0.08); }
+.foot-group summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-height: 48px; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.7); }
+.foot-group summary::-webkit-details-marker { display: none; }
+.foot-group[open] .faq-plus { transform: rotate(45deg); }
+.foot-group .faq-plus { font-size: 20px; color: #5fd4c0; }

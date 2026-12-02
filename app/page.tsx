@@ -85,7 +85,7 @@ export default async function Landing() {
           <div className="rise glass" style={{ display: "inline-flex", alignItems: "center", gap: 8, borderRadius: 999, padding: "7px 14px", fontSize: 14, fontWeight: 600, color: "var(--aqua-deep)" }}>
             <span className="dot-live" />Live on Elysium · Hyperliquid L2
           </div>
-          <h1 className="serif rise" style={{ margin: 0, fontSize: "clamp(52px, 9vw, 128px)", lineHeight: 0.92, maxWidth: 1000, animationDelay: ".08s" }}>
+          <h1 className="serif rise" style={{ margin: 0, fontSize: "clamp(42px, 9vw, 120px)", lineHeight: 0.94, maxWidth: 1000, animationDelay: ".08s" }}>
             Credit that <em className="grad">knows</em> the market.
           </h1>
           <p className="rise" style={{ margin: 0, fontSize: "clamp(17px, 1.5vw, 20px)", lineHeight: 1.55, color: "var(--ink-2)", maxWidth: 560, animationDelay: ".16s" }}>
@@ -99,12 +99,6 @@ export default async function Landing() {
           <div style={{ position: "relative", width: "100%", maxWidth: 860, height: "clamp(300px, 40vw, 480px)", marginTop: 4 }}>
             <div aria-hidden className="hero-glow" style={{ position: "absolute", left: "50%", top: "50%", width: 400, height: 400, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "conic-gradient(from 200deg, rgba(92,225,214,0.55), rgba(201,195,255,0.6), rgba(255,255,255,0.15), rgba(92,225,214,0.55))", filter: "blur(36px)" }} />
             <div style={{ position: "absolute", inset: 0 }}><HeroVessel size={460} fill={0.62} /></div>
-            <div className="glass float" style={{ position: "absolute", left: 0, top: "8%", textAlign: "left", borderRadius: 18, padding: "12px 14px", animationDelay: "-1.5s" }}>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>Best route · USDC vs HYPE</div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 6 }}>
-                {f.best ? <><Logo name={f.best.lender.name} size={24} /><span style={{ fontSize: 15, fontWeight: 600 }}>{f.best.lender.name}</span><span className="num" style={{ fontSize: 15, fontWeight: 600, color: "var(--aqua-deep)" }}>{pct(f.best.borrowApy / 100)}</span></> : <span style={{ fontSize: 15, fontWeight: 600 }}>Comparing lenders…</span>}
-              </div>
-            </div>
             <div className="glass float" style={{ position: "absolute", right: 0, bottom: "10%", textAlign: "left", borderRadius: 18, padding: "12px 14px", width: 170, animationDelay: "-3s" }}>
               <div style={{ fontSize: 12, color: "var(--muted)" }}>HYPE safe LTV · live</div>
               <div className="num" style={{ fontSize: 22, fontWeight: 600, margin: "2px 0 8px" }}>{f.hype ? pct(f.hype.safeLtv, 0) : "—"}</div>
@@ -128,16 +122,15 @@ export default async function Landing() {
         </div>
       </section>
 
-      {/* 2. Logo strip */}
-      <section aria-label="Works with" style={{ position: "relative", zIndex: 1, padding: "22px 0 6px" }}>
-        <div style={{ overflow: "hidden", WebkitMaskImage: "linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent)", maskImage: "linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent)" }}>
-          <div style={{ display: "flex", gap: 48, width: "max-content", animation: "marquee 34s linear infinite", padding: "8px 0" }}>
-            {[...ecosystem, ...ecosystem].map((n, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0, opacity: 0.85 }}>
-                <Logo name={n} size={28} /><span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.02em" }}>{n}</span>
-              </div>
-            ))}
-          </div>
+      {/* 2. Works with: one tidy row of real logos */}
+      <section aria-label="Works with" className="wrap" style={{ position: "relative", zIndex: 1, padding: "26px 0 4px" }}>
+        <div className="label" style={{ textAlign: "center", marginBottom: 14 }}>Works with</div>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "14px 26px" }}>
+          {ecosystem.map((n) => (
+            <div key={n} style={{ display: "flex", alignItems: "center", gap: 8, opacity: 0.9 }}>
+              <Logo name={n} size={22} /><span style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--ink-2)" }}>{n}</span>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -145,14 +138,14 @@ export default async function Landing() {
       <section id="products" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(56px, 8vw, 110px)", paddingBottom: "clamp(40px, 6vw, 80px)" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 720, marginBottom: 26 }}>
           {LBL_NUM("01", "What you can do")}
-          <h2 className="serif" style={{ margin: 0, fontSize: "clamp(38px, 5.2vw, 72px)", lineHeight: 0.96 }}>Borrow better. <em className="grad">Stay safe.</em> Earn more.</h2>
+          <h2 className="serif" style={{ margin: 0, fontSize: "clamp(34px, 4.6vw, 62px)", lineHeight: 1 }}>Borrow better. <em className="grad">Stay safe.</em> Earn more.</h2>
         </div>
         <div className="products-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 14 }}>
           {/* Borrow */}
-          <Link prefetch={false} href="/app/borrow" className="lift" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none" }}>
+          <Link prefetch={false} href="/app/borrow" className="lift" style={{ position: "relative", overflow: "hidden", background: "var(--hero)", color: "#fff", borderRadius: 18, boxShadow: "inset 0 0 0 1px var(--line)", padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none" }}>
             <div className="blob" style={{ width: 240, height: 240, right: -80, top: -100, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.4 }} />
             <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label" style={{ color: "var(--foam)" }}>Borrow</span><Icon name="arrow" size={18} /></div>
-            <div className="serif" style={{ position: "relative", fontSize: "clamp(28px, 2.8vw, 36px)", lineHeight: 1.02 }}>Every lender raced. The cheapest wins.</div>
+            <div className="serif" style={{ position: "relative", fontSize: "clamp(24px, 2.4vw, 30px)", lineHeight: 1.08 }}>Every lender raced. The cheapest wins.</div>
             <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 6, marginTop: "auto" }}>
               {f.quotes.map((q, i) => (
                 <div key={q.lender.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 14, background: i === 0 ? "rgba(34,179,154,0.22)" : "rgba(255,255,255,0.07)", boxShadow: i === 0 ? "inset 0 0 0 1.5px #22B39A" : "none" }}>
@@ -163,9 +156,9 @@ export default async function Landing() {
             </div>
           </Link>
           {/* Protect & automate */}
-          <Link prefetch={false} href="/app/automations" className="card lift" style={{ borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
+          <Link prefetch={false} href="/app/automations" className="card lift" style={{ borderRadius: 18, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label">Protect &amp; automate</span><Icon name="arrow" size={18} /></div>
-            <div className="serif" style={{ fontSize: "clamp(28px, 2.8vw, 36px)", lineHeight: 1.02 }}>Loans that look after themselves.</div>
+            <div className="serif" style={{ fontSize: "clamp(24px, 2.4vw, 30px)", lineHeight: 1.08 }}>Loans that look after themselves.</div>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14.5, lineHeight: 1.6, color: "var(--ink-2)", display: "flex", flexDirection: "column", gap: 3 }}>
               <li>Auto-protect brings health back to your target before liquidation</li>
               <li>Stop-loss and take-profit close the loan at your price</li>
@@ -175,9 +168,9 @@ export default async function Landing() {
             <div style={{ marginTop: "auto", display: "flex", alignItems: "center", gap: 6 }}>{["HyperLend", "HypurrFi", "Felix", "Morpho"].map((n) => <Logo key={n} name={n} size={26} />)}<span style={{ fontSize: 12, color: "var(--muted)", marginLeft: 6 }}>your limits, enforced on-chain</span></div>
           </Link>
           {/* Earn */}
-          <Link prefetch={false} href="/app/earn" className="card lift" style={{ borderRadius: 26, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
+          <Link prefetch={false} href="/app/earn" className="card lift" style={{ borderRadius: 18, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label">Earn</span><Icon name="arrow" size={18} /></div>
-            <div className="serif" style={{ fontSize: "clamp(28px, 2.8vw, 36px)", lineHeight: 1.02 }}>Real yield, from your own wallet.</div>
+            <div className="serif" style={{ fontSize: "clamp(24px, 2.4vw, 30px)", lineHeight: 1.08 }}>Real yield, from your own wallet.</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: "auto" }}>
               {[
                 ["Kinetiq", "kHYPE staking", f.stakeApy != null ? pct(f.stakeApy / 100, 2) : "—"],
@@ -200,7 +193,7 @@ export default async function Landing() {
         <div className="wrap" style={{ position: "relative", paddingTop: "clamp(56px, 8vw, 110px)", paddingBottom: "clamp(56px, 8vw, 110px)", display: "flex", flexWrap: "wrap", gap: 40, alignItems: "center" }}>
           <div style={{ flex: "1 1 360px", display: "flex", flexDirection: "column", gap: 16 }}>
             {LBL_NUM("02", "Why it is different", true)}
-            <h2 className="serif" style={{ margin: 0, fontSize: "clamp(38px, 5.2vw, 72px)", lineHeight: 0.95 }}>Limits from <em style={{ color: "var(--foam)" }}>real</em> depth, not just a price.</h2>
+            <h2 className="serif" style={{ margin: 0, fontSize: "clamp(34px, 4.6vw, 62px)", lineHeight: 1 }}>Limits from <em style={{ color: "var(--foam)" }}>real</em> depth, not just a price.</h2>
             <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.6, color: "#A9B4CC", maxWidth: 460 }}>Most lending breaks when liquidity is thin: the oracle says the price is fine, but nobody is there to buy the collateral. Amphora reads how much the HyperCore order book can really absorb and sets every limit from it.</p>
             <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
               {[["Measure", "bids within 2% of the price, every few minutes"], ["Score", "deep, moderate, thin or too thin"], ["Limit", "safe LTV from that depth, never above 70%"]].map(([t, d], i) => (
@@ -212,7 +205,7 @@ export default async function Landing() {
               <Link href="/docs/risk-engine" className="btn" style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.4)" }}>How it works</Link>
             </div>
           </div>
-          <div style={{ flex: "1 1 400px", background: "rgba(255,255,255,0.06)", borderRadius: 24, padding: "8px 20px", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.1)", backdropFilter: "blur(12px)" }}>
+          <div style={{ flex: "1 1 400px", background: "rgba(255,255,255,0.04)", borderRadius: 18, padding: "8px 20px", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.1)", backdropFilter: "blur(12px)" }}>
             {f.rows.length === 0 && <div style={{ padding: 20, color: "#A9B4CC" }}>Live data is loading. Refresh in a moment.</div>}
             {f.rows.map((r, i) => {
               const d2 = r.depth.find((d) => d.band === 0.02)?.bidUsd ?? 0;
@@ -235,21 +228,23 @@ export default async function Landing() {
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16, marginBottom: 22 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 640 }}>
             {LBL_NUM("03", "Safety")}
-            <h2 className="serif" style={{ margin: 0, fontSize: "clamp(38px, 5vw, 68px)", lineHeight: 0.96 }}>Built to be <em className="grad">boring</em> where it matters.</h2>
+            <h2 className="serif" style={{ margin: 0, fontSize: "clamp(34px, 4.6vw, 62px)", lineHeight: 1 }}>Built to be <em className="grad">boring</em> where it matters.</h2>
           </div>
           <Link href="/security" className="btn btn-ghost">Security details <Icon name="arrow" size={16} /></Link>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 12 }}>
+        <div className="safety-grid">
           {[
-            ["lock", "Your funds stay with the lender", "Loans settle on HyperLend, HypurrFi, Felix or Morpho. Amphora's contracts hold nothing between transactions."],
-            ["refresh", "Your rules, on-chain", "Keepers can only act at your trigger and inside your price limit. Turn anything off in one tap."],
-            ["markets", "Revoke in one place", "Every permission you gave, listed live with a Revoke button."],
-            ["code", "Open and tested", "Public code, 240 tests, fuzzing, static analysis, multisig ownership."]
+            ["lock", "Funds stay with the lender", "Amphora's contracts hold nothing between transactions."],
+            ["refresh", "Your rules, on-chain", "Keepers act only at your trigger and price limit."],
+            ["markets", "Revoke in one place", "Every permission listed live, one tap to revoke."],
+            ["code", "Open and tested", "Public code, 240 tests, fuzzing, multisig owner."]
           ].map(([ic, t, d]) => (
-            <div key={t} className="card" style={{ padding: "18px 18px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
-              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "#E3F5F1", color: "var(--aqua-deep)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={ic} size={19} /></span>
-              <div style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.01em" }}>{t}</div>
-              <div style={{ fontSize: 14.5, lineHeight: 1.55, color: "var(--ink-2)" }}>{d}</div>
+            <div key={t} className="card" style={{ padding: 14, borderRadius: 14, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span aria-hidden style={{ flex: "none", width: 30, height: 30, borderRadius: 9, background: "var(--ok-bg)", color: "var(--aqua-deep)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={ic} size={16} /></span>
+                <div style={{ fontSize: 14.5, fontWeight: 650, lineHeight: 1.25, letterSpacing: "-0.01em" }}>{t}</div>
+              </div>
+              <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--muted)" }}>{d}</div>
             </div>
           ))}
         </div>
@@ -259,11 +254,11 @@ export default async function Landing() {
       <section className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(46px, 6vw, 90px)", paddingBottom: "clamp(30px, 4vw, 60px)", display: "flex", flexWrap: "wrap", gap: 32 }}>
         <div style={{ flex: "1 1 280px", display: "flex", flexDirection: "column", gap: 10 }}>
           {LBL_NUM("04", "FAQ")}
-          <h2 className="serif" style={{ margin: 0, fontSize: "clamp(38px, 5vw, 64px)", lineHeight: 0.96 }}>Questions, <em className="grad">answered.</em></h2>
+          <h2 className="serif" style={{ margin: 0, fontSize: "clamp(34px, 4.6vw, 58px)", lineHeight: 1 }}>Questions, <em className="grad">answered.</em></h2>
           <Link href="/help" style={{ fontSize: 15, color: "var(--aqua-deep)", fontWeight: 600, textDecoration: "none", marginTop: 6 }}>More in the Help center →</Link>
         </div>
         <div style={{ flex: "1.4 1 460px", display: "flex", flexDirection: "column", gap: 10 }}>
-          {FAQ.map(([q, a]) => (
+          {FAQ.slice(0, 3).map(([q, a]) => (
             <details key={q} className="card" style={{ padding: 0 }}>
               <summary style={{ listStyle: "none", cursor: "pointer", padding: "18px 20px", fontSize: 16.5, fontWeight: 600, minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
                 {q}<span className="faq-plus" aria-hidden style={{ fontSize: 22, color: "var(--aqua-deep)" }}>+</span>
@@ -274,11 +269,6 @@ export default async function Landing() {
         </div>
       </section>
 
-      {/* Closing call to action */}
-      <section className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(40px, 6vw, 80px)", paddingBottom: "clamp(50px, 7vw, 90px)", display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 20 }}>
-        <h2 className="serif" style={{ margin: 0, fontSize: "clamp(40px, 6vw, 76px)", lineHeight: 0.95 }}>Fill your <em className="grad">vessel.</em></h2>
-        <Link prefetch={false} href="/app" className="btn btn-dark" style={{ minHeight: 54, padding: "0 26px", fontSize: 16 }}>Open app <Icon name="arrow" size={17} /></Link>
-      </section>
 
 
     </div>
