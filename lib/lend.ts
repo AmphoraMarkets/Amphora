@@ -6,6 +6,7 @@ import { evm } from "./onchain";
 import { morphoVaults } from "./morphoApi";
 
 /** Assets a user can supply through Amphora, with their DefiLlama symbol and HyperEVM token. */
+const AMPHORA_VAULT = (process.env.NEXT_PUBLIC_AMPHORA_VAULT || "").toString();
 export const LEND_ASSETS = {
   USDC: { llama: "USDC", address: "0xb88339CB7199b77E23DB6E890353E22632Ba630f" as Address, decimals: 6, native: false },
   USDT0: { llama: "USD₮0", address: "0xB8CE59FC3717ada4C02eaDF9682A9e934F625ebb" as Address, decimals: 6, native: false },
@@ -75,9 +76,11 @@ export async function lendOffers(asset: LendAsset): Promise<LendOffer[]> {
   // Curated Morpho vaults that take this exact token (Felix, Gauntlet, MEV Capital…).
   const vaults = await morphoVaults().catch(() => []);
   for (const v of vaults) {
-    if (v.asset.address.toLowerCase() !== a.address.toLowerCase() || v.tvlUsd < 100_000 || v.apy <= 0) continue;
+    // Amphora's own vault is listed from day one (new, so below the usual size floor).
+    const own = !!AMPHORA_VAULT && v.address.toLowerCase() === AMPHORA_VAULT.toLowerCase();
+    if (v.asset.address.toLowerCase() !== a.address.toLowerCase() || (!own && (v.tvlUsd < 100_000 || v.apy <= 0))) continue;
     const full = v.roomUsd != null && v.roomUsd < 10;
-    out.push({ lenderId: `vault:${v.address}`, name: v.name, apy: v.apy, tvlUsd: v.tvlUsd, open: !full, reason: full ? "vault is full (curator caps reached)" : undefined, kind: "vault", vault: v.address, logo: /felix/i.test(v.name) ? "Felix" : "Morpho", roomUsd: v.roomUsd, liquidShare: v.liquidShare });
+    out.push({ lenderId: `vault:${v.address}`, name: v.name, apy: v.apy, tvlUsd: v.tvlUsd, open: !full, reason: full ? (own ? "launch limit reached" : "vault is full (curator caps reached)") : undefined, kind: "vault", vault: v.address, logo: own ? "Amphora" : /felix/i.test(v.name) ? "Felix" : "Morpho", roomUsd: v.roomUsd, liquidShare: v.liquidShare });
   }
   return out.sort((x, y) => Number(y.open) - Number(x.open) || y.apy - x.apy);
 }

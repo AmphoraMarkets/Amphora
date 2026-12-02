@@ -90,6 +90,9 @@ async function meta() {
   if (metaMemo && Date.now() - metaMemo.at < 30 * 60_000) return metaMemo;
   const markets = new Map<string, MetaMarket>((snapshot.markets as MetaMarket[]).map((m) => [m.id, m]));
   const vaults = (snapshot.vaults as MetaVault[]).slice();
+  // Amphora's own vault is not in the bundled list until the next snapshot refresh.
+  const amp = (process.env.NEXT_PUBLIC_AMPHORA_VAULT || "") as Address | "";
+  if (amp && !vaults.some((v) => v.address.toLowerCase() === amp.toLowerCase())) vaults.push({ address: amp, symbol: "amUSDC", name: "Amphora USDC", curator: "Amphora", asset: { symbol: "USDC", address: "0xb88339CB7199b77E23DB6E890353E22632Ba630f", decimals: 6 } as T });
   try {
     const queues = await vaultQueues(vaults);
     const v2 = await v2Holders(vaults.filter((v) => !queues.has(v.address.toLowerCase()))).catch(() => new Map<string, { holder: Address; ids: Hex[] }[]>());

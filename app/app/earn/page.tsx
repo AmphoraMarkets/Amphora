@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import dynamic from "next/dynamic";
 const AutoYield = dynamic(() => import("@/components/app/AutoYield"), { ssr: false });
 const FixedYield = dynamic(() => import("@/components/app/FixedYield"), { ssr: false, loading: () => <div className="shim" style={{ height: 200, borderRadius: 22 }} /> });
@@ -110,12 +111,15 @@ function Pools() {
   const { data, isLoading, isError, refetch } = useRates("HYPE", "USDC");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="card" style={{ position: "relative", overflow: "hidden", background: "var(--hero)", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
-        <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
-        <span className="pill" style={{ position: "relative", alignSelf: "flex-start", background: "rgba(255,255,255,0.12)", color: "#fff" }}>Guarded launch</span>
-        <div className="serif" style={{ position: "relative", fontSize: 20, lineHeight: 1.25 }}>Amphora pools on <em style={{ color: "var(--foam)" }}>Elysium</em></div>
-        <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>USDC and HYPE pools with depth-aware limits. They open after an independent security review, with small deposit caps that rise over time. Until then, lend straight to the best open rate across the stack below.</p>
-      </div>
+      {process.env.NEXT_PUBLIC_AMPHORA_VAULT ? (
+        <div className="card" style={{ position: "relative", overflow: "hidden", background: "var(--hero)", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
+          <span className="pill" style={{ position: "relative", alignSelf: "flex-start", background: "rgba(255,255,255,0.12)", color: "#fff" }}>New · small at launch</span>
+          <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 10 }}><Logo name="Amphora" size={30} /><div className="serif" style={{ fontSize: 20, lineHeight: 1.25 }}>Amphora USDC vault</div></div>
+          <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>A Morpho vault curated by Amphora&apos;s written rules: only well-graded USDC markets, caps sized to real order-book depth, and fast exits when a market&apos;s grade drops. 10% fee on interest. Pick it in the list below to deposit.</p>
+          <div style={{ position: "relative", display: "flex", gap: 8, flexWrap: "wrap" }}><Link href="/vault" className="btn btn-aqua">How it&apos;s curated</Link><Link prefetch={false} href={`/vaults/${process.env.NEXT_PUBLIC_AMPHORA_VAULT}`} className="btn btn-ghost" style={{ color: "#fff" }}>X-ray</Link></div>
+        </div>
+      ) : null}
       <LendPanel />
       <AutoYield />
       <LazyMount h={200}><FelixSP /></LazyMount>
