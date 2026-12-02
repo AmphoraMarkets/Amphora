@@ -154,7 +154,7 @@ export default function LeverageLoop() {
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <div className="serif" style={{ fontSize: 30, lineHeight: 1.05 }}>Leverage <em className="grad">loop</em></div>
+        <div className="serif" style={{ fontSize: 20, lineHeight: 1.25 }}>Leverage <em className="grad">loop</em></div>
         <span className="pill pill-mod">{lender ? lender.lender.name : "—"}</span>
       </div>
       <div role="tablist" style={{ display: "flex", gap: 4, padding: 4, background: "var(--surface-2)", borderRadius: 999 }}>

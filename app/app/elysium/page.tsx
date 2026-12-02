@@ -46,7 +46,7 @@ export default function ElysiumPage() {
           </a>
         ))}
         <div className="card" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14 }}>
-          <span style={{ width: 38, height: 38, borderRadius: "50%", background: "#14213D", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }} aria-hidden>Hk</span>
+          <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--hero)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13 }} aria-hidden>Hk</span>
           <div style={{ flexGrow: 1 }}><div style={{ fontSize: 15, fontWeight: 600 }}>Borrow against Elysium tokens</div><div style={{ fontSize: 12, color: "var(--muted)" }}>Hock offers fixed-term HYPE loans, 1–14 days, no liquidations.</div></div>
           <a href="https://hock.markets" target="_blank" rel="noopener noreferrer" className="btn btn-ghost" style={{ minHeight: 44, padding: "0 14px", fontSize: 14 }}>Hock <Icon name="ext" size={14} /></a>
         </div>

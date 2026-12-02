@@ -55,7 +55,7 @@ export default function ElysiumBridge() {
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         {side("From", from.name, toElysium ? "HyperEVM" : "Kinetiq", fromBal)}
-        <button onClick={() => { setToElysium(!toElysium); tx.reset(); }} aria-label="Switch direction" style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 999, border: 0, background: "#14213D", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="swap" size={18} /></button>
+        <button onClick={() => { setToElysium(!toElysium); tx.reset(); }} aria-label="Switch direction" style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 999, border: 0, background: "var(--hero)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="swap" size={18} /></button>
         {side("To", toElysium ? "Elysium" : "HyperEVM", toElysium ? "Kinetiq" : "HyperEVM", toBal)}
       </div>
       <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>

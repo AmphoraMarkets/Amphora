@@ -53,7 +53,7 @@ function DeltaNeutral() {
         <span className="pill pill-deep"><span className="dot-live" style={{ width: 7, height: 7 }} />Live data</span>
         <span style={{ fontSize: 12, color: "var(--muted)" }}>Non-custodial · your wallet</span>
       </div>
-      <div className="serif" style={{ fontSize: 32, lineHeight: 1.05 }}>HYPE funding, <em className="grad">delta-neutral</em></div>
+      <div className="serif" style={{ fontSize: 20, lineHeight: 1.25 }}>HYPE funding, <em className="grad">delta-neutral</em></div>
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-2)" }}>Hold spot HYPE and short the same size on Hyperliquid perps. Price moves cancel out; when funding is positive, longs pay you every hour.</p>
       {isError && !data ? <LoadError what="Funding data" onRetry={() => refetch()} /> : isLoading ? <Skeleton h={90} /> : (
         <>
@@ -90,7 +90,7 @@ function Soon({ title, body }: { title: React.ReactNode; body: string }) {
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <span className="pill pill-thin" style={{ alignSelf: "flex-start" }}>Coming soon</span>
-      <div className="serif" style={{ fontSize: 28, lineHeight: 1.05 }}>{title}</div>
+      <div className="serif" style={{ fontSize: 20, lineHeight: 1.25 }}>{title}</div>
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--ink-2)" }}>{body}</p>
       <button onClick={() => setOn(!on)} className="btn btn-ghost" style={{ minHeight: 46, fontSize: 15 }}>{on ? "We’ll show it here first" : "Notify me"}</button>
     </div>
@@ -101,10 +101,10 @@ function Pools() {
   const { data, isLoading, isError, refetch } = useRates("HYPE", "USDC");
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div className="card" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="card" style={{ position: "relative", overflow: "hidden", background: "var(--hero)", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
         <span className="pill" style={{ position: "relative", alignSelf: "flex-start", background: "rgba(255,255,255,0.12)", color: "#fff" }}>Guarded launch</span>
-        <div className="serif" style={{ position: "relative", fontSize: 32, lineHeight: 1.05 }}>Amphora pools on <em style={{ color: "var(--foam)" }}>Elysium</em></div>
+        <div className="serif" style={{ position: "relative", fontSize: 20, lineHeight: 1.25 }}>Amphora pools on <em style={{ color: "var(--foam)" }}>Elysium</em></div>
         <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>USDC and HYPE pools with depth-aware limits. They open after an independent security review, with small deposit caps that rise over time. Until then, lend straight to the best open rate across the stack below.</p>
       </div>
       <LendPanel />
@@ -133,15 +133,10 @@ export default function Earn() {
   useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "pools") setTab("pools"); }, []);
   return (
     <div>
-      <PageTitle title="Earn" sub="Real yield from Hyperliquid funding, run from your own wallet. Amphora pools follow after review." />
+      <PageTitle title="Earn" sub="Compare strategies on live rates, then run one from your own wallet. Nothing leaves your custody." />
       <Seg value={tab} onChange={setTab} />
       {tab === "strats" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div className="card" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", display: "flex", flexDirection: "column", gap: 8 }}>
-          <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
-          <div className="serif" style={{ position: "relative", fontSize: "clamp(28px, 4vw, 36px)", lineHeight: 1.05 }}>Pick a strategy, see the <em style={{ color: "var(--foam)" }}>numbers</em> first.</div>
-          <p style={{ position: "relative", margin: 0, fontSize: 14, lineHeight: 1.55, color: "#A9B4CC" }}>Compare holding, staking, lending, fixed yield, loops and hedges on live rates, then run the one you like from your wallet. Nothing leaves your custody.</p>
-        </div>
         <StrategyCalculator />
         <LazyMount h={220}><CarryScanner /></LazyMount>
         <LazyMount h={420} margin="100px">

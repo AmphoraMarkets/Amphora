@@ -208,3 +208,7 @@ html[data-theme="dark"] .app-shell .btn-dark { background: var(--aqua); color: #
 html[data-theme="dark"] .app-shell .btn-dark:hover { background: #3cc9ae; }
 .app-shell .serif { letter-spacing: -0.03em; }
 @media (prefers-reduced-motion: reduce) { .app-drawer { transition: none; } }
+/* Feature cards and icon tiles: navy on light, a quiet teal-tinted panel on dark. */
+:root { --hero: #14213D; }
+html[data-theme="dark"] { --hero: #13232a; }
+.app-shell .blob { display: none; }

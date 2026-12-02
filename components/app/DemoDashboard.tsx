@@ -112,7 +112,7 @@ export default function DemoDashboard({ onExit }: { onExit: () => void }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       {head}
-      <div style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", borderRadius: 28, padding: 22, display: "flex", justifyContent: "space-between", gap: 12 }}>
+      <div style={{ position: "relative", overflow: "hidden", background: "var(--hero)", color: "#fff", borderRadius: 14, boxShadow: "inset 0 0 0 1px var(--line)", padding: 22, display: "flex", justifyContent: "space-between", gap: 12 }}>
         <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
         <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 12 }}>
           <div><div style={{ fontSize: 12, color: "#A9B4CC" }}>Tracked value</div><div className="num" style={{ fontSize: 34, fontWeight: 600 }}>{usd(worth)}</div></div>

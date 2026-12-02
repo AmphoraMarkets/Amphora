@@ -141,7 +141,7 @@ export default function FixedYield() {
         return (
           <div key={m.market} className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span aria-hidden style={{ width: 36, height: 36, borderRadius: "50%", background: "#14213D", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12 }}>PT</span>
+              <span aria-hidden style={{ width: 36, height: 36, borderRadius: "50%", background: "var(--hero)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12 }}>PT</span>
               <div style={{ flexGrow: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 16, fontWeight: 600 }}>PT-{m.name}</div>
                 <div style={{ fontSize: 12, color: "var(--muted)" }}>Matures {dateOf(m.expiry)} · {usd(m.liquidityUsd, true)} liquidity</div>

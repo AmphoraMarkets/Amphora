@@ -100,7 +100,7 @@ export default function SwapPanel({ from: f0, to: t0 }: { from?: string | null; 
           <TokenSelect value={from} onChange={setFrom} exclude={to} />
         </div>
       </div>
-      <button onClick={() => { setFrom(to); setTo(from); setAmount(""); }} aria-label="Switch tokens" style={{ alignSelf: "center", width: 40, height: 40, margin: "-18px 0", zIndex: 1, borderRadius: 999, border: "3px solid #fff", background: "#14213D", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="swap" size={16} /></button>
+      <button onClick={() => { setFrom(to); setTo(from); setAmount(""); }} aria-label="Switch tokens" style={{ alignSelf: "center", width: 40, height: 40, margin: "-18px 0", zIndex: 1, borderRadius: 999, border: "3px solid #fff", background: "var(--hero)", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="swap" size={16} /></button>
       <div style={{ background: "var(--surface-2)", borderRadius: 16, padding: "10px 14px" }}>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>You receive</div>
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

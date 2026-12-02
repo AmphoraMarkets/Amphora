@@ -112,7 +112,7 @@ export default function Start() {
             ["/app/earn", "Hedge HYPE funding", funding != null ? `${pct(funding, 1)} APR right now` : "delta-neutral", "layers"]
           ].map(([href, t, sub, ic]) => (
             <Link prefetch={false} key={t} href={href} className="card lift" style={{ padding: 14, textDecoration: "none", color: "inherit", display: "flex", flexDirection: "column", gap: 6, background: "var(--surface-3)" }}>
-              <span style={{ width: 36, height: 36, borderRadius: 10, background: "#14213D", color: "var(--foam)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={ic} size={18} /></span>
+              <span style={{ width: 36, height: 36, borderRadius: 10, background: "var(--hero)", color: "var(--foam)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={ic} size={18} /></span>
               <span style={{ fontWeight: 600 }}>{t}</span>
               <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{sub}</span>
             </Link>

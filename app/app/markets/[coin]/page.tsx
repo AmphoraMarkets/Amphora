@@ -35,7 +35,7 @@ export default async function CoinPage({ params }: { params: Promise<{ coin: str
       <div className="rise" style={{ display: "flex", alignItems: "center", gap: 14 }}>
         <Logo name={r.coin === "HYPE" ? "HYPE" : r.coin} size={52} />
         <div style={{ flexGrow: 1 }}>
-          <h1 className="serif" style={{ margin: 0, fontSize: 44, lineHeight: 1 }}>{r.coin}</h1>
+          <h1 className="serif" style={{ margin: 0, fontSize: 28, lineHeight: 1.1 }}>{r.coin}</h1>
           <div style={{ fontSize: 13, color: "var(--muted)" }}>HyperCore order book · perp</div>
         </div>
         <TierPill tier={r.tier} />

@@ -66,7 +66,7 @@ export default function StrategyCalculator() {
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div>
         <div className="label">Strategy calculator</div>
-        <div className="serif" style={{ fontSize: 28, lineHeight: 1.1, marginTop: 4 }}>What could your HYPE do?</div>
+        <div className="serif" style={{ fontSize: 20, lineHeight: 1.25, marginTop: 4 }}>What could your HYPE do?</div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 13 }}>HYPE

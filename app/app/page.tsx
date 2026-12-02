@@ -96,7 +96,7 @@ export default function Dashboard() {
       <PageTitle title="Dashboard" sub={mounted ? `Good ${greeting().replace(/\.$/, "")}. Balances, loans and health across HyperEVM and Elysium.` : undefined} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 16 }}>
-        <div className="rise" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", borderRadius: 28, padding: 22, minHeight: 200 }}>
+        <div className="rise" style={{ position: "relative", overflow: "hidden", background: "var(--hero)", color: "#fff", borderRadius: 14, boxShadow: "inset 0 0 0 1px var(--line)", padding: 22, minHeight: 200 }}>
           <div className="blob" style={{ width: 200, height: 200, right: -70, top: -80, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.5 }} />
           {connected ? (
             <div style={{ position: "relative", display: "flex", justifyContent: "space-between", gap: 12 }}>
@@ -112,7 +112,7 @@ export default function Dashboard() {
             </div>
           ) : (
             <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 14, alignItems: "flex-start" }}>
-              <div className="serif" style={{ fontSize: 32, lineHeight: 1.05 }}>Connect to see your <em style={{ color: "var(--foam)" }}>vessel.</em></div>
+              <div className="serif" style={{ fontSize: 20, lineHeight: 1.25 }}>Connect to see your <em style={{ color: "var(--foam)" }}>vessel.</em></div>
               <p style={{ margin: 0, fontSize: 14, color: "#A9B4CC", lineHeight: 1.5 }}>HYPE on Elysium and HyperEVM, plus your Hyperliquid positions, read straight from the chain.</p>
               <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <WalletButton light />
@@ -144,14 +144,6 @@ export default function Dashboard() {
       {connected && <CombinedRisk perps={acct.data} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} positions={loans.data?.positions} felix={loans.data?.felix} morpho={loans.data?.morpho} />}
       {connected && <LiquidationWatch state={acct.data} risk={risk.data?.assets} />}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6, maxWidth: 720 }}>
-        {[["/app/borrow", "Borrow", "borrow"], ["/app/swap", "Swap", "swap"], ["/app/earn", "Earn", "earn"], ["/app/history", "History", "refresh"], ["/app/automations", "Automations", "lock"], ["/app/watch", "Watch", "search"], ["/app/markets", "Markets", "markets"]].map(([h, l, ic]) => (
-          <Link prefetch={false} key={h} href={h} className="card lift" style={{ padding: "12px 4px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textDecoration: "none", fontSize: 12, fontWeight: 600 }}>
-            <span style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name={ic} size={20} /></span>{l}
-          </Link>
-        ))}
-      </div>
-
       {connected && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div id="loans" data-tour="loans" style={{ scrollMarginTop: 90, display: "flex", justifyContent: "space-between", alignItems: "baseline" }}><div className="label">Loans across lenders</div><span style={{ fontSize: 13, color: "var(--muted)" }}>{(loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0) + (loans.data?.morpho?.length ?? 0)} active</span></div>
@@ -160,7 +152,7 @@ export default function Dashboard() {
           <LenderHealth positions={loans.data?.positions} rescueId={rescue?.startsWith("aave:") ? rescue.slice(5) : null} hideEmpty={!!loans.data?.felix?.length || !!loans.data?.morpho?.length} loading={loans.isLoading} mids={Object.fromEntries((risk.data?.assets ?? []).map((a) => [a.coin, a.mid]))} onChange={() => { loans.refetch(); balEvm.refetch(); }} />
           {address && ((loans.data?.positions.length ?? 0) + (loans.data?.felix?.length ?? 0) + (loans.data?.morpho?.length ?? 0)) > 0 && (
             <button onClick={() => setHedge(true)} className="card lift" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, border: 0, cursor: "pointer", textAlign: "left", color: "var(--ink)" }}>
-              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name="lock" size={20} /></span>
+              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "var(--hero)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name="lock" size={20} /></span>
               <span style={{ flex: 1 }}><span style={{ display: "block", fontWeight: 600, fontSize: 14 }}>{hypeShort ? "Re-size your HYPE hedge" : "Hedge your loans' HYPE"}</span><span style={{ fontSize: 12, color: "var(--muted)" }}>Short HYPE on Hyperliquid sized to your HYPE collateral, in one click</span></span>
             </button>
           )}
@@ -169,7 +161,7 @@ export default function Dashboard() {
           {panic && loans.data && <EmergencyClose loans={loans.data} onClose={() => setPanic(false)} onDone={() => loans.refetch()} />}
           {address && (
             <button onClick={() => setToHl(true)} className="card lift" style={{ display: "flex", alignItems: "center", gap: 12, padding: 14, border: 0, cursor: "pointer", textAlign: "left", color: "var(--ink)" }}>
-              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "#14213D", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name="bridge" size={20} /></span>
+              <span aria-hidden style={{ width: 40, height: 40, borderRadius: 12, background: "var(--hero)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--foam)" }}><Icon name="bridge" size={20} /></span>
               <span style={{ flexGrow: 1 }}><b>Trade on Hyperliquid</b><span style={{ display: "block", fontSize: 13, color: "var(--muted)" }}>Send USDC from HyperEVM to your perps account in one step</span></span>
               <Icon name="arrow" size={16} />
             </button>
