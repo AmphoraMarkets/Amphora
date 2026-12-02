@@ -1,7 +1,7 @@
 import type { MorphoVault } from "./morpho";
 import type { RiskRow } from "./risk";
 
-const COIN: Record<string, string> = { BTC: "BTC", ETH: "ETH", WHYPE: "HYPE", KHYPE: "HYPE", WSTHYPE: "HYPE", BEHYPE: "HYPE", LSTHYPE: "HYPE", HBHYPE: "HYPE", UBTC: "BTC", UETH: "ETH", HYPE: "HYPE" };
+const COIN: Record<string, string> = { BTC: "BTC", ETH: "ETH", WHYPE: "HYPE", KHYPE: "HYPE", WSTHYPE: "HYPE", BEHYPE: "HYPE", LSTHYPE: "HYPE", HBHYPE: "HYPE", UBTC: "BTC", UETH: "ETH", HYPE: "HYPE", USOL: "SOL", SOL: "SOL" };
 export const riskCoin = (sym: string) => COIN[sym.toUpperCase()] ?? null;
 
 export type Flag = { level: "warn" | "info"; text: string };

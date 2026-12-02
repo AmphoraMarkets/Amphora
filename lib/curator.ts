@@ -26,6 +26,9 @@ export const USDC = "0xb88339CB7199b77E23DB6E890353E22632Ba630f" as Address;
 const MAX_SHARE = 0.4, IDLE = 0.05, DEPTH_SHARE = 0.25, STABLE_CAP = 500_000;
 /** Total of all caps while the vault is new (deposits above it are refused). 0 turns the limit off. */
 export const LAUNCH_CAP_USD = Number(process.env.NEXT_PUBLIC_VAULT_LAUNCH_CAP ?? 50_000);
+/** Morpho markets Amphora created (comma-separated ids), and the most the vault lends into each while new. */
+export const OWN_MARKETS = (process.env.NEXT_PUBLIC_AMPHORA_MARKETS || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+export const OWN_MARKET_CAP = 5_000;
 
 const MP = "(address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)";
 export const metaMorphoAbi = parseAbi([
@@ -57,6 +60,13 @@ export async function vaultPlan(sizeUsd = 1_000_000, asset: Address = USDC): Pro
   for (const m of mk.filter((x) => x.loan.address.toLowerCase() === asset.toLowerCase() && x.collateral.symbol)) {
     const gr = g.get(`morpho:${m.id.toLowerCase()}`);
     const coin = riskCoin(m.collateral.symbol);
+    // Amphora's own markets: too new to grade, so they join on depth alone, with a small fixed ceiling.
+    if (OWN_MARKETS.includes(m.id.toLowerCase()) && coin) {
+      const bid2 = risk.find((r) => r.coin === coin)?.depth.find((d) => d.band === 0.02)?.bidUsd ?? 0;
+      const cap = Math.min(bid2 * DEPTH_SHARE, OWN_MARKET_CAP);
+      if (cap > 0) rows.push({ market: m, grade: "New", coin, capUsd: cap, targetUsd: 0, supplyApy: m.supplyApy, reason: `Amphora's own market: at most $${(OWN_MARKET_CAP / 1e3).toFixed(0)}K until it has a track record` });
+      continue;
+    }
     if (!gr) { skipped.push({ market: m, reason: "Too small to grade" }); continue; }
     if (gr.grade !== "A" && gr.grade !== "B") { skipped.push({ market: m, reason: `Grade ${gr.grade}` }); continue; }
     let cap = 0, reason = "";

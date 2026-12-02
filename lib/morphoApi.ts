@@ -96,7 +96,9 @@ async function meta() {
   try {
     const queues = await vaultQueues(vaults);
     const v2 = await v2Holders(vaults.filter((v) => !queues.has(v.address.toLowerCase()))).catch(() => new Map<string, { holder: Address; ids: Hex[] }[]>());
-    const unknown = [...new Set([...queues.values()].flat().concat([...v2.values()].flat().flatMap((h) => h.ids)))].filter((id) => !markets.has(id));
+    // Markets Amphora created itself are read from the chain even before any vault lists them.
+    const own = (process.env.NEXT_PUBLIC_AMPHORA_MARKETS || "").split(",").map((x) => x.trim()).filter(Boolean) as Hex[];
+    const unknown = [...new Set([...queues.values()].flat().concat([...v2.values()].flat().flatMap((h) => h.ids), own))].filter((id) => !markets.has(id));
     const params = await evm.multicall({ allowFailure: true, contracts: unknown.map((id) => ({ address: MORPHO, abi: paramsAbi, functionName: "idToMarketParams" as const, args: [id] as const })) });
     const fresh = unknown.map((id, i) => ({ id, p: params[i].status === "success" ? (params[i].result as readonly [Address, Address, Address, Address, bigint]) : null }))
       .filter((x) => x.p && x.p[1] !== "0x0000000000000000000000000000000000000000" && x.p[4] > 0n);

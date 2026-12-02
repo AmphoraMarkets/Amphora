@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
-import { vaultPlan, AMPHORA_VAULT, LAUNCH_CAP_USD, type Plan } from "@/lib/curator";
+import { vaultPlan, AMPHORA_VAULT, LAUNCH_CAP_USD, OWN_MARKETS, OWN_MARKET_CAP, type Plan } from "@/lib/curator";
 import { EXPLORER } from "@/lib/chains";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +23,7 @@ export default async function VaultPage() {
     ["Caps from real depth", "Each collateral coin gets a quarter of its bid depth within 2% on Hyperliquid, split across the markets that use it, so a liquidation of the vault's share can clear near the oracle price. No market above 40% of the vault."],
     ["Best rate inside the caps", "Within those caps, deposits go where the supply APY is highest; the book is rebalanced when it drifts more than 5%."],
     ["Out fast, in slowly", "If a market falls below B its cap is cut to zero at once and the money moves out. New or larger caps wait the vault's 3-day timelock, visible on-chain before they apply."],
+    ...(OWN_MARKETS.length ? [["Amphora's own markets", `Markets Amphora created on Morpho are too new to grade, so the vault lends at most ${usd(OWN_MARKET_CAP)} into each, sized by the same depth rule, until they build a track record. Their oracle reads Hyperliquid's own oracle price and has no owner.`]] : []),
     ...(LAUNCH_CAP_USD > 0 ? [["Small at launch", `All caps together stay under ${usd(LAUNCH_CAP_USD)} and no collateral coin takes more than 40% of that, until the vault has a track record. Deposits above the limit are refused, not queued.`]] : []),
     ["Fee", "10% of interest earned, nothing on deposits or withdrawals. Fees go to the Amphora Safe, which also owns the vault."]
   ];
