@@ -1,5 +1,6 @@
 import { SITE } from "@/lib/site";
 import Link from "next/link";
+import TokenCA from "@/components/TokenCA";
 import { BrandIcon } from "@/components/BrandIcon";
 import { Logo } from "@/components/Logo";
 import DepthVessel from "@/components/landing/DepthVessel";
@@ -79,6 +80,7 @@ export default async function Landing() {
               <p className="lp-now">
                 {f.best ? <>Right now the cheapest USDC loan against HYPE is <b className="num">{pct(f.best.borrowApy / 100)}</b> on {f.best.lender.name}{hypeD2 ? <>, with <b className="num">{usd(hypeD2, true)}</b> of HYPE bids within 2% of the price</> : null}.</> : "Comparing lenders live."}
               </p>
+              <div style={{ marginTop: 18 }}><TokenCA /></div>
             </div>
             <div className="lp-hero-art"><DepthVessel rows={f.vessel} /></div>
           </div>

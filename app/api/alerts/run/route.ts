@@ -8,6 +8,7 @@ import { runYieldToHype } from "@/lib/yieldToHype";
 import { runRateOrders } from "@/lib/rateOrders";
 import { runCurator } from "@/lib/curator";
 import { recordVaultSnapshot } from "@/lib/trackRecord";
+import { tokenCa } from "@/lib/tokenCa";
 import { del } from "@vercel/blob";
 import { watchPending } from "@/lib/pending";
 import { runTreasuries } from "@/lib/treasury";
@@ -77,6 +78,7 @@ export async function GET(req: Request) {
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
   // Track record: one share-price snapshot of the Amphora vault per UTC day.
   await recordVaultSnapshot().catch(() => null);
+  await tokenCa().catch(() => null); // saves the $AMPHORA address the first run after launch
   // Points were dropped before launch: remove the wallet list and tallies collected while they briefly ran.
   await del(["points/candidates-v1.json", "points/s0-v1.json"]).catch(() => null);
   await recordRuns({ refinance, crossRefi, autoYield, yieldToHype, rateOrders, autoRate }).catch(() => {});

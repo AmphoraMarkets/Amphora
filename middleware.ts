@@ -34,6 +34,8 @@ export async function middleware(req: NextRequest) {
   if (req.method === "OPTIONS") return NextResponse.next();
   // Logos are a dozen small cached images per page; the CDN serves them, so they never count against the limit.
   if (path.startsWith("/api/logo/")) return NextResponse.next();
+  // The token address is cached at the edge and must always reach the page.
+  if (path === "/api/token-ca") return NextResponse.next();
   // The live stream re-reads Amphora's own endpoints from the server; those reads were already limited at connect.
   const internal = process.env.CRON_SECRET && req.headers.get("x-amphora-internal") === process.env.CRON_SECRET;
   if (internal) return NextResponse.next();
