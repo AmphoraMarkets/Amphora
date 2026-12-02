@@ -24,7 +24,7 @@ import { GRADE_PENALTY, GradeBadge, useGrades } from "@/components/app/GradeBadg
 
 const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
-const CHIP_LOGO: Record<string, string> = { HYPE: "HYPE", kHYPE: "Kinetiq", BTC: "BTC", ETH: "ETH", feUSD: "Felix" };
+const CHIP_LOGO: Record<string, string> = { HYPE: "HYPE", kHYPE: "Kinetiq", BTC: "BTC", ETH: "ETH", USDC: "USDC", USDT0: "USDT", feUSD: "Felix" };
 const RISK_COIN: Record<string, { coin: string; haircut: number }> = { HYPE: { coin: "HYPE", haircut: 1 }, kHYPE: { coin: "HYPE", haircut: 0.9 }, BTC: { coin: "BTC", haircut: 1 }, ETH: { coin: "ETH", haircut: 1 } };
 const BODY = "M52 38 C36 42 26 56 26 74 C26 96 40 112 60 121 C80 112 94 96 94 74 C94 56 84 42 68 38 Z";
 
