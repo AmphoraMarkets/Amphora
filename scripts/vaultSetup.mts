@@ -1,7 +1,7 @@
 /**
  * Creates the Amphora USDC vault through Morpho's MetaMorpho V1.1 factory and sets it up from the published rules
  * (lib/curator): roles, 10% fee, caps for today's eligible markets, supply queue, then a 3-day timelock.
- *  Mainnet: DEPLOYER_KEY=0x… KEEPER=0x… npx tsx scripts/vaultSetup.mts --rpc https://rpc.hyperliquid.xyz/evm
+ *  Mainnet: DEPLOYER_KEY=0x… KEEPER=0x… SAFE=0x… npx tsx scripts/vaultSetup.mts --rpc https://rpc.hyperliquid.xyz/evm
  *  Fork test: npx tsx scripts/vaultSetup.mts --fork   (hardhat node on :8545; deposits, runs one curator pass, checks)
  */
 import { createPublicClient, createTestClient, createWalletClient, decodeEventLog, encodeFunctionData, http, parseAbi, parseEther, type Address, type Hex, type PublicClient } from "viem";
@@ -27,7 +27,8 @@ const factoryAbi = parseAbi([
   "function createMetaMorpho(address initialOwner, uint256 initialTimelock, address asset, string name, string symbol, bytes32 salt) returns (address)",
   "event CreateMetaMorpho(address indexed metaMorpho, address indexed caller, address initialOwner, uint256 initialTimelock, address indexed asset, string name, string symbol, bytes32 salt)"
 ]);
-const adminAbi = parseAbi(["function setCurator(address)", "function setIsAllocator(address,bool)", "function setFeeRecipient(address)", "function setFee(uint256)", "function submitTimelock(uint256)", "function deposit(uint256,address) returns (uint256)", "function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)"]);
+const adminAbi = parseAbi(["function setCurator(address)", "function setIsAllocator(address,bool)", "function setFeeRecipient(address)", "function setFee(uint256)", "function submitTimelock(uint256)", "function deposit(uint256,address) returns (uint256)", "function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)", "function transferOwnership(address)", "function acceptOwnership()", "function owner() view returns (address)"]);
+const safeAbi = parseAbi(["function execTransaction(address to, uint256 value, bytes data, uint8 operation, uint256 safeTxGas, uint256 baseGas, uint256 gasPrice, address gasToken, address refundReceiver, bytes signatures) payable returns (bool)"]);
 async function tx(to: Address, data: Hex, label: string) {
   const hash = await w.sendTransaction({ to, data, chain });
   const r = await pub.waitForTransactionReceipt({ hash });
@@ -51,7 +52,10 @@ console.log("Amphora USDC vault", vault);
 
 await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setCurator", args: [keeper] }), "curator → keeper");
 await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setIsAllocator", args: [keeper, true] }), "allocator → keeper");
-await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setFeeRecipient", args: [me.address] }), "fee recipient");
+// Fees go to the Amphora Safe on mainnet (the deployer on a fork).
+const SAFE = (process.env.SAFE as Address | undefined) ?? (fork ? me.address : undefined);
+if (!SAFE) throw new Error("SAFE missing");
+await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setFeeRecipient", args: [SAFE] }), "fee recipient → Safe");
 await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "setFee", args: [10n ** 17n] }), "fee 10%");
 for (const r of plan.rows) {
   const p = toParams(r.market.params), cap = BigInt(Math.floor(r.capUsd)) * 1_000_000n;
@@ -64,22 +68,34 @@ await tx(PUBLIC_ALLOCATOR, encodeFunctionData({ abi: publicAllocatorAbi, functio
 const queue = [...plan.rows].sort((a, b) => b.supplyApy - a.supplyApy).map((r) => r.market.id as Hex);
 await tx(vault, encodeFunctionData({ abi: metaMorphoAbi, functionName: "setSupplyQueue", args: [queue] }), "supply queue");
 await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "submitTimelock", args: [3n * 86_400n] }), "timelock 3 days");
+if (!fork) {
+  // A small deposit nobody can withdraw keeps the share price from being skewed while the vault is nearly empty.
+  const DEAD = "0x000000000000000000000000000000000000dEaD" as Address;
+  await tx(USDC, encodeFunctionData({ abi: adminAbi, functionName: "approve", args: [vault, 1_000_000n] }), "approve 1 USDC");
+  await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "deposit", args: [1_000_000n, DEAD] }), "dead deposit 1 USDC");
+  // Ownership to the Safe (two steps): the deployer proposes, the Safe accepts.
+  await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "transferOwnership", args: [SAFE] }), "propose owner → Safe");
+  const sig = `0x${me.address.slice(2).toLowerCase().padStart(64, "0")}${"0".repeat(64)}01` as Hex;
+  await tx(SAFE, encodeFunctionData({ abi: safeAbi, functionName: "execTransaction", args: [vault, 0n, encodeFunctionData({ abi: adminAbi, functionName: "acceptOwnership" }), 0, 0n, 0n, 0n, "0x0000000000000000000000000000000000000000", "0x0000000000000000000000000000000000000000", sig] }), "Safe accepts ownership");
+  const owner = await pub.readContract({ address: vault, abi: adminAbi, functionName: "owner" });
+  if (owner.toLowerCase() !== SAFE.toLowerCase()) throw new Error(`owner is ${owner}`);
+}
 console.log(`\nSet NEXT_PUBLIC_AMPHORA_VAULT=${vault} in Vercel.`);
 
 if (fork) {
-  // Deposit $100K through the supply queue, then let the curator rebalance to the plan.
+  // Deposit $30K through the supply queue, then let the curator rebalance to the plan.
   const test = createTestClient({ chain, mode: "hardhat", transport: http(RPC) });
   const whale = "0x68e37dE8d93d3496ae143F2E900490f6280C57cD" as Address;
   await test.impersonateAccount({ address: whale }); await test.setBalance({ address: whale, value: parseEther("10") });
   const ww = createWalletClient({ chain, transport: http(RPC), account: whale });
-  await pub.waitForTransactionReceipt({ hash: await ww.sendTransaction({ to: USDC, data: encodeFunctionData({ abi: adminAbi, functionName: "transfer", args: [me.address, 100_000_000_000n] }), chain }) });
-  await tx(USDC, encodeFunctionData({ abi: adminAbi, functionName: "approve", args: [vault, 100_000_000_000n] }), "approve USDC");
-  await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "deposit", args: [100_000_000_000n, me.address] }), "deposit $100K");
+  await pub.waitForTransactionReceipt({ hash: await ww.sendTransaction({ to: USDC, data: encodeFunctionData({ abi: adminAbi, functionName: "transfer", args: [me.address, 30_000_000_000n] }), chain }) });
+  await tx(USDC, encodeFunctionData({ abi: adminAbi, functionName: "approve", args: [vault, 30_000_000_000n] }), "approve USDC");
+  await tx(vault, encodeFunctionData({ abi: adminAbi, functionName: "deposit", args: [30_000_000_000n, me.address] }), "deposit $30K (under the launch limit)");
   const r = await runCurator({ client: pub, send: true, vault, key: KEY });
   console.log(JSON.stringify(r));
   const total = Number(await pub.readContract({ address: vault, abi: metaMorphoAbi, functionName: "totalAssets" })) / 1e6;
   console.log("vault total", total);
-  if (!(total > 99_900)) { console.error("FAIL"); process.exit(1); }
+  if (!(total > 29_900)) { console.error("FAIL"); process.exit(1); }
   // Public Allocator: move liquidity into one of the vault's markets the way a borrower's batch would.
   const morphoAbi2 = parseAbi(["function position(bytes32,address) view returns (uint256,uint128,uint128)"]);
   let moved = false;

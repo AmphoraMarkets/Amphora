@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
-import { vaultPlan, AMPHORA_VAULT, type Plan } from "@/lib/curator";
+import { vaultPlan, AMPHORA_VAULT, LAUNCH_CAP_USD, type Plan } from "@/lib/curator";
 import { EXPLORER } from "@/lib/chains";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +16,15 @@ const usd = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : `$${(n / 1e
 
 export default async function VaultPage() {
   let p: Plan | null = null;
-  try { p = await vaultPlan(1_000_000); } catch { /* below */ }
+  const size = LAUNCH_CAP_USD > 0 ? LAUNCH_CAP_USD : 1_000_000;
+  try { p = await vaultPlan(size); } catch { /* below */ }
   const rules = [
     ["Only well-graded markets", "USDC markets graded A or B on Amphora's safety grades, with collateral that trades on Hyperliquid (or a dollar stable)."],
     ["Caps from real depth", "Each collateral coin gets a quarter of its bid depth within 2% on Hyperliquid, split across the markets that use it, so a liquidation of the vault's share can clear near the oracle price. No market above 40% of the vault."],
     ["Best rate inside the caps", "Within those caps, deposits go where the supply APY is highest; the book is rebalanced when it drifts more than 5%."],
     ["Out fast, in slowly", "If a market falls below B its cap is cut to zero at once and the money moves out. New or larger caps wait the vault's 3-day timelock, visible on-chain before they apply."],
-    ["Fee", "10% of interest earned, nothing on deposits or withdrawals."]
+    ...(LAUNCH_CAP_USD > 0 ? [["Small at launch", `All caps together stay under ${usd(LAUNCH_CAP_USD)} and no collateral coin takes more than 40% of that, until the vault has a track record. Deposits above the limit are refused, not queued.`]] : []),
+    ["Fee", "10% of interest earned, nothing on deposits or withdrawals. Fees go to the Amphora Safe, which also owns the vault."]
   ];
   return (
     <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 14 }}>
@@ -36,14 +38,14 @@ export default async function VaultPage() {
           <Logo name="Morpho" size={28} /><span style={{ flex: 1, fontSize: 14 }}>Vault <a href={`${EXPLORER}/address/${AMPHORA_VAULT}`} target="_blank" rel="noopener" className="num">{AMPHORA_VAULT.slice(0, 10)}…</a></span>
           <Link prefetch={false} href="/app/earn?tab=pools&asset=USDC" className="btn btn-dark">Deposit USDC</Link><Link href={`/vaults/${AMPHORA_VAULT}`} className="btn btn-ghost">X-ray</Link>
         </div>
-      ) : <div className="card" style={{ fontSize: 14, background: "var(--warn-bg)", color: "var(--warn-fg)" }}>Not deployed yet. Below is the book it would hold today at $1M, computed live from the rules.</div>}
+      ) : <div className="card" style={{ fontSize: 14, background: "var(--warn-bg)", color: "var(--warn-fg)" }}>Not deployed yet. Below is the book it would hold today, computed live from the rules.</div>}
       <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="label">Rules</div>
         {rules.map(([k, v]) => <div key={k} style={{ fontSize: 14, lineHeight: 1.55 }}><b>{k}.</b> {v}</div>)}
       </div>
       {p && (
         <div className="card" style={{ overflowX: "auto" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}><div className="label">Target book at $1M</div><span className="num" style={{ fontSize: 14 }}>Blended supply APY <b>{p.blendedApy.toFixed(2)}%</b> before fee</span></div>
+          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}><div className="label">Target book at {usd(size)}</div><span className="num" style={{ fontSize: 14 }}>Blended supply APY <b>{p.blendedApy.toFixed(2)}%</b> before fee</span></div>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, marginTop: 8, minWidth: 620 }}>
             <thead><tr style={{ textAlign: "left", color: "var(--muted)", fontSize: 12 }}>{["Market", "Grade", "Cap", "Target", "Supply APY", "Why this cap"].map((h) => <th key={h} style={{ padding: 6 }}>{h}</th>)}</tr></thead>
             <tbody>{p.rows.map((r) => (

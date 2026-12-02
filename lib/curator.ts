@@ -24,6 +24,8 @@ export const AMPHORA_VAULT = (process.env.NEXT_PUBLIC_AMPHORA_VAULT || "") as Ad
 export const METAMORPHO_FACTORY = "0xec051b19d654C48c357dC974376DeB6272f24e53" as Address;
 export const USDC = "0xb88339CB7199b77E23DB6E890353E22632Ba630f" as Address;
 const MAX_SHARE = 0.4, IDLE = 0.05, DEPTH_SHARE = 0.25, STABLE_CAP = 500_000;
+/** Total of all caps while the vault is new (deposits above it are refused). 0 turns the limit off. */
+export const LAUNCH_CAP_USD = Number(process.env.NEXT_PUBLIC_VAULT_LAUNCH_CAP ?? 50_000);
 
 const MP = "(address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)";
 export const metaMorphoAbi = parseAbi([
@@ -66,8 +68,14 @@ export async function vaultPlan(sizeUsd = 1_000_000, asset: Address = USDC): Pro
     else { skipped.push({ market: m, reason: "Collateral has no Hyperliquid book and is not a major stable" }); continue; }
     rows.push({ market: m, grade: gr.grade, coin, capUsd: cap, targetUsd: 0, supplyApy: m.supplyApy, reason });
   }
+  // Launch limit: until the vault has run for a while, no coin (or stable market) may take more than 40% of
+  // LAUNCH_CAP_USD, and all caps together stay under it (a MetaMorpho vault refuses deposits once every cap is full).
+  const coinMax = LAUNCH_CAP_USD > 0 ? LAUNCH_CAP_USD * MAX_SHARE : Infinity;
+  for (const r of rows) if (r.capUsd > coinMax) { r.capUsd = coinMax; r.reason += ` (held to $${(coinMax / 1e3).toFixed(0)}K at launch)`; }
   // One depth budget per coin: markets sharing a collateral coin split it, so total exposure stays within it.
   for (const r of rows) if (r.coin) { const n = rows.filter((x) => x.coin === r.coin).length; if (n > 1) { r.capUsd /= n; r.reason += `, split across ${n} ${r.coin} markets`; } }
+  const sum = rows.reduce((a, r) => a + r.capUsd, 0);
+  if (LAUNCH_CAP_USD > 0 && sum > LAUNCH_CAP_USD) for (const r of rows) r.capUsd *= LAUNCH_CAP_USD / sum;
   let left = sizeUsd * (1 - IDLE);
   for (const r of [...rows].sort((a, b) => b.supplyApy - a.supplyApy)) {
     // The cap is the on-chain limit (depth-based, independent of size); the 40% share only shapes the target.
