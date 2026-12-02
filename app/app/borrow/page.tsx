@@ -22,10 +22,10 @@ import RateHistory from "@/components/app/RateHistory";
 import RateAlerts from "@/components/app/RateAlerts";
 import { GRADE_PENALTY, GradeBadge, useGrades } from "@/components/app/GradeBadge";
 
-const COLL = ["HYPE", "kHYPE", "BTC", "ETH"] as const;
+const COLL = ["HYPE", "kHYPE", "BTC", "ETH", "SOL"] as const;
 const BOR = ["USDC", "USDT0", "feUSD"] as const;
-const CHIP_LOGO: Record<string, string> = { HYPE: "HYPE", kHYPE: "Kinetiq", BTC: "BTC", ETH: "ETH", USDC: "USDC", USDT0: "USDT", feUSD: "Felix" };
-const RISK_COIN: Record<string, { coin: string; haircut: number }> = { HYPE: { coin: "HYPE", haircut: 1 }, kHYPE: { coin: "HYPE", haircut: 0.9 }, BTC: { coin: "BTC", haircut: 1 }, ETH: { coin: "ETH", haircut: 1 } };
+const CHIP_LOGO: Record<string, string> = { HYPE: "HYPE", kHYPE: "Kinetiq", BTC: "BTC", ETH: "ETH", SOL: "SOL", USDC: "USDC", USDT0: "USDT", feUSD: "Felix" };
+const RISK_COIN: Record<string, { coin: string; haircut: number }> = { HYPE: { coin: "HYPE", haircut: 1 }, kHYPE: { coin: "HYPE", haircut: 0.9 }, BTC: { coin: "BTC", haircut: 1 }, ETH: { coin: "ETH", haircut: 1 }, SOL: { coin: "SOL", haircut: 1 } };
 const BODY = "M52 38 C36 42 26 56 26 74 C26 96 40 112 60 121 C80 112 94 96 94 74 C94 56 84 42 68 38 Z";
 
 function Select<T extends string>({ id, label, value, options, onChange }: { id: string; label: string; value: T; options: readonly T[]; onChange: (v: T) => void }) {
@@ -63,9 +63,9 @@ function BorrowInner() {
   const risk = useRisk();
   const rates = useRates(collateral, borrow);
   const [racing, setRacing] = useState(true);
-  const [route, setRoute] = useState<{ id: string; qty: number; amount: number; apy: number } | null>(null);
+  const [route, setRoute] = useState<{ id: string; qty: number; amount: number; apy: number; mid?: string } | null>(null);
   // Loans with a high chance of liquidation get one extra, explicit confirmation and a safer LTV to switch to.
-  const [risky, setRisky] = useState<{ id: string; qty: number; amount: number; apy: number } | null>(null);
+  const [risky, setRisky] = useState<{ id: string; qty: number; amount: number; apy: number; mid?: string } | null>(null);
   useEffect(() => { setRacing(true); const t = setTimeout(() => setRacing(false), 1100); return () => clearTimeout(t); }, [collateral, borrow, rates.dataUpdatedAt]);
 
   const rc = RISK_COIN[collateral];
@@ -118,7 +118,7 @@ function BorrowInner() {
     return [...list].sort((x, y) => Number(y.open !== false) - Number(x.open !== false) || cost(x) - cost(y));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rates.data, impact.data, bySafety, grades.data]);
-  const morphoMarket = quotes.find((q) => q.lender.id === "morpho")?.market;
+  const morphoMarket = (route?.mid ? quotes.find((q) => q.market?.id === route.mid) : undefined)?.market ?? quotes.find((q) => q.lender.id === "morpho")?.market;
   // Until depth data arrives (or if it fails) show that, never "not borrowable" or a red vessel.
   const depth: "ok" | "loading" | "error" = row ? "ok" : risk.isError ? "error" : "loading";
   const status = depth !== "ok" ? { t: depth === "loading" ? "Checking depth…" : "Depth unavailable", c: "var(--muted)", fill: "var(--line-2)" } : ltv / 100 <= safe * 0.85 ? { t: "Safe", c: "var(--ok-fg)", fill: "#22B39A" } : ltv / 100 <= safe ? { t: "Careful", c: "var(--warn-fg)", fill: "#F2B544" } : { t: "Above safe limit", c: "var(--err-fg)", fill: "#E0704F" };
@@ -216,9 +216,9 @@ function BorrowInner() {
           const liquid = !(q.liquidityUsd > 0) || borrowUsd <= q.liquidityUsd;
           const canDirect = !!q.direct && fits && liquid && qty > 0 && borrowUsd >= 1;
           return (
-            <div key={q.lender.id} className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, animationDelay: `${i * 0.08}s`, opacity: open ? 1 : 0.62, ...(best ? { animation: "rise .6s both, glow 2.4s ease-in-out infinite" } : {}) }}>
+            <div key={q.market?.id ?? q.lender.id} className="card rise" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10, animationDelay: `${i * 0.08}s`, opacity: open ? 1 : 0.62, ...(best ? { animation: "rise .6s both, glow 2.4s ease-in-out infinite" } : {}) }}>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <Logo name={q.lender.name} size={38} />
+                <Logo name={"amphora" in q && q.amphora ? "Amphora" : q.lender.name} size={38} />
                 <div style={{ flexGrow: 1 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{q.lender.name}<GradeBadge g={gradeOf(q)} />{best && <span className="pill pill-deep">Best</span>}{!open && <span className="pill pill-none">Closed</span>}</div>
                   <div style={{ fontSize: 12, color: "var(--muted)" }}>{open ? `HyperEVM · ${q.note ?? (q.lender.kind === "cdp" ? "mints feUSD" : "variable rate")}` : `Not accepting new loans: ${q.status}`}</div>
@@ -237,7 +237,7 @@ function BorrowInner() {
               )}
               {open && (q.direct ? (
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button onClick={() => { const r = { id: q.lender.id, qty, amount: borrowUsd, apy: q.borrowApy }; if ((odds(30) ?? 0) > 0.1) setRisky(r); else setRoute(r); }} disabled={!canDirect} className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ flexGrow: 1, minHeight: 46, fontSize: 15, opacity: canDirect ? 1 : 0.55 }}>
+                  <button onClick={() => { const r = { id: q.lender.id, qty, amount: borrowUsd, apy: q.borrowApy, mid: q.market?.id }; if ((odds(30) ?? 0) > 0.1) setRisky(r); else setRoute(r); }} disabled={!canDirect} className={best ? "btn btn-dark" : "btn btn-ghost"} style={{ flexGrow: 1, minHeight: 46, fontSize: 15, opacity: canDirect ? 1 : 0.55 }}>
                     {!fits ? `Above ${q.lender.name} max LTV` : !liquid ? "Not enough liquidity" : borrowUsd < 1 ? "Set an amount" : "Borrow here"}
                   </button>
                   <a href={q.lender.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${q.lender.name}`} className="btn btn-ghost" style={{ minHeight: 46, width: 46, padding: 0 }}><Icon name="ext" size={16} /></a>
@@ -275,7 +275,7 @@ function BorrowInner() {
           </Sheet>
         );
       })()}
-      {route && route.id === "felix" && <FelixOpen branch={collateral === "ETH" ? "HYPE" : collateral} collateralAmount={route.qty} borrowAmount={route.amount} suggestedRate={route.apy} onClose={() => setRoute(null)} />}
+      {route && route.id === "felix" && collateral !== "SOL" && <FelixOpen branch={collateral === "ETH" ? "HYPE" : collateral} collateralAmount={route.qty} borrowAmount={route.amount} suggestedRate={route.apy} onClose={() => setRoute(null)} />}
       {route && route.id === "morpho" && morphoMarket && <MorphoBorrow market={morphoMarket} collateral={collateral} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
       {route && route.id !== "felix" && route.id !== "morpho" && <DirectBorrow lenderId={route.id} collateral={collateral} borrow={borrow} collateralAmount={route.qty} borrowAmount={route.amount} onClose={() => setRoute(null)} />}
     </div>

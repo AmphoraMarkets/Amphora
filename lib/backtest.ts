@@ -9,7 +9,7 @@ import { readRates } from "./rateHistory";
  * exists, today's rate before that). Reports the lowest health, when it happened, interest paid and whether the loan
  * would have been liquidated. Health = collateral value × liquidation threshold / debt.
  */
-const COIN: Record<CollateralKey, string> = { HYPE: "HYPE", kHYPE: "HYPE", BTC: "BTC", ETH: "ETH" };
+const COIN: Record<CollateralKey, string> = { HYPE: "HYPE", kHYPE: "HYPE", BTC: "BTC", ETH: "ETH", SOL: "SOL" };
 const IDS: Record<string, string> = { "hyperlend-pooled": "hyperlend", "hypurrfi-pooled": "hypurrfi", "felix-cdp": "felix", "morpho-blue": "morpho", "euler-v2": "euler" };
 
 export type BacktestLeg = { id: string; name: string; apyNow: number; liqLtv: number; minHealth: number; minAt: number; liquidatedAt: number | null; interestUsd: number; endHealth: number; rateSource: "history" | "today" };

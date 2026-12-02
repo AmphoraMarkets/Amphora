@@ -12,7 +12,8 @@ export const COLLATERAL_TOKENS: Record<string, Token> = {
   HYPE: { symbol: "WHYPE", address: "0x5555555555555555555555555555555555555555", decimals: 18, native: true },
   kHYPE: { symbol: "kHYPE", address: "0xfD739d4e423301CE9385c1fb8850539D657C296D", decimals: 18 },
   BTC: { symbol: "UBTC", address: "0x9FDBdA0A5e284c32744D2f17Ee5c74B284993463", decimals: 8 },
-  ETH: { symbol: "UETH", address: "0xBe6727B535545C67d5cAa73dEa54865B92CF7907", decimals: 18 }
+  ETH: { symbol: "UETH", address: "0xBe6727B535545C67d5cAa73dEa54865B92CF7907", decimals: 18 },
+  SOL: { symbol: "USOL", address: "0x068f321Fa8Fb9f0D135f290Ef6a3e2813e1c8A29", decimals: 9 }
 };
 export const BORROW_TOKENS: Record<string, Token> = {
   USDC: { symbol: "USDC", address: "0xb88339CB7199b77E23DB6E890353E22632Ba630f", decimals: 6 },

@@ -19,7 +19,7 @@ export const LENDERS: Record<string, Lender> = {
 /** Smallest free liquidity a Morpho market needs before we quote it, so tiny markets with odd rates don't win. */
 const MIN_ISOLATED_LIQ = 50_000;
 
-export const COLLATERALS = { HYPE: "WHYPE", kHYPE: "KHYPE", BTC: "UBTC", ETH: "UETH" } as const;
+export const COLLATERALS = { HYPE: "WHYPE", kHYPE: "KHYPE", BTC: "UBTC", ETH: "UETH", SOL: "USOL" } as const;
 export const BORROWS = { USDC: "USDC", USDT0: "USD₮0", feUSD: "FEUSD" } as const;
 export type CollateralKey = keyof typeof COLLATERALS;
 export type BorrowKey = keyof typeof BORROWS;
