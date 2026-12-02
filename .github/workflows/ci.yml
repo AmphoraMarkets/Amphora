@@ -117,6 +117,8 @@ jobs:
           curl -s localhost:8545 -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"evm_increaseTime","params":[120]}' > /dev/null
           curl -s localhost:8545 -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":2,"method":"evm_mine","params":[]}' > /dev/null
         env: { HYPEREVM_FORK_RPC: "${{ secrets.HYPEREVM_FORK_RPC }}" }
+      - name: Top up thin Morpho stablecoin markets (mainnet ones can be fully lent out)
+        run: npx tsx scripts/ci/seedMorpho.mts
       - name: User flows
         run: bash scripts/ci/retry.sh node tests/fork/flows.mjs
       # Run early: their swaps are quoted on live pools, and the fork drifts further from them with every test.

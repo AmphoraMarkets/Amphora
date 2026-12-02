@@ -11,8 +11,26 @@ const mAbi = [
   "function setAuthorization(address,bool)",
   "function position(bytes32,address) view returns (uint256,uint128,uint128)",
   "function supplyCollateral((address,address,address,address,uint256),uint256,address,bytes)",
-  "function borrow((address,address,address,address,uint256),uint256,uint256,address,address) returns (uint256,uint256)"
+  "function borrow((address,address,address,address,uint256),uint256,uint256,address,address) returns (uint256,uint256)",
+  "function supply((address,address,address,address,uint256),uint256,uint256,address,bytes) returns (uint256,uint256)",
+  "function market(bytes32) view returns (uint128,uint128,uint128,uint128,uint128,uint128)"
 ];
+const HL_DATA = "0x4f4d4cA1e0a8A21FE0B460613bEbe917f2eb4326"; // HyperLend data provider: its aTokens hold plenty of USDC to seed with
+
+/** Mainnet markets can be fully lent out; on the fork, top a market up so the test has room to borrow. */
+async function seed(m, P, need) {
+  const morpho = await ethers.getContractAt(mAbi, MORPHO);
+  const k = await morpho.market(m.id);
+  if (k[0] - k[2] >= need) return;
+  const dp = await ethers.getContractAt(["function getReserveTokensAddresses(address) view returns (address,address,address)"], HL_DATA);
+  const [holderAddr] = await dp.getReserveTokensAddresses(m.params.loanToken);
+  await network.provider.request({ method: "hardhat_impersonateAccount", params: [holderAddr] });
+  await network.provider.request({ method: "hardhat_setBalance", params: [holderAddr, "0x3635C9ADC5DEA00000"] });
+  const holder = await ethers.getSigner(holderAddr);
+  await (await new ethers.Contract(m.params.loanToken, eAbi, holder).approve(MORPHO, need)).wait();
+  await (await morpho.connect(holder).supply(P(m), need, 0, holderAddr, "0x")).wait();
+  console.log("seeded", m.collateral.symbol, "/", m.loan.symbol, "market with", ethers.formatUnits(need, 6));
+}
 const eAbi = ["function approve(address,uint256) returns (bool)", "function balanceOf(address) view returns (uint256)", "function deposit() payable"];
 
 async function main() {
@@ -26,6 +44,8 @@ async function main() {
   await network.provider.request({ method: "hardhat_setBalance", params: [userAddr, "0x3635C9ADC5DEA00000"] });
   await network.provider.request({ method: "evm_increaseTime", params: [120] });
   const user = await ethers.getSigner(userAddr);
+  await seed(src, P, ethers.parseUnits("20000", 6));
+  await seed(dst, P, ethers.parseUnits("20000", 6));
   const morpho = new ethers.Contract(MORPHO, mAbi, user);
   const wh = new ethers.Contract(src.params.collateralToken, eAbi, user);
   const kh = new ethers.Contract(dst.params.collateralToken, eAbi, user);
