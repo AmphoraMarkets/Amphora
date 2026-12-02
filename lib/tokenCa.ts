@@ -14,7 +14,9 @@ import { elysium } from "./chains";
  */
 export const TOKEN_DEV = "0xEB462c3ba67F2978faaF6cdc5bF5f045d01829Eb" as Address;
 const START_BLOCK = 15_500_000n; // 2 Dec 2026, before the launch
-const CACHE = "token/ca-v1.json";
+const CACHE = "token/ca-v2.json"; // v1 held the first launch (retired)
+/** Earlier launches that must never be shown again. */
+const RETIRED = new Set(["0xdcf6dbfc7e583619976f2f558d3e3ae4c3ddec3e"]);
 const EXPLORER_API = "https://elysium.kinetiq.xyz/explorer/api";
 
 export type TokenCa = { address: Address; name: string; symbol: string; block: number; foundAt: string; source: string };
@@ -71,18 +73,19 @@ async function hashesFromExplorer(): Promise<Hash[]> {
 async function fromHashes(hashes: Hash[], source: string): Promise<TokenCa | null> {
   const seen = new Set<string>();
   const hits: TokenCa[] = [];
-  for (const h of hashes.slice(0, 60)) {
+  for (const h of hashes.slice(-60)) {
     const rc = await ely.getTransactionReceipt({ hash: h }).catch(() => null);
     // Only transactions the dev wallet signed itself: a fake "Amphora" token sent to the dev wallet by someone else never counts.
     if (!rc || rc.status !== "success" || rc.from.toLowerCase() !== TOKEN_DEV.toLowerCase()) continue;
     const addrs = [rc.contractAddress, ...rc.logs.map((l) => l.address)].filter(Boolean) as Address[];
     for (const a of addrs) {
-      const k = a.toLowerCase(); if (seen.has(k)) continue; seen.add(k);
+      const k = a.toLowerCase(); if (seen.has(k) || RETIRED.has(k)) continue; seen.add(k);
       const ok = await check(a);
       if (ok) hits.push({ address: a, ...ok, block: Number(rc.blockNumber), foundAt: new Date().toISOString(), source });
     }
   }
-  return hits.sort((x, y) => x.block - y.block)[0] ?? null;
+  // Newest launch wins: a relaunch replaces the previous token.
+  return hits.sort((x, y) => y.block - x.block)[0] ?? null;
 }
 
 let memo: { at: number; v: TokenCa | null } | null = null;
@@ -94,7 +97,7 @@ export async function tokenCa(): Promise<TokenCa | null> {
   if (memo?.v) return memo.v;
   if (memo && Date.now() - memo.at < 20_000) return null;
   const cached = await readCache();
-  if (cached) { memo = { at: Date.now(), v: cached }; return cached; }
+  if (cached && !RETIRED.has(cached.address.toLowerCase())) { memo = { at: Date.now(), v: cached }; return cached; }
   const found = await discover();
   memo = { at: Date.now(), v: found };
   return found;
