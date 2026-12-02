@@ -19,7 +19,7 @@ export default async function Image() {
   return new ImageResponse(
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: 64, background: "linear-gradient(135deg, #F3FBF8 0%, #EEF2FB 100%)", fontFamily: "Sans", color: "#14213D" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-        <img src={markDataUri()} width={44} height={54} alt="" />
+        <img src={markDataUri()} width={37} height={54} alt="" />
         <div style={{ fontSize: 30, fontWeight: 800 }}>amphora</div>
         <div style={{ marginLeft: "auto", fontSize: 24, color: "#5B6478" }}>{w?.id ?? ""}</div>
       </div>

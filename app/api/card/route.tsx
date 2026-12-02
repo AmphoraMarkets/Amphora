@@ -19,13 +19,13 @@ function Frame({ eyebrow, children, footer }: { eyebrow: string; children: React
       ))}
       <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img alt="" width={40} height={49} src={markDataUri()} />
-        <div style={{ display: "flex", fontSize: 30, fontWeight: 800, letterSpacing: -1 }}>amphora<span style={{ color: "#5FD4C0" }}>.</span></div>
+        <img alt="" width={34} height={49} src={markDataUri()} />
+        <div style={{ display: "flex", fontFamily: "Display", fontSize: 30, letterSpacing: -1 }}>amphora</div>
         <div style={{ display: "flex", marginLeft: 16, fontSize: 20, color: "#9FB3C8", letterSpacing: 3, textTransform: "uppercase", fontFamily: "Mono" }}>{eyebrow}</div>
       </div>
       <div style={{ position: "absolute", right: 60, top: 110, width: 380, height: 420, borderRadius: 999, background: "radial-gradient(circle, rgba(95,212,192,0.35), rgba(95,212,192,0) 68%)", display: "flex" }} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img alt="" width={250} height={304} src={markDataUri()} style={{ position: "absolute", right: 125, top: 160, opacity: 0.95 }} />
+      <img alt="" width={210} height={304} src={markDataUri()} style={{ position: "absolute", right: 125, top: 160, opacity: 0.95 }} />
       {children}
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, color: "#9FB3C8" }}><span>{footer}</span><span style={{ color: "#5FD4C0" }}>{host}</span></div>
     </div>
@@ -107,8 +107,8 @@ export async function GET(req: Request) {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img alt="" width={30} height={37} src={markDataUri()} />
-              <div style={{ display: "flex", fontSize: 30, fontWeight: 800, letterSpacing: -1.2 }}>amphora<span style={{ color: "#1FB5A6" }}>.</span></div>
+              <img alt="" width={26} height={37} src={markDataUri()} />
+              <div style={{ display: "flex", fontFamily: "Display", fontSize: 30, letterSpacing: -1.2 }}>amphora</div>
             </div>
             <div style={{ display: "flex", fontFamily: "Mono", fontSize: 20, letterSpacing: 3, color: "#3C4A63", textTransform: "uppercase" }}>{day} · UTC</div>
           </div>
