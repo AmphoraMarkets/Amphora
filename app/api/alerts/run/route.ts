@@ -7,6 +7,7 @@ import { runAutoYield } from "@/lib/autoYield";
 import { runYieldToHype } from "@/lib/yieldToHype";
 import { runRateOrders } from "@/lib/rateOrders";
 import { runCurator } from "@/lib/curator";
+import { recordVaultSnapshot } from "@/lib/trackRecord";
 import { watchPending } from "@/lib/pending";
 import { runTreasuries } from "@/lib/treasury";
 import { runAutoRate } from "@/lib/felixRedemption";
@@ -73,6 +74,8 @@ export async function GET(req: Request) {
   // Felix auto-rate: troves whose owners made Amphora their interest delegate.
   const autoRate = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runAutoRate({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
+  // Track record: one share-price snapshot of the Amphora vault per UTC day.
+  await recordVaultSnapshot().catch(() => null);
   await recordRuns({ refinance, crossRefi, autoYield, yieldToHype, rateOrders, autoRate }).catch(() => {});
   await beat("rates", !(alerts && "error" in alerts));
   return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, crossRefi, autoYield, yieldToHype, rateOrders, curator, pending, treasuries, autoRate });

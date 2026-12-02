@@ -58,6 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/changelog`, lastModified: now, changeFrequency: "weekly", priority: 0.5 },
     { url: `${SITE}/help`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     { url: `${SITE}/status`, lastModified: now, changeFrequency: "hourly", priority: 0.4 },
+    { url: `${SITE}/track-record`, lastModified: now, changeFrequency: "daily", priority: 0.6 },
     { url: `${SITE}/radar`, lastModified: now, changeFrequency: "hourly", priority: 0.6 },
     { url: `${SITE}/widget`, lastModified: now, changeFrequency: "weekly", priority: 0.6 }
   ];

@@ -30,6 +30,7 @@ const MORE: Item[] = [
 const INFO: Item[] = [
   { href: "/docs", label: "Docs", icon: "docs" },
   { href: "/status", label: "Status", icon: "status" },
+  { href: "/track-record", label: "Track record", icon: "history" },
   { href: "/changelog", label: "What's new", icon: "spark" },
   { href: "/help", label: "Help", icon: "help" }
 ];

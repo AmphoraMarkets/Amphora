@@ -25,7 +25,8 @@ const GROUPS: Group[] = [
       { label: "Markets", href: "/app/markets", icon: "markets", desc: "Safe LTV for every market, from depth" },
       { label: "Liquidation radar", href: "/radar", icon: "radar", desc: "Loans close to their liquidation price" },
       { label: "Compare lenders", href: "/compare", icon: "compare", desc: "Rates, limits and grades side by side" },
-      { label: "Safety grades", href: "/grades", icon: "grades", desc: "How each lender and market scores" }
+      { label: "Safety grades", href: "/grades", icon: "grades", desc: "How each lender and market scores" },
+      { label: "Track record", href: "/track-record", icon: "history", desc: "Vault returns, keeper actions and uptime since launch" }
     ],
     aside: { title: "Open data", text: "Every number on Amphora is public, with the source it came from.", href: "/data", cta: "Browse all data" }
   },
