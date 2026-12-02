@@ -1,7 +1,6 @@
 import ThemeToggle from "@/components/app/ThemeToggle";
 import Link from "next/link";
 import { Mark } from "@/components/Mark";
-import TokenCA from "@/components/TokenCA";
 
 const FOOT_LINK: React.CSSProperties = { color: "rgba(255,255,255,0.86)", textDecoration: "none", fontSize: 14.5, padding: "5px 0", minHeight: 30, display: "inline-flex", alignItems: "center" };
 /** Footer: the pages people look for, a few per group. Everything else is one tap away in the data hub and docs. */
@@ -25,7 +24,6 @@ export default function SiteFooter() {
       <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 320 }}>
         <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "#fff" }}><Mark size={26} id="ft" /><span className="brand" style={{ fontSize: 22, color: "#fff" }}>amphora</span></Link>
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "rgba(255,255,255,0.62)" }}>Safer borrowing on Hyperliquid: the cheapest loan across every HyperEVM lender, limits from real order-book depth, and a keeper that steps in before liquidation.</p>
-        <TokenCA tone="foot" />
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <Link href="/status" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 8, fontSize: 13, fontWeight: 600, color: "#fff", textDecoration: "none" }}><span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: "#2FD3A5" }} />Status</Link>
           <a href="https://x.com/AmphoraMarkets" aria-label="Amphora on X" target="_blank" rel="noopener" style={{ width: 34, height: 34, display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 6, color: "#fff" }}>
