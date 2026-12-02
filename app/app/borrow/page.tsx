@@ -220,8 +220,8 @@ function BorrowInner() {
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 <Logo name={"amphora" in q && q.amphora ? "Amphora" : q.lender.name} size={38} />
                 <div style={{ flexGrow: 1 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{q.lender.name}<GradeBadge g={gradeOf(q)} />{best && <span className="pill pill-deep">Best</span>}{!open && <span className="pill pill-none">Closed</span>}</div>
-                  <div style={{ fontSize: 12, color: "var(--muted)" }}>{open ? `HyperEVM · ${q.note ?? (q.lender.kind === "cdp" ? "mints feUSD" : "variable rate")}` : `Not accepting new loans: ${q.status}`}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 16, fontWeight: 600 }}>{q.lender.name}<GradeBadge g={gradeOf(q)} />{best && <span className="pill pill-deep">Best</span>}{!open && <span className="pill pill-none">{"amphora" in q && q.amphora ? "Opening soon" : "Closed"}</span>}</div>
+                  <div style={{ fontSize: 12, color: "var(--muted)" }}>{open ? `HyperEVM · ${q.note ?? (q.lender.kind === "cdp" ? "mints feUSD" : "variable rate")}` : "amphora" in q && q.amphora ? `Amphora's own Morpho market: ${q.status}` : `Not accepting new loans: ${q.status}`}</div>
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <div className="num" style={{ fontSize: 18, fontWeight: 600 }}><Ticker value={q.borrowApy / 100} format={(n) => pct(n, 2)} /></div>
