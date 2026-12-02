@@ -1,6 +1,7 @@
 import { maxUint256, type Address } from "viem";
 import { evm } from "./onchain";
 import { AAVE_GUARD, AAVE_MARKETS, COLLATERAL_TOKENS, BORROW_TOKENS, PORTFOLIO_TOKENS, erc20Abi, reserveTokensAbi } from "./aave";
+import { YIELD_TO_HYPE } from "./yieldToHypeAbi";
 import { AUTO_REFI, AUTO_YIELD, MIGRATOR, MORPHO, MORPHO_SWAP, PROTECTOR, RATE_ORDER, REFINANCER, STOPS, delegationAbi, morphoAbi } from "./morpho";
 import { FELIX, FELIX_GUARD, managersAbi } from "./felix";
 import { readFelixGuards } from "./felixGuard";
@@ -17,7 +18,7 @@ export function spenders(): { address: Address; name: string }[] {
   const pre = process.env.PRE_LIQUIDATOR as Address | undefined;
   const all: [string | undefined, string][] = [
     [PROTECTOR, "Auto-protect (Morpho)"], [STOPS, "Stop orders (Morpho)"], [REFINANCER, "Auto-refinance (Morpho)"], [MORPHO_SWAP, "Collateral / debt swap (Morpho)"],
-    [MIGRATOR, "Loan mover"], [AUTO_REFI, "Auto-refinance across lenders"], [AUTO_YIELD, "Auto-yield"], [RATE_ORDER, "Rate orders"],
+    [MIGRATOR, "Loan mover"], [AUTO_REFI, "Auto-refinance across lenders"], [AUTO_YIELD, "Auto-yield"], [YIELD_TO_HYPE, "Interest to HYPE"], [RATE_ORDER, "Rate orders"],
     [AAVE_GUARD, "HyperLend / HypurrFi guard"], [FELIX_GUARD, "Felix guard"], [pre, "Soft liquidation"], [KYBER, "KyberSwap router"]
   ];
   const seen = new Set<string>();

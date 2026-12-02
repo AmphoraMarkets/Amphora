@@ -4,6 +4,7 @@ import { watchSystem } from "@/lib/systemRisk";
 import { runRefinancer } from "@/lib/refinancer";
 import { runAutoRefi } from "@/lib/autoRefi";
 import { runAutoYield } from "@/lib/autoYield";
+import { runYieldToHype } from "@/lib/yieldToHype";
 import { runRateOrders } from "@/lib/rateOrders";
 import { runCurator } from "@/lib/curator";
 import { watchPending } from "@/lib/pending";
@@ -56,6 +57,8 @@ export async function GET(req: Request) {
   const crossRefi = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runAutoRefi({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Lenders: auto-yield between their own listed vaults, and auto-repay of their loan from vault yield.
   const autoYield = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runAutoYield({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
+  // Lenders: swap only the interest their stablecoin deposit earned to HYPE, on their schedule.
+  const yieldToHype = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runYieldToHype({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Borrow limit orders: fill the ones whose rate is now at or under their cap.
   const rateOrders = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runRateOrders({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   // Amphora USDC vault: caps and allocation follow the published rules (no-op until the vault exists).
@@ -70,7 +73,7 @@ export async function GET(req: Request) {
   // Felix auto-rate: troves whose owners made Amphora their interest delegate.
   const autoRate = await (paused ? Promise.resolve({ skipped: "paused by the emergency stop" }) : runAutoRate({ send: true })).catch((e) => ({ error: String(e).slice(0, 200) }));
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
-  await recordRuns({ refinance, crossRefi, autoYield, rateOrders, autoRate }).catch(() => {});
+  await recordRuns({ refinance, crossRefi, autoYield, yieldToHype, rateOrders, autoRate }).catch(() => {});
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, crossRefi, autoYield, rateOrders, curator, pending, treasuries, autoRate });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, crossRefi, autoYield, yieldToHype, rateOrders, curator, pending, treasuries, autoRate });
 }

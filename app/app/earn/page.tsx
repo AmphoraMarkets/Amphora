@@ -12,6 +12,7 @@ const LeverageLoop = dynamic(() => import("@/components/app/LeverageLoop"), { ss
 const HedgeExecutor = dynamic(() => import("@/components/app/HedgeExecutor"), { ssr: false, loading: () => <div className="shim" style={{ height: 120, borderRadius: 16 }} /> });
 import { useEffect, useState } from "react";
 import LazyMount from "@/components/app/LazyMount";
+const InterestToHype = dynamic(() => import("@/components/app/InterestToHype"), { ssr: false });
 import { useQuery } from "@tanstack/react-query";
 import { useRates } from "@/components/app/hooks";
 import { LoadError, PageTitle, Skeleton, Stat } from "@/components/app/ui";
@@ -105,16 +106,6 @@ function CoveredCall() {
   );
 }
 
-function Soon({ title, body }: { title: React.ReactNode; body: string }) {
-  return (
-    <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <span className="pill pill-thin" style={{ alignSelf: "flex-start" }}>Coming soon</span>
-      <div className="serif" style={{ fontSize: 20, lineHeight: 1.25 }}>{title}</div>
-      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--ink-2)" }}>{body}</p>
-    </div>
-  );
-}
-
 function Pools() {
   const { data, isLoading, isError, refetch } = useRates("HYPE", "USDC");
   return (
@@ -167,7 +158,7 @@ export default function Earn() {
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <StakeKhype />
             <CoveredCall />
-            <Soon title="Principal protected" body="Supply USDC to an Amphora pool. Only the interest buys upside exposure, so the deposit stays intact." />
+            <InterestToHype />
           </div>
         </div>
         </LazyMount>

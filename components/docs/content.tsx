@@ -4,8 +4,6 @@ import { A, C, Callout, Cards, Code, H2, P, Steps, Table, UL } from "./ui";
 
 export type DocPage = { slug: string; group: string; title: string; description: string; keywords?: string; body: () => React.ReactNode };
 
-/** Live once their contract is deployed; the docs say so instead of pretending. */
-const Pending = ({ what }: { what: string }) => <Callout tone="note">{what} runs on a contract that is written, tested and reviewed internally, and switches on in the app once it is deployed. Until then its button does not show.</Callout>;
 
 export const GROUPS = ["Get started", "Borrow", "Earn", "Risk", "Teams", "Builders", "Reference"] as const;
 
@@ -78,7 +76,6 @@ export const DOCS: DocPage[] = [
       <P>A large borrow pushes one lender&apos;s rate up. For sizes from about $20K, Amphora works out the cheapest split across HyperLend, HypurrFi and Morpho markets from each lender&apos;s own rate curve, and opens one loan per lender at the same LTV. Example from 30 Nov 2026: 1.5M USDC against HYPE cost 6.73% blended versus 10.19% on one lender.</P>
       <H2>Rate orders</H2>
       <P>Rate too high today? Place a <b>borrow limit order</b>: &ldquo;borrow X against Y on this lender once its rate is at or under R%&rdquo;. The collateral stays in your wallet until the keeper fills the order; the contract checks the rate after the borrow and a safety margin. Orders expire and can be cancelled.</P>
-      <Pending what="Rate orders" />
       <H2>Backtest a loan</H2>
       <P><b>Backtest this loan</b> replays the last 30, 60 or 90 days of the collateral&apos;s real price (Hyperliquid candles, using each period&apos;s low) with interest at each lender&apos;s recorded rate, and shows the lowest health, when it happened, interest paid and whether the loan would have been liquidated.</P>
       <H2>Liquidation odds</H2>
@@ -115,7 +112,6 @@ export const DOCS: DocPage[] = [
       <P>Auto-refinance moves the loan to whichever lender is cheaper by your margin (see <A href="/docs/automation">Automation</A>).</P>
       <H2>Close</H2>
       <P><b>Repay with collateral</b> sells part of the collateral to pay down debt; <b>Close in one go</b> repays everything with a flash loan and returns the rest. The Dashboard&apos;s <b>Emergency: close all my loans</b> does this for every loan at once, with a preview of what comes back.</P>
-      <Pending what="Moving loans between lenders and wallets, Aave and Felix guards and the emergency close for HyperLend / HypurrFi" />
     </>)
   },
   {
@@ -155,7 +151,10 @@ export const DOCS: DocPage[] = [
       <P><A href="/app/earn">Earn → Pools</A> lists every supply rate over $500K for USDC, USD₮0, HYPE, kHYPE, BTC and ETH: lending pools and Morpho vaults with their grade, liquidity you could withdraw now, and history.</P>
       <H2>Auto-yield and auto-repay</H2>
       <P>Your vault deposits can move by themselves to the best paying vault you ticked (at most once a day), and what a deposit earns can pay down a loan in the same token while the principal stays.</P>
-      <Pending what="Auto-yield and auto-repay" />
+      <H2>Interest to HYPE</H2>
+      <P>Keep USDC or USD₮0 in a listed Morpho vault and, on your schedule, only the interest it earned is swapped to HYPE and sent to your wallet. The deposit stays in the vault (with that vault&apos;s lending risk). The contract takes only value above what you held when you started, sells it for no less than the HyperCore oracle price minus 1.5%, and caps the total enrolled during launch. Not yet audited by a third party.</P>
+      <H2>Covered calls on HYPE</H2>
+      <P>Sell a call on HYPE you hold and get the premium upfront, through <A href="https://app.rysk.finance">Rysk</A> on HyperEVM: fully collateralised, settled automatically at Friday 08:00 UTC expiries. If HYPE ends above the strike it is sold at the strike; otherwise it comes back to you. For now Amphora links to Rysk; in-app trading follows once Rysk opens integrator access.</P>
       <H2>Felix Stability Pools</H2>
       <P>Deposit feUSD into a Felix branch&apos;s Stability Pool and earn 75% of that branch&apos;s borrow interest plus liquidation gains in the branch&apos;s collateral.</P>
       <H2>Fixed yield</H2>
@@ -277,18 +276,24 @@ const s = stream(["rates:HYPE/USDC", "wallet:0xYourWallet"], (m) => {
   {
     slug: "contracts", group: "Reference", title: "Contracts", description: "Every Amphora contract, what it does and its status.", keywords: "contracts addresses audit deploy security",
     body: () => (<>
-      <Table head={["Contract", "Does", "Status"]} rows={[
-        ["AmphoraRiskOracle", "Publishes safe LTV on Elysium", "Waiting for deploy"],
-        ["AmphoraMorphoSwap", "Collateral swap, leverage, close on Morpho", "Waiting for deploy"],
-        ["AmphoraPreLiquidator / Protector / Stops", "Soft liquidation, auto-protect, stop orders (Morpho)", "Waiting for deploy"],
-        ["AmphoraRefinancer / AutoRefi", "Auto-refinance within Morpho / across lenders", "Waiting for deploy"],
-        ["AmphoraAaveGuard / FelixGuard", "Guards for HyperLend, HypurrFi and Felix", "Waiting for deploy"],
-        ["AmphoraMigrator", "Debt swap, lender moves, Felix moves, wallet transfer, Aave close", "Waiting for deploy"],
-        ["AmphoraAutoYield / RateOrder", "Auto-yield, auto-repay, borrow limit orders", "Waiting for deploy"],
-        ["AmphoraLiquidator", "Amphora's own Morpho liquidations", "Waiting for deploy"],
+      <Table head={["Contract", "Does", "Address (HyperEVM unless noted)"]} rows={[
+        ["AmphoraProtector", "Auto-protect (Morpho)", <><A href="https://hyperevmscan.io/address/0x523E1Af5654C36d1e7A69Da7e03a2B1314fF6819"><C>0x523E…6819</C></A></>],
+        ["AmphoraStops", "Stop-loss and take-profit (Morpho)", <><A href="https://hyperevmscan.io/address/0xCFD3e4834c1D9D9d4e64Eeb5AF34728E4C04282f"><C>0xCFD3…282f</C></A></>],
+        ["AmphoraPreLiquidator", "Soft liquidation (Morpho)", <><A href="https://hyperevmscan.io/address/0xb271dD6E3683e58cc8bB994FDDF66a1868f015c6"><C>0xb271…15c6</C></A></>],
+        ["AmphoraRefinancer", "Auto-refinance within Morpho", <><A href="https://hyperevmscan.io/address/0x3601fFAb67019Cb1a804d60c4Eb3635a2ae7894E"><C>0x3601…894E</C></A></>],
+        ["AmphoraAutoRefi", "Auto-refinance across lenders", <><A href="https://hyperevmscan.io/address/0x0D252Ec5cB7fD15Ce762b14544b242d61CbF44Bb"><C>0x0D25…44Bb</C></A></>],
+        ["AmphoraMorphoSwap", "Collateral swap, leverage, close on Morpho", <><A href="https://hyperevmscan.io/address/0xFCf3753976f401C514211A24f3294F1794D7042E"><C>0xFCf3…042E</C></A></>],
+        ["AmphoraMigrator", "Debt swap, lender moves, Felix moves, wallet transfer", <><A href="https://hyperevmscan.io/address/0xFda12Fc23f7A6B844861911aFD47b6a913E4dFe0"><C>0xFda1…dFe0</C></A></>],
+        ["AmphoraAaveGuard", "Guard for HyperLend and HypurrFi", <><A href="https://hyperevmscan.io/address/0x05Da6366390C51248628f3c26766630EB6aB8D1c"><C>0x05Da…8D1c</C></A></>],
+        ["AmphoraFelixGuard", "Guard for Felix troves", <><A href="https://hyperevmscan.io/address/0x6e1Cf97AAad2624Ed289621D45AF84157D6873A8"><C>0x6e1C…73A8</C></A></>],
+        ["AmphoraAutoYield", "Auto-yield and auto-repay", <><A href="https://hyperevmscan.io/address/0x95156eF9CF5280762Dc9e3Bf30708C6458C2a99b"><C>0x9515…a99b</C></A></>],
+        ["AmphoraYieldToHype", "Interest to HYPE (principal stays in the vault)", <><A href="https://hyperevmscan.io/address/0xce7c147f50eb2b60d7f866c7C5184C8511cD51d2"><C>0xce7c…51d2</C></A></>],
+        ["AmphoraRateOrder", "Borrow limit orders", <><A href="https://hyperevmscan.io/address/0x1FA5Ffd68ff17dCeC49C5D5BdEa36BabdF2918EE"><C>0x1FA5…18EE</C></A></>],
+        ["AmphoraLiquidator", "Amphora's own Morpho liquidations", <><A href="https://hyperevmscan.io/address/0x524a479C40cDD4Eba9fD66EdCB4484E40065D617"><C>0x524a…D617</C></A></>],
+        ["AmphoraRiskOracle", "Publishes safe LTV on Elysium", <><A href="https://elysium.kinetiq.xyz/explorer/address/0x0200E52eb881926e2E5182F61c9F1516a7F6eB16"><C>0x0200…eB16</C></A></>],
         ["AmphoraMarket", "Amphora's own lending pools", "After an independent review"]
       ]} />
-      <P>Source, tests and self-review notes are in the <A href="https://github.com/AmphoraMarkets/Amphora/tree/main/contracts">repository</A>; security model and reporting: <A href="/security">Security</A>.</P>
+      <P>Every contract above is verified on Sourcify and owned by Amphora&apos;s admin Safe. Source, tests and self-review notes are in the <A href="https://github.com/AmphoraMarkets/Amphora/tree/main/contracts">repository</A>; security model and reporting: <A href="/security">Security</A>.</P>
     </>)
   },
   {

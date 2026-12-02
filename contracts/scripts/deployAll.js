@@ -28,7 +28,8 @@ const STEPS = {
     { script: "deployFelixGuard.js", out: { AmphoraFelixGuard: "NEXT_PUBLIC_FELIX_GUARD" } },
     { script: "deployAutoRefi.js", out: { AmphoraAutoRefi: "NEXT_PUBLIC_AUTO_REFI", AmphoraAutoYield: "NEXT_PUBLIC_AUTO_YIELD", AmphoraRateOrder: "NEXT_PUBLIC_RATE_ORDER" } },
     { script: "deployPreLiquidator.js", out: { AmphoraPreLiquidator: "PRE_LIQUIDATOR" } },
-    { script: "deployLiquidator.js", out: { AmphoraLiquidator: "LIQUIDATOR" } }
+    { script: "deployLiquidator.js", out: { AmphoraLiquidator: "LIQUIDATOR" } },
+    { script: "deployYieldToHype.js", out: { HyperCorePriceFeed: "HYPE_PRICE_FEED", AmphoraYieldToHype: "NEXT_PUBLIC_YIELD_TO_HYPE" } }
   ],
   elysium: [{ script: "deployRiskOracle.js", out: { AmphoraRiskOracle: "NEXT_PUBLIC_RISK_ORACLE" } }]
 };

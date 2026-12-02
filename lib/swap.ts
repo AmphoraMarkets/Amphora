@@ -33,8 +33,9 @@ export async function swapQuote(tokenIn: Address, tokenOut: Address, amountIn: b
   return { routeSummary: j.data.routeSummary as RouteSummary, router: j.data.routerAddress as Address };
 }
 
-export async function swapBuild(routeSummary: RouteSummary, sender: Address, slippageBps: number) {
-  const j = await fetch(`${BASE}/route/build`, { method: "POST", headers: HEADERS, cache: "no-store", body: JSON.stringify({ routeSummary, sender, recipient: sender, slippageTolerance: slippageBps }) }).then((r) => r.json());
+export async function swapBuild(routeSummary: RouteSummary, sender: Address, slippageBps: number, deadline?: number) {
+  // `deadline` (unix seconds) lets a keeper tie the route to chain time rather than the aggregator's clock.
+  const j = await fetch(`${BASE}/route/build`, { method: "POST", headers: HEADERS, cache: "no-store", body: JSON.stringify({ routeSummary, sender, recipient: sender, slippageTolerance: slippageBps, ...(deadline ? { deadline } : {}) }) }).then((r) => r.json());
   if (j.code !== 0 || !j.data?.data) throw new Error(j.message ?? "Could not build swap");
   return { to: j.data.routerAddress as Address, data: j.data.data as `0x${string}`, value: j.data.transactionValue as string, amountOut: j.data.amountOut as string };
 }

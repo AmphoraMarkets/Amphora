@@ -26,6 +26,7 @@ export const KEEPER_JOBS: { id: string; name: string; everyMin: number; env: str
   { id: "refinance", name: "Auto-refinance (Morpho)", everyMin: 30, env: "NEXT_PUBLIC_REFINANCER" },
   { id: "crossRefi", name: "Auto-refinance across lenders", everyMin: 30, env: "NEXT_PUBLIC_AUTO_REFI" },
   { id: "autoYield", name: "Auto-yield and auto-repay", everyMin: 30, env: "NEXT_PUBLIC_AUTO_YIELD" },
+  { id: "yieldToHype", name: "Interest to HYPE", everyMin: 30, env: "NEXT_PUBLIC_YIELD_TO_HYPE" },
   { id: "rateOrders", name: "Rate orders", everyMin: 30, env: "NEXT_PUBLIC_RATE_ORDER" },
   { id: "autoRate", name: "Felix auto-rate", everyMin: 30, env: "KEEPER_PRIVATE_KEY" }
 ];

@@ -22,7 +22,7 @@ export function watchedContracts(): { name: string; address: Address }[] {
     ["Auto-protect", process.env.NEXT_PUBLIC_PROTECTOR], ["Stop orders", process.env.NEXT_PUBLIC_STOPS], ["Refinancer", process.env.NEXT_PUBLIC_REFINANCER],
     ["Migrator", process.env.NEXT_PUBLIC_MIGRATOR], ["HyperLend / HypurrFi guard", process.env.NEXT_PUBLIC_AAVE_GUARD], ["Felix guard", process.env.NEXT_PUBLIC_FELIX_GUARD],
     ["Auto-refinance across lenders", process.env.NEXT_PUBLIC_AUTO_REFI], ["Auto-yield", process.env.NEXT_PUBLIC_AUTO_YIELD], ["Rate orders", process.env.NEXT_PUBLIC_RATE_ORDER],
-    ["Soft liquidation", process.env.PRE_LIQUIDATOR], ["Liquidator", process.env.LIQUIDATOR]
+    ["Soft liquidation", process.env.PRE_LIQUIDATOR], ["Liquidator", process.env.LIQUIDATOR], ["Interest to HYPE", process.env.NEXT_PUBLIC_YIELD_TO_HYPE]
   ];
   return all.filter(([, a]) => a && /^0x[0-9a-fA-F]{40}$/.test(a)).map(([name, a]) => ({ name, address: a as Address }));
 }

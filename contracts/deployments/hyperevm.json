@@ -126,5 +126,30 @@
     "tx": "0x928e1307777761f1ace56c275143136a91e49d4d5a120bdf9130b7dae79d2e99",
     "at": "2026-12-01T12:16:04.238Z",
     "verified": true
+  },
+  "HyperCorePriceFeed": {
+    "address": "0xdfDe4d96f8d43d3F66CC626fB8fa2565F5855a76",
+    "args": [
+      "159",
+      "2",
+      "6",
+      "200"
+    ],
+    "tx": "0x8494c5212ba26882e267cab7719c4d2552bb6407a0759f4bb89f2b26b4649702",
+    "at": "2026-12-02T09:05:02.354Z",
+    "verified": true
+  },
+  "AmphoraYieldToHype": {
+    "address": "0xce7c147f50eb2b60d7f866c7C5184C8511cD51d2",
+    "args": [
+      "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5",
+      "0xdfDe4d96f8d43d3F66CC626fB8fa2565F5855a76",
+      "0x5555555555555555555555555555555555555555",
+      "0x1Be95F5c23C4935AEAC5357AB447F35Eed9626C0",
+      "25000000000"
+    ],
+    "tx": "0xe39fb40a80a42e33a63e2477f9e5a362e52fd56bbb963400d853851b5896506f",
+    "at": "2026-12-02T09:06:01.220Z",
+    "verified": true
   }
 }

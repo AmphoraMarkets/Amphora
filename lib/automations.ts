@@ -1,6 +1,7 @@
 import { formatUnits, keccak256, encodeAbiParameters, type Address, type Hex } from "viem";
 import { evm } from "./onchain";
 import { AAVE_GUARD as AAVE_GUARD_ENV, AAVE_MARKETS, BORROW_TOKENS, COLLATERAL_TOKENS, aaveGuardAbi } from "./aave";
+import { YIELD_TO_HYPE, yieldToHypeAbi } from "./yieldToHypeAbi";
 import { AUTO_REFI, AUTO_YIELD, PROTECTOR, RATE_ORDER, REFINANCER, STOPS, autoRefiAbi, autoYieldAbi, protectorAbi, rateOrderAbi, refinancerAbi, stopsAbi } from "./morpho";
 import { FELIX, FELIX_GUARD, felixGuardAbi } from "./felix";
 import { readFelixGuards } from "./felixGuard";
@@ -93,6 +94,14 @@ export async function automationsOf(user: Address, opts: { aaveGuard?: Address }
       if (listed.length) out.push({ id: "autoYield", kind: "Auto-yield", title: `Between ${listed.length} vaults you listed`, detail: `${listed.map((v) => v.name).slice(0, 3).join(", ")}${listed.length > 3 ? "…" : ""} · at most every ${ago(Number(y[0]))}`, off: [{ address: AUTO_YIELD as Address, sig: "function setVaults(address[] vaults, bool allowed, uint64 cooldown)", fn: "setVaults", args: [listed.map((v) => v.address), false, String(y[0])] }] });
     }
     if (Number(rc[5]) !== 0) out.push({ id: "autoRepay", kind: "Auto-repay", title: "Vault yield pays down your loan", detail: `from ${vaults.find((v) => v.address.toLowerCase() === rc[0].toLowerCase())?.name ?? rc[0].slice(0, 10)} · every ${ago(Number(rc[3]))}`, off: [{ address: AUTO_YIELD as Address, sig: "function cancelRepay()", fn: "cancelRepay", args: [] }] });
+  })());
+
+  // Interest to HYPE.
+  if (YIELD_TO_HYPE) jobs.push((async () => {
+    const p = await evm.readContract({ address: YIELD_TO_HYPE as Address, abi: yieldToHypeAbi, functionName: "plans", args: [user] });
+    if (p[0] === "0x0000000000000000000000000000000000000000") return;
+    const days = Math.round(Number(p[3]) / 86_400);
+    out.push({ id: "yieldToHype", kind: "Interest to HYPE", title: "Vault interest is swapped to HYPE", detail: `deposit kept at ${(Number(p[1]) / 1e6).toFixed(2)} · every ${days} ${days === 1 ? "day" : "days"}`, off: [{ address: YIELD_TO_HYPE as Address, sig: "function cancel()", fn: "cancel", args: [] }] });
   })());
 
   // Open rate orders (newest 500).

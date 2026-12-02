@@ -154,6 +154,8 @@ jobs:
         run: bash scripts/ci/retry.sh npx tsx scripts/forkAutoRefi.mts
       - name: Auto-yield and auto-repay (real Morpho vaults and a real Morpho loan)
         run: bash scripts/ci/retry.sh npx tsx scripts/forkAutoYield.mts
+      - name: Interest to HYPE (real Morpho vault, real router; only the interest leaves the deposit)
+        run: SWAP_INCLUDED_SOURCES=kittenswap,ramses-v3,projectx,hyperswap-v3,hyperswap-v2,laminar-v3,curve-stable-ng bash scripts/ci/retry.sh npx tsx scripts/forkYieldToHype.mts
       - name: Logs on failure
         if: failure()
         run: tail -n 80 hardhat.log next.log || true

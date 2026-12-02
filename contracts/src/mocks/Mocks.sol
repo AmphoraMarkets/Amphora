@@ -41,3 +41,17 @@ import {IERC20 as OZIERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol
 contract MockVault is ERC4626 {
     constructor(OZIERC20 a, string memory n) ERC20(n, n) ERC4626(a) {}
 }
+
+/// @dev Wrapped native token (WHYPE stand-in): deposit/withdraw native 1:1.
+contract MockWrapped is ERC20 {
+    constructor() ERC20("Wrapped HYPE", "WHYPE") {}
+    function deposit() external payable { _mint(msg.sender, msg.value); }
+    function withdraw(uint256 a) external { _burn(msg.sender, a); (bool ok, ) = msg.sender.call{ value: a }(""); require(ok, "send"); }
+    receive() external payable { _mint(msg.sender, msg.value); }
+}
+
+/// @dev A wallet that refuses native transfers (to test the WHYPE fallback).
+contract NoNative {
+    receive() external payable { revert("no"); }
+    function exec(address t, bytes calldata d) external { (bool ok, bytes memory r) = t.call(d); if (!ok) assembly { revert(add(r, 32), mload(r)) } }
+}
