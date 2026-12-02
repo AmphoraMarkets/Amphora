@@ -8,7 +8,7 @@ const FOOTER: [string, [string, string][]][] = [
   ["Product", [["Borrow", "/app/borrow"], ["Earn", "/app/earn"], ["Markets", "/app/markets"], ["Your automations", "/app/automations"], ["Safe App", "/safe"]]],
   ["Risk data", [["Liquidation radar", "/radar"], ["Safety grades", "/grades"], ["Compare lenders", "/compare"], ["Lender X-ray", "/lenders"], ["Vault X-ray", "/vaults"], ["All data →", "/data"]]],
   ["Build", [["Docs", "/docs"], ["API", "/docs/api"], ["SDK", "/docs/sdk"], ["Webhooks", "/webhooks"], ["MCP server", "/mcp"]]],
-  ["Trust", [["Launch", "/launch"], ["Track record", "/track-record"], ["Security", "/security"], ["Status", "/status"], ["Help center", "/help"], ["What's new", "/changelog"], ["GitHub", "https://github.com/AmphoraMarkets/Amphora"], ["X (Twitter)", "https://x.com/AmphoraMarkets"]]]
+  ["Trust", [["Launch", "/launch"], ["Track record", "/track-record"], ...(process.env.NEXT_PUBLIC_TOKEN_ADDRESS ? [["Token", "/token"] as [string, string]] : []), ["Security", "/security"], ["Status", "/status"], ["Help center", "/help"], ["What's new", "/changelog"], ["GitHub", "https://github.com/AmphoraMarkets/Amphora"], ["X (Twitter)", "https://x.com/AmphoraMarkets"]]]
 ];
 
 /** Site-wide footer for public pages: short groups, live status, X, GitHub and a legal line. */
