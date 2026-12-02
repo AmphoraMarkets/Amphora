@@ -4,10 +4,10 @@ import { BrandIcon } from "@/components/BrandIcon";
 import { Logo } from "@/components/Logo";
 import DepthVessel from "@/components/landing/DepthVessel";
 import { loadRisk } from "@/lib/riskdata";
-import { kinetiqStats, loadLenderData, quotesFor } from "@/lib/rates";
-import { pendleMarkets } from "@/lib/pendle";
+import { loadLenderData, quotesFor } from "@/lib/rates";
 import { radar } from "@/lib/radar";
 import { within } from "@/lib/within";
+import { vaultPlan, AMPHORA_VAULT, LAUNCH_CAP_USD } from "@/lib/curator";
 import { pct, usd } from "@/lib/format";
 
 export const revalidate = 60;
@@ -17,7 +17,7 @@ export const fetchCache = "force-cache";
 export const dynamic = "force-static";
 
 async function liveFacts() {
-  const [risk, lenders, k, pt, rad] = await Promise.allSettled([loadRisk(14), loadLenderData(), kinetiqStats(), pendleMarkets(), within(radar(), 45_000, null)]);
+  const [risk, lenders, rad, vp] = await Promise.allSettled([loadRisk(14), loadLenderData(), within(radar(), 45_000, null), within(vaultPlan(LAUNCH_CAP_USD > 0 ? LAUNCH_CAP_USD : 1_000_000), 45_000, null)]);
   const rows = risk.status === "fulfilled" ? risk.value : [];
   const hype = rows.find((r) => r.coin === "HYPE");
   const quotes = lenders.status === "fulfilled" ? quotesFor(lenders.value, "HYPE", "USDC") : [];
@@ -26,9 +26,8 @@ async function liveFacts() {
     best: quotes[0],
     quotes: quotes.slice(0, 3),
     measured: rows.length,
-    stakeApy: k.status === "fulfilled" ? (k.value as { apy?: number } | null)?.apy ?? null : null,
-    fixed: pt.status === "fulfilled" ? pt.value.slice().sort((a, b) => b.fixedApy - a.fixedApy)[0] ?? null : null,
     atRisk: rad.status === "fulfilled" && rad.value ? rad.value.atRisk.length : null,
+    vault: vp.status === "fulfilled" ? vp.value : null,
     rows: rows.slice(0, 5),
     vessel: rows.filter((r) => r.safeLtv > 0).slice(0, 5)
   };
@@ -39,6 +38,7 @@ const FAQ = [
   ["What can the keeper do with my loan?", "Only what you switched on, at your trigger and within your price limit, checked by the contract itself. It cannot withdraw your funds, and you can turn every automation off on Your automations."],
   ["How is the safe LTV calculated?", "From live HyperCore order-book depth: the bids within 2% of the price are mapped onto a loan-to-value curve, capped at 70%. Markets with too little depth get no limit."],
   ["Which lenders are covered?", "HyperLend, HypurrFi, Felix and Morpho on HyperEVM, compared live. Earn adds Kinetiq staking, Pendle fixed yield and curated vaults."],
+  ["What is the Amphora vault?", "A Morpho USDC vault owned by the Amphora Safe. A keeper applies published rules: only well-graded markets, caps sized to order-book depth, a small launch limit, and fast exits when a grade drops. 10% of interest goes to the Safe; nothing on deposits or withdrawals."],
   ["Is there a token?", "Not yet. Amphora ships the full product first."]
 ];
 
@@ -70,11 +70,11 @@ export default async function Landing() {
           <div className="lp-wrap lp-hero-grid">
             <div className="lp-hero-copy">
               <Link href="/status" className="lp-live"><span className="lp-live-logos"><Logo name="Hyperliquid" size={22} /><Logo name="Elysium" size={22} /></span>Live on HyperEVM and Elysium</Link>
-              <h1 className="lp-display">Credit that knows the market.</h1>
-              <p className="lp-lead">Amphora compares every lender in the Hyperliquid stack and sets how much you can borrow from what the order book can really absorb, not from a price feed alone. Then it keeps watch over the loan for you.</p>
+              <h1 className="lp-display">Borrow anywhere on Hyperliquid. Stay clear of liquidation.</h1>
+              <p className="lp-lead">Amphora finds the cheapest loan across every HyperEVM lender, sizes it to what the order book can really absorb, and steps in before a liquidation can. All from your own wallet.</p>
               <div className="lp-ctas">
-                <Link prefetch={false} href="/app" className="btn btn-aqua lp-btn">Open app</Link>
-                <Link prefetch={false} href="/app?demo=1" className="btn lp-btn lp-btn-ghost">Try the demo</Link>
+                <Link prefetch={false} href="/app/borrow" className="btn btn-aqua lp-btn">Find a loan</Link>
+                <Link prefetch={false} href="/app/automations" className="btn lp-btn lp-btn-ghost">Protect a loan</Link>
               </div>
               <p className="lp-now">
                 {f.best ? <>Right now the cheapest USDC loan against HYPE is <b className="num">{pct(f.best.borrowApy / 100)}</b> on {f.best.lender.name}{hypeD2 ? <>, with <b className="num">{usd(hypeD2, true)}</b> of HYPE bids within 2% of the price</> : null}.</> : "Comparing lenders live."}
@@ -90,11 +90,11 @@ export default async function Landing() {
 
         {/* What you can do: three rows, each with a live piece of the app beside it. */}
         <section id="products" className="lp-wrap lp-section">
-          <h2 className="lp-h2">One place to borrow, protect and earn.</h2>
+          <h2 className="lp-h2">Three things, done properly.</h2>
 
           <div className="lp-row">
             <div className="lp-row-copy">
-              <h3 className="lp-h3">Borrow at the best live rate</h3>
+              <h3 className="lp-h3">The cheapest loan that can actually fill</h3>
               <p>Every lender is quoted for your exact loan, and you are routed to the cheapest one that can actually fill it. Big loans can be split across lenders.</p>
               <Link prefetch={false} href="/app/borrow" className="lp-link">Compare rates</Link>
             </div>
@@ -113,7 +113,7 @@ export default async function Landing() {
 
           <div className="lp-row lp-row-flip">
             <div className="lp-row-copy">
-              <h3 className="lp-h3">Loans that look after themselves</h3>
+              <h3 className="lp-h3">A keeper that steps in before liquidation</h3>
               <p>Set a trigger and a target. If health falls to the trigger, Amphora sells just enough collateral to bring it back. Stop-loss, take-profit and auto-refinance work the same way, inside limits the contract enforces.</p>
               <Link prefetch={false} href="/app/automations" className="lp-link">See automations</Link>
             </div>
@@ -133,19 +133,17 @@ export default async function Landing() {
 
           <div className="lp-row">
             <div className="lp-row-copy">
-              <h3 className="lp-h3">Yield you run from your own wallet</h3>
-              <p>Staking, fixed rates, curated vaults and the HYPE funding trade, side by side with what each one risks. Nothing leaves your custody.</p>
-              <Link prefetch={false} href="/app/earn" className="lp-link">Explore yield</Link>
+              <h3 className="lp-h3">A USDC vault that follows written rules</h3>
+              <p>The Amphora vault lends USDC on Morpho only to well-graded markets, caps each one by real order-book depth, and pulls out as soon as a grade drops. Rules and positions are public; the vault is owned by the Amphora Safe and takes 10% of interest.</p>
+              <Link prefetch={false} href={AMPHORA_VAULT ? "/app/earn?tab=pools&asset=USDC" : "/vault"} className="lp-link">{AMPHORA_VAULT ? "Lend to the vault" : "Read the rules"}</Link>
+              <p className="lp-muted" style={{ fontSize: 14 }}>Plus staking, fixed yield, swaps and live risk data in the app. <Link prefetch={false} href="/app/earn" className="lp-link">Explore Earn</Link></p>
             </div>
             <div className="lp-panel">
-              <div className="lp-panel-head"><span>Earn</span><span className="lp-muted">APY, live</span></div>
-              {[
-                ["Kinetiq", "kHYPE staking", f.stakeApy != null ? pct(f.stakeApy / 100, 2) : "—"],
-                ["Pendle", f.fixed ? `Fixed PT-${f.fixed.name}` : "Fixed yield", f.fixed ? pct(f.fixed.fixedApy / 100, 2) : "—"],
-                ["Hyperliquid", "HYPE funding, delta-neutral", f.hype ? pct(f.hype.fundingApr) : "—"]
-              ].map(([logo, l, v]) => (
-                <div key={l} className="lp-quote"><Logo name={logo} size={26} /><span className="lp-grow">{l}</span><span className="num lp-rate">{v}</span></div>
+              <div className="lp-panel-head"><span>Amphora USDC vault</span><span className="lp-muted">{LAUNCH_CAP_USD > 0 ? `caps at launch, ${usd(LAUNCH_CAP_USD, true)} total` : "market caps"}</span></div>
+              {(f.vault?.rows ?? []).slice(0, 5).map((r) => (
+                <div key={r.market.id} className="lp-quote"><Logo name={r.market.collateral.symbol} size={26} /><span className="lp-grow">{r.market.collateral.symbol} · {Math.round(r.market.lltv * 1000) / 10}%</span>{r.grade === "New" ? <span className="pill pill-deep">Amphora market</span> : <span className="pill pill-mod">Grade {r.grade}</span>}<span className="num lp-rate">{usd(r.capUsd, true)}</span></div>
               ))}
+              {!f.vault?.rows.length && <div className="lp-muted" style={{ padding: 12 }}>Reading the vault&apos;s rules…</div>}
             </div>
           </div>
         </section>

@@ -9,6 +9,7 @@ import { MiniVessel, PageTitle, Skeleton } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Mark } from "@/components/Mark";
+import { BrandIcon } from "@/components/BrandIcon";
 import WalletButton from "@/components/app/WalletButton";
 import StartBanner from "@/components/app/StartBanner";
 import InstallApp from "@/components/app/InstallApp";
@@ -93,7 +94,7 @@ export default function Dashboard() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <PageTitle title="Dashboard" sub={mounted ? `Good ${greeting().replace(/\.$/, "")}. Balances, loans and health across HyperEVM and Elysium.` : undefined} />
+      <PageTitle title="Dashboard" sub={mounted ? `Good ${greeting().replace(/\.$/, "")}. Borrow at the best rate, keep loans safe, and see everything in one place.` : undefined} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 16 }}>
         <div className="rise" style={{ position: "relative", overflow: "hidden", background: "var(--hero)", color: "#fff", borderRadius: 14, boxShadow: "inset 0 0 0 1px var(--line)", padding: 22, minHeight: 200 }}>
@@ -137,6 +138,20 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* The three things Amphora is for, in the order most people need them. */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12 }}>
+        {[
+          { href: "/app/borrow", icon: "borrow", t: "Find the cheapest loan", d: best ? `Best USDC against HYPE now: ${pct(best.borrowApy / 100, 2)} on ${best.lender.name}` : "Every HyperEVM lender, quoted for your size" },
+          { href: "/app/automations", icon: "protect", t: "Protect a loan", d: "A keeper sells just enough collateral before liquidation" },
+          { href: process.env.NEXT_PUBLIC_AMPHORA_VAULT ? "/app/earn?tab=pools&asset=USDC" : "/vault", icon: "earn", t: "Lend to the Amphora vault", d: "USDC on Morpho, capped by real order-book depth" }
+        ].map((c) => (
+          <Link key={c.href} prefetch={false} href={c.href} className="card lift" style={{ display: "flex", gap: 12, alignItems: "center", padding: 14, textDecoration: "none", color: "var(--ink)" }}>
+            <BrandIcon name={c.icon} size={28} />
+            <span style={{ flex: 1 }}><span style={{ display: "block", fontWeight: 600, fontSize: 15 }}>{c.t}</span><span style={{ fontSize: 13, color: "var(--muted)" }}>{c.d}</span></span>
+            <Icon name="arrow" size={16} />
+          </Link>
+        ))}
+      </div>
       <StartBanner />
       {mounted && <Tour />}
       {mounted && <KeeperLog />}

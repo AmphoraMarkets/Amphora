@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/app",
-    name: "Amphora · Credit that knows the market",
+    name: "Amphora · Safer borrowing on Hyperliquid",
     short_name: "Amphora",
     description: "Borrow at the best rate across the Hyperliquid stack, hedge funding and bridge to Elysium, from your own wallet.",
     start_url: "/app",

@@ -43,7 +43,7 @@ export const wagmiConfig = createConfig({
   connectors: [
     ...(inIframe() ? [safe({ allowedDomains: SAFE_DOMAINS, shimDisconnect: false })] : []),
     injected(),
-    ...(wcProjectId ? [walletConnect({ projectId: wcProjectId, showQrModal: true, metadata: { name: "Amphora", description: "Credit that knows the market", url: site, icons: [`${site}/icons/icon-192.png`] } })] : []),
+    ...(wcProjectId ? [walletConnect({ projectId: wcProjectId, showQrModal: true, metadata: { name: "Amphora", description: "Safer borrowing on Hyperliquid", url: site, icons: [`${site}/icons/icon-192.png`] } })] : []),
     lazyCoinbase()
   ],
   transports: { [elysium.id]: http(), [hyperEvm.id]: http() },

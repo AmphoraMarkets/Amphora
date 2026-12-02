@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { ogFonts } from "@/lib/ogKit";
 import { markSvg } from "@/components/Mark";
 
-export const alt = "Amphora: credit that knows the market";
+export const alt = "Amphora: borrow anywhere on Hyperliquid, stay clear of liquidation";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -23,9 +23,9 @@ export default async function OG() {
             <div style={{ display: "flex", fontFamily: "Display", fontSize: 34, letterSpacing: -1.3 }}>amphora</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 64, fontFamily: "Display", fontSize: 80, lineHeight: 1, letterSpacing: -3.5 }}>
-            <span>Credit that</span><span>knows the</span><span>market.</span>
+            <span>Borrow anywhere.</span><span>Stay clear of</span><span>liquidation.</span>
           </div>
-          <div style={{ display: "flex", marginTop: 28, fontSize: 30, lineHeight: 1.35, color: "#3E5555", maxWidth: 640 }}>The best rate across every lender, with limits set by real order-book depth.</div>
+          <div style={{ display: "flex", marginTop: 28, fontSize: 30, lineHeight: 1.35, color: "#3E5555", maxWidth: 640 }}>The cheapest loan across HyperEVM, and a keeper that steps in before liquidation.</div>
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt="" width={250} height={362} src={mark} style={{ position: "absolute", right: 96, top: 70 }} />
