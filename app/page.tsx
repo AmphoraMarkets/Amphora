@@ -69,7 +69,7 @@ export default async function Landing() {
         <section className="lp-hero">
           <div className="lp-wrap lp-hero-grid">
             <div className="lp-hero-copy">
-              <Link href="/status" className="lp-live"><span className="dot-live" />Live on HyperEVM and Elysium</Link>
+              <Link href="/status" className="lp-live"><span className="lp-live-logos"><Logo name="Hyperliquid" size={22} /><Logo name="Elysium" size={22} /></span>Live on HyperEVM and Elysium</Link>
               <h1 className="lp-display">Credit that knows the market.</h1>
               <p className="lp-lead">Amphora compares every lender in the Hyperliquid stack and sets how much you can borrow from what the order book can really absorb, not from a price feed alone. Then it keeps watch over the loan for you.</p>
               <div className="lp-ctas">

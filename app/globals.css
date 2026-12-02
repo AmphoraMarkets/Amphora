@@ -25,10 +25,11 @@
   --banner-bg: linear-gradient(120deg,#ddf5ef,#eeeafe);
   --radius: 22px;
   --wrap: 1180px;
-  --serif: var(--font-sans), "Geist", system-ui, sans-serif; /* headings use Geist now */
-  --sans: var(--font-sans), "Geist", system-ui, sans-serif;
+  --serif: var(--font-sans), "Mona Sans", system-ui, sans-serif; /* headings: Mona Sans, widened by .serif */
+  --sans: var(--font-sans), "Mona Sans", system-ui, sans-serif;
+  --font-display: var(--font-sans);
   --mono: var(--font-mono), "Geist Mono", ui-monospace, monospace;
-  --brand: var(--font-brand), "Outfit", sans-serif;
+  --brand: var(--font-sans), "Mona Sans", sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
@@ -45,10 +46,10 @@ button { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; border-radius: 8px; }
 
 /* Display headings: Geist, heavy and tight. (The class keeps its old name; every page uses it.) */
-.serif { font-family: var(--sans); font-weight: 680; letter-spacing: -0.045em; }
+.serif { font-family: var(--sans); font-weight: 700; font-variation-settings: "wdth" 118; letter-spacing: -0.035em; }
 .serif em { font-style: normal; }
 .num { font-family: var(--mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.brand { font-family: var(--brand); font-weight: 600; letter-spacing: -0.04em; }
+.brand { font-family: var(--brand); font-weight: 720; font-stretch: 125%; font-variation-settings: "wdth" 125; letter-spacing: -0.035em; }
 .grad { background: linear-gradient(90deg, #1fb5a6, var(--lilac)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.06em; }
 .label { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
 .wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
@@ -282,8 +283,8 @@ html[data-theme="dark"] .btn-dark:hover { background: #3cc9ae; }
 :root .lp { --dv-line: #1c3a44; --dv-glass-a: rgba(20,33,61,0.08); --dv-glass-b: rgba(20,33,61,0.02); }
 html[data-theme="dark"] .lp { --dv-line: #2b4c55; --dv-glass-a: rgba(185,238,223,0.10); --dv-glass-b: rgba(185,238,223,0.03); }
 .lp-wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
-.lp-display, .lp-h2, .lp-h3 { font-family: var(--font-display), var(--sans); font-variation-settings: "opsz" 96; color: var(--ink); }
-.lp-display { margin: 18px 0 0; font-size: clamp(46px, 6.6vw, 92px); line-height: 0.95; font-weight: 700; letter-spacing: -0.035em; font-stretch: 92%; max-width: 11ch; }
+.lp-display, .lp-h2, .lp-h3 { font-family: var(--sans); font-variation-settings: "wdth" 125; color: var(--ink); }
+.lp-display { margin: 18px 0 0; font-size: clamp(40px, 5.8vw, 82px); line-height: 0.98; font-weight: 760; letter-spacing: -0.04em; max-width: 12ch; }
 .lp-lead { margin: 22px 0 0; font-size: clamp(16.5px, 1.35vw, 19px); line-height: 1.6; color: var(--ink-2); max-width: 34em; }
 .lp-hero { padding: clamp(36px, 6vw, 72px) 0 clamp(28px, 4vw, 44px); border-bottom: 1px solid var(--line); }
 .lp-hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(20px, 4vw, 56px); align-items: center; }
@@ -301,7 +302,7 @@ html[data-theme="dark"] .lp { --dv-line: #2b4c55; --dv-glass-a: rgba(185,238,223
 /* the vessel */
 .dv-liquid { transition: transform 1.4s cubic-bezier(.22,.8,.2,1); }
 .dv-fade { transition: opacity .5s ease .9s; }
-.dv-big { font-family: var(--font-display), var(--sans); font-size: 40px; font-weight: 700; fill: var(--ink); letter-spacing: -0.02em; }
+.dv-big { font-family: var(--sans); font-variation-settings: "wdth" 125; font-size: 40px; font-weight: 700; fill: var(--ink); letter-spacing: -0.02em; }
 .dv-num { font-size: 17px; font-weight: 650; fill: var(--ink); font-variant-numeric: tabular-nums; }
 .dv-small { font-size: 13px; fill: var(--muted); }
 .dv-chip { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -365,3 +366,8 @@ html[data-theme="dark"] .lp { --dv-line: #2b4c55; --dv-glass-a: rgba(185,238,223
 .lp .num, .lp-now b { font-family: inherit; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .dv-big { font-size: 46px; } .dv-num { font-size: 21px; } .dv-small { font-size: 15px; }
 .foot-group summary { font-family: var(--sans); font-size: 14px; letter-spacing: 0; text-transform: none; font-weight: 650; color: #fff; }
+/* hero kicker: chain logos and a quiet line, no pill */
+.lp-live { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; padding: 0; background: none; border-radius: 0; }
+.lp-live:hover { color: var(--ink); }
+.lp-live-logos { display: inline-flex; }
+.lp-live-logos > * + * { margin-left: -6px; box-shadow: 0 0 0 2px var(--pearl); border-radius: 50%; }

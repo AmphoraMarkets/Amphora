@@ -43,7 +43,7 @@ export default function EmbedCard({ initial, theme, site }: { initial: RiskRow; 
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: muted }}>
         <span style={{ fontFamily: "var(--font-mono), monospace" }}>Bids within 2%: {fmtUsd(bid2)}</span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: fg, fontWeight: 600 }}><Mark size={14} />amphora<span style={{ color: "#22B39A" }}>.</span></span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: fg, fontWeight: 600 }}><Mark size={14} />amphora</span>
       </div>
     </a>
   );

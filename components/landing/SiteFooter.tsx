@@ -17,12 +17,12 @@ export default function SiteFooter() {
   <footer style={{ position: "relative", zIndex: 1, background: "var(--foot-bg)", borderTop: "1px solid var(--line)", color: "rgba(255,255,255,0.86)" }}>
     {/* Closing call to action, merged into the footer. */}
     <div className="wrap" style={{ paddingTop: "clamp(36px, 5vw, 60px)", paddingBottom: "clamp(28px, 4vw, 44px)", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16, borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-      <div style={{ fontFamily: "var(--font-display), var(--sans)", fontWeight: 680, letterSpacing: "-0.03em", fontSize: "clamp(30px, 4vw, 48px)", lineHeight: 1, color: "#fff" }}>Fill your vessel.</div>
+      <div style={{ fontFamily: "var(--sans)", fontVariationSettings: "'wdth' 125", fontWeight: 740, letterSpacing: "-0.03em", fontSize: "clamp(30px, 4vw, 48px)", lineHeight: 1, color: "#fff" }}>Fill your vessel.</div>
       <Link prefetch={false} href="/app" className="btn btn-aqua" style={{ minHeight: 50, padding: "0 24px", fontSize: 15.5, borderRadius: 12 }}>Open app</Link>
     </div>
     <div className="wrap" style={{ paddingTop: "clamp(40px, 6vw, 72px)", paddingBottom: 28, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: "36px 48px" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 14, maxWidth: 320 }}>
-        <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "#fff" }}><Mark size={26} id="ft" /><span style={{ fontFamily: "var(--brand)", fontWeight: 600, fontSize: 22, letterSpacing: "-0.02em", color: "#fff" }}>amphora<span style={{ color: "#1FB5A6" }}>.</span></span></Link>
+        <Link href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "#fff" }}><Mark size={26} id="ft" /><span className="brand" style={{ fontSize: 22, color: "#fff" }}>amphora</span></Link>
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "rgba(255,255,255,0.62)" }}>Credit that knows the market: the best rate across every lender in the Hyperliquid stack, limits from real order-book depth, and loans that look after themselves.</p>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <Link href="/status" style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "6px 12px", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 8, fontSize: 13, fontWeight: 600, color: "#fff", textDecoration: "none" }}><span aria-hidden style={{ width: 7, height: 7, borderRadius: 4, background: "#2FD3A5" }} />Status</Link>
