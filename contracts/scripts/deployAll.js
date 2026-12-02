@@ -31,7 +31,11 @@ const STEPS = {
     { script: "deployLiquidator.js", out: { AmphoraLiquidator: "LIQUIDATOR" } },
     { script: "deployYieldToHype.js", out: { HyperCorePriceFeed: "HYPE_PRICE_FEED", AmphoraYieldToHype: "NEXT_PUBLIC_YIELD_TO_HYPE" } }
   ],
-  elysium: [{ script: "deployRiskOracle.js", out: { AmphoraRiskOracle: "NEXT_PUBLIC_RISK_ORACLE" } }]
+  elysium: [
+    { script: "deployRiskOracle.js", out: { AmphoraRiskOracle: "NEXT_PUBLIC_RISK_ORACLE" } },
+    // Token day: only with STAKING=yes, once $AMPHORA is live (see deployStaking.js).
+    { script: "deployStaking.js", out: { AmphoraStaking: "NEXT_PUBLIC_STAKING" }, needs: "STAKING" }
+  ]
 };
 const CHAIN = { hyperevm: 999, elysium: 99901 };
 
