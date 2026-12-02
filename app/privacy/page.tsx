@@ -31,7 +31,6 @@ export default function Privacy() {
             <li><b>Alerts you turn on.</b> If you enable push alerts, we keep the push address your browser gives us, the rules you set (for example a health-factor level) and the wallet they watch, so we can send the alert.</li>
             <li><b>Webhooks you register.</b> The URL you give, the events you picked and any wallet or filters you set.</li>
             <li><b>Automations you approve.</b> When a keeper acts for a wallet that granted it permission, we log the time, the action and the transaction hash so the app can show it under “Done for you”. The same facts are public on-chain.</li>
-            <li><b>Early-user record.</b> When you connect a wallet, its public address is kept so its on-chain positions in the Amphora vault, Amphora&apos;s Morpho markets and auto-protected loans can be counted for early users. Only those public balances are read; nothing else is linked to the address.</li>
             <li><b>API keys.</b> If you get an API key, its label and request counts.</li>
           </ul>
         </>],

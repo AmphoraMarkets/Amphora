@@ -2,7 +2,7 @@ import { createPublicClient, http, parseAbi, type Address } from "viem";
 import { elysium } from "./chains";
 
 /**
- * The Amphora token. Everything about it stays hidden (the /token page and /api/points answer 404, and nothing links
+ * The Amphora token. Everything about it stays hidden (the /token page answers 404 and nothing links
  * to them) until NEXT_PUBLIC_TOKEN_ADDRESS is set after the launch on Montra. Name, symbol and supply are read from
  * the contract itself, so the page never shows anything that was not deployed.
  */

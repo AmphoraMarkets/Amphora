@@ -4,9 +4,7 @@ import { notFound } from "next/navigation";
 import { CopyCode } from "@/components/CopyCode";
 import { tokenInfo, tokenLive, STAKING, TOKEN_TRADE_URL } from "@/lib/token";
 import { trackRecord } from "@/lib/trackRecord";
-import { pointsTotals } from "@/lib/points";
 import { within } from "@/lib/within";
-import PointsLookup from "./PointsLookup";
 
 export const revalidate = 300;
 export const maxDuration = 60;
@@ -14,24 +12,27 @@ export const maxDuration = 60;
 export async function generateMetadata(): Promise<Metadata> {
   // Until launch the page does not exist: no title, no index.
   if (!tokenLive()) return { robots: { index: false, follow: false } };
-  return { title: "Token", description: "What the Amphora token does: backstop for Amphora's vault and markets, a share of protocol revenue, lower fees and a say in where incentives go.", alternates: { canonical: "/token" } };
+  return { title: "Token", description: "What the Amphora token does: backstop for Amphora's vault and markets, buybacks for stakers from revenue and Montra fees, and a boost on the Amphora vault.", alternates: { canonical: "/token" } };
 }
 
 const usd = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(2)}`);
 
 export default async function TokenPage() {
   if (!tokenLive()) notFound();
-  const [t, r, pts] = await Promise.all([tokenInfo(), within(trackRecord(), 40_000, null), pointsTotals().catch(() => null)]);
+  const [t, r] = await Promise.all([tokenInfo(), within(trackRecord(), 40_000, null)]);
   if (!t) notFound();
   const sym = t.symbol ? `$${t.symbol}` : "the token";
   const card: React.CSSProperties = { padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 };
   const uses: [string, string, string][] = [
-    ["Backstop Amphora's lending", `Stake ${sym} as the first cover for bad debt in the Amphora vault and Amphora's own Morpho markets. If either takes a loss, the Safe can use up to 30% of the stake to cover it, the same share for every staker. In return, stakers receive protocol revenue.`, STAKING ? "Live" : "At launch"],
-    ["Revenue to stakers", "A fixed share of what Amphora earns (the vault's 10% performance fee, Amphora's liquidations and automation fees) goes to stakers, as USDC or as tokens bought on the market. Every transfer is on-chain and shown on Track record.", STAKING ? "Live" : "At launch"],
-    ["Lower fees, more access", "Stakers pay less on automations (auto-protect, auto-refinance), get first place in the keeper queue when markets move fast, and higher limits on the API and the MCP server.", "Next"],
-    ["Direct the incentives", "Stakers choose which Amphora markets receive incentives, inside the vault's written risk rules and timelocks.", "Later"],
-    ["Run a keeper", "Stake to run keeper and liquidation jobs for Amphora and earn their fees. The stake answers for mistakes or misbehaviour.", "Later"]
+    ["Backstop Amphora's lending", `Stake ${sym} as the first cover for bad debt in the Amphora vault and Amphora's own Morpho markets. If either takes a loss, the Safe can use up to 30% of the stake to cover it, the same share for every staker, and nothing else can move it. You can leave after a 7-day cooldown.`, STAKING ? "Live" : "At launch"],
+    ["Buybacks for stakers", `Amphora's share of the Montra trading fees and a fixed share of protocol revenue (the vault's 10% performance fee and Amphora's liquidations) buy ${sym} on the market. What is bought goes to stakers, pro rata. Every buy and every payout is a public transaction.`, STAKING ? "Live" : "At launch"],
+    ["Vault boost", `Stakers who also lend USDC in the Amphora vault get half of the vault fee on their own deposit back, paid in USDC each month by the Safe, for deposits up to the value of their stake.`, STAKING ? "Live" : "At launch"]
   ];
+  const later: [string, string][] = [
+    ["Direct the incentives", "Stakers choose which Amphora markets receive incentives, inside the vault's written risk rules and timelocks."],
+    ["Run a keeper", "Stake to run keeper and liquidation jobs for Amphora and earn their fees; the stake answers for mistakes or misbehaviour."]
+  ];
+
   return (
     <main style={{ maxWidth: 900, margin: "0 auto", padding: "28px 20px 80px", display: "flex", flexDirection: "column", gap: 18 }}>
       <div>
@@ -54,7 +55,7 @@ export default async function TokenPage() {
         <h2 id="use" style={{ margin: 0, fontSize: 22 }}>What it does</h2>
         {uses.map(([k, v, s]) => (
           <div key={k} className="card" style={{ ...card, gap: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><h3 style={{ margin: 0, fontSize: 17 }}>{k}</h3><span className={`pill ${s === "Live" ? "pill-deep" : s === "At launch" || s === "Next" ? "pill-mod" : "pill-none"}`}>{s}</span></div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><h3 style={{ margin: 0, fontSize: 17 }}>{k}</h3><span className={`pill ${s === "Live" ? "pill-deep" : "pill-mod"}`}>{s}</span></div>
             <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--ink-2)" }}>{v}</p>
           </div>
         ))}
@@ -72,10 +73,9 @@ export default async function TokenPage() {
         </section>
       )}
 
-      <section className="card" style={card} aria-labelledby="pts">
-        <h2 id="pts" style={{ margin: 0, fontSize: 18 }}>Amphora Points</h2>
-        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--ink-2)" }}>Counted once a day from the chain since the vault opened: 1 point per $1 in the Amphora vault, 1 per $1 supplied and 2 per $1 borrowed in Amphora&apos;s markets, and 0.5 per $1 of debt under auto-protect. Team wallets are left out.{pts ? ` ${pts.wallets.toLocaleString("en-US")} wallets so far.` : ""}</p>
-        <PointsLookup />
+      <section className="card" style={card} aria-labelledby="next">
+        <h2 id="next" style={{ margin: 0, fontSize: 18 }}>On the roadmap, not built yet</h2>
+        {later.map(([k, v]) => <p key={k} style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--ink-2)" }}><b>{k}.</b> {v}</p>)}
       </section>
 
       <p style={{ margin: 0, fontSize: 12, color: "var(--muted)" }}>Not investment advice. Tokens can lose all their value; staked tokens can be slashed to cover bad debt.</p>

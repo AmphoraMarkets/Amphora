@@ -8,7 +8,7 @@ import { runYieldToHype } from "@/lib/yieldToHype";
 import { runRateOrders } from "@/lib/rateOrders";
 import { runCurator } from "@/lib/curator";
 import { recordVaultSnapshot } from "@/lib/trackRecord";
-import { runPoints } from "@/lib/points";
+import { del } from "@vercel/blob";
 import { watchPending } from "@/lib/pending";
 import { runTreasuries } from "@/lib/treasury";
 import { runAutoRate } from "@/lib/felixRedemption";
@@ -77,9 +77,9 @@ export async function GET(req: Request) {
   const grades = await recordGrades().catch((e) => ({ error: String(e).slice(0, 200) }));
   // Track record: one share-price snapshot of the Amphora vault per UTC day.
   await recordVaultSnapshot().catch(() => null);
-  // Amphora Points season 0: one on-chain count per UTC day (kept private until the token page is live).
-  const points = await runPoints().catch((e) => ({ error: String(e).slice(0, 200) }));
+  // Points were dropped before launch: remove the wallet list and tallies collected while they briefly ran.
+  await del(["points/candidates-v1.json", "points/s0-v1.json"]).catch(() => null);
   await recordRuns({ refinance, crossRefi, autoYield, yieldToHype, rateOrders, autoRate }).catch(() => {});
   await beat("rates", !(alerts && "error" in alerts));
-  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, crossRefi, autoYield, yieldToHype, rateOrders, curator, pending, treasuries, autoRate, points });
+  return NextResponse.json({ ok: true, alerts, oracle, liquidity, params, badDebt, grades, yieldIndex, system, refinance, crossRefi, autoYield, yieldToHype, rateOrders, curator, pending, treasuries, autoRate });
 }
