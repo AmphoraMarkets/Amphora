@@ -12,7 +12,8 @@ module.exports = {
       // Hardhat needs a hardfork history for a forked chain id it does not know, or calls at the fork block fail.
       chains: { 999: { hardforkHistory: { cancun: 0 } }, 99901: { hardforkHistory: { cancun: 0 } } }
     },
-    localhost: { url: process.env.LOCAL_RPC || "http://127.0.0.1:8545", timeout: 600000 },
+    // Forks only: a fixed 2 gwei keeps deploy txs above a rising fork base fee (estimates sometimes fell just short).
+    localhost: { gasPrice: 2_000_000_000, url: process.env.LOCAL_RPC || "http://127.0.0.1:8545", timeout: 600000 },
     hyperevm: {
       url: process.env.HYPEREVM_RPC || "https://rpc.hyperliquid.xyz/evm",
       chainId: 999,
