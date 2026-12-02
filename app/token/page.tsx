@@ -25,7 +25,7 @@ export default async function TokenPage() {
   const card: React.CSSProperties = { padding: "18px 20px", display: "flex", flexDirection: "column", gap: 12 };
   const uses: [string, string, string][] = [
     ["Backstop Amphora's lending", `Stake ${sym} as the first cover for bad debt in the Amphora vault and Amphora's own Morpho markets. If either takes a loss, the Safe can use up to 30% of the stake to cover it, the same share for every staker, and nothing else can move it. You can leave after a 7-day cooldown.`, STAKING ? "Live" : "At launch"],
-    ["Buybacks for stakers", `Amphora's share of the Montra trading fees and a fixed share of protocol revenue (the vault's 10% performance fee and Amphora's liquidations) buy ${sym} on the market. What is bought goes to stakers, pro rata. Every buy and every payout is a public transaction.`, STAKING ? "Live" : "At launch"],
+    ["Buybacks for stakers", `${sym} is bought on the market with 20% of Amphora's Montra trading fees, 50% of the vault's performance fee (after vault boosts) and 50% of Amphora's liquidation profits. What is bought goes to stakers, pro rata. Every buy and every payout is a public transaction.`, STAKING ? "Live" : "At launch"],
     ["Vault boost", `Stakers who also lend USDC in the Amphora vault get half of the vault fee on their own deposit back, paid in USDC each month by the Safe, for deposits up to the value of their stake.`, STAKING ? "Live" : "At launch"]
   ];
   const later: [string, string][] = [
