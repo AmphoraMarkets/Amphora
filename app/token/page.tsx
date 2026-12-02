@@ -44,7 +44,7 @@ export default async function TokenPage() {
       <section className="card" style={card} aria-labelledby="ca">
         <h2 id="ca" style={{ margin: 0, fontSize: 18 }}>Contract (Elysium)</h2>
         <CopyCode text={t.address} dark={false} />
-        <p style={{ margin: 0, fontSize: 13, color: "var(--warn-fg)" }}>Other tokens use the ticker {t.symbol ? `$${t.symbol}` : "AMP"} on other chains (Ethereum&apos;s AMP is unrelated). Amphora&apos;s token lives on Elysium only: always check this contract before you buy.</p>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--warn-fg)" }}>Another project called Amphora (AMPH, on Ethereum) is unrelated. This Amphora&apos;s token lives on Elysium only: always check this contract before you buy.</p>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", fontSize: 14 }}>
           {t.supply != null && <span>Supply <b className="num">{Math.round(t.supply).toLocaleString("en-US")}</b></span>}
           <a href={`https://elysium.kinetiq.xyz/explorer/address/${t.address}`} target="_blank" rel="noopener">Explorer</a>
