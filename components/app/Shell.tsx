@@ -136,7 +136,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <WalletButton />
           </div>
         </header>
-        <main className="app-content">{children}</main>
+        <main className="app-content"><div key={path} className="route-in">{children}</div></main>
       </div>
     </div>
   );

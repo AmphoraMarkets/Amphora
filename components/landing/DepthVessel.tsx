@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { pct, usd } from "@/lib/format";
 
@@ -16,9 +16,41 @@ const GLAZE = ["#B9EEDF", "#6FD6BF", "#2FB49B", "#167565"];
  * The hero: a vessel filled to the market's live safe LTV, its liquid layered by how much the order book can absorb
  * at each distance from the price. Pick a market and it refills.
  */
-export default function DepthVessel({ rows }: { rows: Row[] }) {
-  const [coin, setCoin] = useState(rows.find((r) => r.coin === "HYPE")?.coin ?? rows[0]?.coin);
+/** A number that eases to its new value when live data moves, so a refresh reads as the market moving, not a flicker. */
+function useTween(value: number, ms = 900) {
+  const [v, setV] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value || !Number.isFinite(value)) { from.current = value; setV(value); return; }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { from.current = value; setV(value); return; }
+    const t0 = performance.now(); let raf = 0;
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / ms); const e = 1 - Math.pow(1 - k, 3); setV(start + (value - start) * e); if (k < 1) raf = requestAnimationFrame(step); else from.current = value; };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return v;
+}
+const Num = ({ value, fmt }: { value: number; fmt: (n: number) => string }) => <>{fmt(useTween(value))}</>;
+
+export default function DepthVessel({ rows: initial }: { rows: Row[] }) {
+  const [rows, setRows] = useState(initial);
+  const [coin, setCoin] = useState(initial.find((r) => r.coin === "HYPE")?.coin ?? initial[0]?.coin);
   const [risen, setRisen] = useState(false);
+  // Refresh from the public API every minute while the tab is visible; the vessel eases to the new level.
+  useEffect(() => {
+    const coins = new Set(initial.map((r) => r.coin));
+    const pull = async () => {
+      if (document.hidden) return;
+      try {
+        const d = (await (await fetch("/api/v1/risk")).json()) as { assets?: Row[] };
+        const next = (d.assets ?? []).filter((a) => coins.has(a.coin) && a.safeLtv > 0);
+        if (next.length) setRows(initial.map((r) => next.find((n) => n.coin === r.coin) ?? r));
+      } catch { /* keep the last numbers */ }
+    };
+    const t = setInterval(pull, 60_000);
+    return () => clearInterval(t);
+  }, [initial]);
   const r = rows.find((x) => x.coin === coin) ?? rows[0];
   useEffect(() => { setRisen(false); const t = setTimeout(() => setRisen(true), 60); return () => clearTimeout(t); }, [coin]);
   if (!r) return null;
@@ -62,19 +94,19 @@ export default function DepthVessel({ rows }: { rows: Row[] }) {
         {/* safe LTV mark at the surface */}
         <g className="dv-fade" style={{ opacity: risen ? 1 : 0 }}>
           <line x1="40" x2="84" y1={surface} y2={surface} stroke="var(--dv-ink)" strokeWidth="1.5" strokeDasharray="3 4" />
-          <text x="38" y={surface - 12} textAnchor="end" className="dv-big">{pct(r.safeLtv, 0)}</text>
+          <text x="38" y={surface - 12} textAnchor="end" className="dv-big"><Num value={r.safeLtv} fmt={(n) => pct(n, 0)} /></text>
           <text x="38" y={surface + 20} textAnchor="end" className="dv-small">safe LTV</text>
         </g>
 
         {/* depth bands, labelled on the right */}
-        <g className="dv-fade" style={{ opacity: risen ? 1 : 0 }}>
+        <g key={r.coin} className="dv-fade" style={{ opacity: risen ? 1 : 0 }}>
           {layers.map((l) => {
             const ly = TOP + 40 + l.i * 74, my = l.y + l.h / 2;
             return (
               <g key={l.i}>
                 <path d={`M300 ${my} L 352 ${my} L 372 ${ly}`} fill="none" stroke="var(--dv-rule)" strokeWidth="1" />
                 <circle cx="300" cy={my} r="3" fill={GLAZE[l.i]} />
-                <text x="380" y={ly - 4} className="dv-num">{usd(cum[l.i], true)}</text>
+                <text x="380" y={ly - 4} className="dv-num"><Num value={cum[l.i]} fmt={(n) => usd(n, true)} /></text>
                 <text x="380" y={ly + 16} className="dv-small">bids {BAND_LABEL[r.depth[l.i].band] ?? ""}</text>
               </g>
             );

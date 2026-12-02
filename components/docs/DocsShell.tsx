@@ -163,7 +163,7 @@ export default function DocsShell({ index, groups, updated, children }: { index:
               {tocOpen && <div style={{ padding: "0 14px 12px" }}>{toc.map((t) => <a key={t.id} href={`#${t.id}`} onClick={() => setTocOpen(false)} className="docs-toc">{t.text}</a>)}</div>}
             </div>
           )}
-          <article className="docs-article">{children}</article>
+          <article key={path} className="docs-article route-in">{children}</article>
           <div className="docs-pager">
             {prev ? <Link href={href(prev.slug)} className="docs-card"><span>Previous</span><b>← {prev.title}</b></Link> : <span />}
             {next ? <Link href={href(next.slug)} className="docs-card" style={{ textAlign: "right" }}><span>Next</span><b>{next.title} →</b></Link> : <span />}
