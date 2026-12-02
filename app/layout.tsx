@@ -30,14 +30,14 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false }
 };
 
-export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F7FAFA" }, { media: "(prefers-color-scheme: dark)", color: "#0b1422" }], width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: [{ color: "#0a1015" }], width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${brand.variable}`}>
+    <html lang="en" data-theme="dark" suppressHydrationWarning className={`${sans.variable} ${mono.variable} ${brand.variable}`}>
       <head>
-        {/* Before first paint: the visitor's saved choice, else the device setting. */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('amphora-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}" }} />
+        {/* Dark by default; before first paint, switch to light if the visitor chose it. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('amphora-theme');if(t==='light')document.documentElement.dataset.theme='light'}catch(e){}" }} />
       </head>
       <body>
         <a href="#main" className="skip-link">Skip to content</a>

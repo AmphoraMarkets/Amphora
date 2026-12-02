@@ -18,6 +18,16 @@ const P: Record<string, string> = {
   moon: "M20 14.5 A8 8 0 1 1 9.5 4 A6.5 6.5 0 0 0 20 14.5 Z",
   bridge: "M3 17 H21 M5 17 V11 M19 17 V11 M3 11 C7 11 9 6 12 6 C15 6 17 11 21 11 M9 17 V9 M15 17 V9",
   swap: "M7 4 V20 M3 8 L7 4 L11 8 M17 20 V4 M13 16 L17 20 L21 16",
+  menu: "M4 7 H20 M4 12 H20 M4 17 H20",
+  close: "M6 6 L18 18 M18 6 L6 18",
+  chevron: "M8 10 L12 14 L16 10",
+  bolt: "M13 3 L5 13 H11 L10 21 L19 10 H13 Z",
+  clock: "M12 21 A9 9 0 1 1 12 3 A9 9 0 1 1 12 21 Z M12 7 V12 L15 14",
+  eye: "M2 12 C5 6 9 5 12 5 C15 5 19 6 22 12 C19 18 15 19 12 19 C9 19 5 18 2 12 Z M12 15 A3 3 0 1 1 12 9 A3 3 0 1 1 12 15 Z",
+  book: "M4 5 C7 4 10 4 12 6 C14 4 17 4 20 5 V19 C17 18 14 18 12 20 C10 18 7 18 4 19 Z M12 6 V20",
+  pulse: "M3 12 H7 L9 7 L13 17 L15 12 H21",
+  help: "M12 21 A9 9 0 1 1 12 3 A9 9 0 1 1 12 21 Z M9.5 9.5 A2.5 2.5 0 1 1 13 11.8 C12.3 12.2 12 12.7 12 13.5 M12 16.5 V17",
+  star: "M12 3 L13.9 8.8 H20 L15.1 12.4 L17 18.2 L12 14.6 L7 18.2 L8.9 12.4 L4 8.8 H10.1 Z",
   download: "M12 4 V15 M7 10 L12 15 L17 10 M5 20 H19"
 };
 export function Icon({ name, size = 20, color = "currentColor" }: { name: keyof typeof P | string; size?: number; color?: string }) {

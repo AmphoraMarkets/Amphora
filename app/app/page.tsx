@@ -5,7 +5,7 @@ import { useAccount, useBalance } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
 import { formatUnits } from "viem";
 import { useRates, useRisk } from "@/components/app/hooks";
-import { MiniVessel, Skeleton } from "@/components/app/ui";
+import { MiniVessel, PageTitle, Skeleton } from "@/components/app/ui";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Mark } from "@/components/Mark";
@@ -86,17 +86,14 @@ export default function Dashboard() {
 
   if (demo && !connected) return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className="rise"><div className="label">Dashboard · demo</div><h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(40px, 6vw, 60px)", lineHeight: 1.02 }}>A look <em className="grad">inside.</em></h1></div>
+      <PageTitle eyebrow="Dashboard · demo" title="A look inside" />
       <DemoDashboard onExit={exitDemo} />
     </div>
   );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className="rise">
-        <div className="label">Dashboard</div>
-        <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(40px, 6vw, 60px)", lineHeight: 1.02 }}>Good <em className="grad">{mounted ? greeting() : "day."}</em></h1>
-      </div>
+      <PageTitle title="Dashboard" sub={mounted ? `Good ${greeting().replace(/\.$/, "")}. Balances, loans and health across HyperEVM and Elysium.` : undefined} />
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 16 }}>
         <div className="rise" style={{ position: "relative", overflow: "hidden", background: "#14213D", color: "#fff", borderRadius: 28, padding: 22, minHeight: 200 }}>

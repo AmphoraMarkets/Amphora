@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Mark, Wordmark } from "../Mark";
 import { Icon } from "../Icon";
 import WalletButton from "./WalletButton";
@@ -9,22 +9,82 @@ import ThemeToggle from "./ThemeToggle";
 import { WhatsNew } from "./SeenRelease";
 import QuickSearch from "./QuickSearch";
 
-const TABS = [
+type Item = { href: string; label: string; icon: string };
+const MAIN: Item[] = [
   { href: "/app", label: "Dashboard", icon: "home" },
   { href: "/app/borrow", label: "Borrow", icon: "borrow" },
   { href: "/app/earn", label: "Earn", icon: "earn" },
-  { href: "/app/markets", label: "Markets", icon: "markets" },
-  { href: "/app/elysium", label: "Elysium", icon: "bridge" }
+  { href: "/app/swap", label: "Swap", icon: "swap" },
+  { href: "/app/markets", label: "Markets", icon: "markets" }
 ];
+const MORE: Item[] = [
+  { href: "/app/automations", label: "Automations", icon: "bolt" },
+  { href: "/app/history", label: "History", icon: "clock" },
+  { href: "/app/elysium", label: "Elysium", icon: "bridge" },
+  { href: "/app/watch", label: "Watch a wallet", icon: "eye" },
+  { href: "/app/permissions", label: "Permissions", icon: "lock" },
+  { href: "/app/curate", label: "Curator tools", icon: "layers" },
+  { href: "/app/receive", label: "Receive a loan", icon: "download" }
+];
+const INFO: Item[] = [
+  { href: "/docs", label: "Docs", icon: "book" },
+  { href: "/status", label: "Status", icon: "pulse" },
+  { href: "/changelog", label: "What's new", icon: "star" },
+  { href: "/help", label: "Help", icon: "help" }
+];
+
+function Social() {
+  const s = { display: "grid", placeItems: "center", width: 36, height: 36, borderRadius: 10, color: "var(--muted)", textDecoration: "none" } as const;
+  return (
+    <div style={{ display: "flex", gap: 4 }}>
+      <a href="https://x.com/AmphoraMarkets" target="_blank" rel="noreferrer" aria-label="Amphora on X" style={s}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z" /></svg>
+      </a>
+      <a href="https://github.com/AmphoraMarkets/Amphora" target="_blank" rel="noreferrer" aria-label="Amphora on GitHub" style={s}>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.5 9.5 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z" /></svg>
+      </a>
+    </div>
+  );
+}
+
+function NavList({ active, onPick }: { active: (h: string) => boolean; onPick?: () => void }) {
+  const [more, setMore] = useState(true);
+  const row = (t: Item, small = false) => (
+    <Link prefetch={false} key={t.href} href={t.href} onClick={onPick} aria-current={active(t.href) ? "page" : undefined} className="nav-row" data-small={small || undefined}>
+      <Icon name={t.icon} size={small ? 16 : 18} />{t.label}
+    </Link>
+  );
+  return (
+    <nav aria-label="App" style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      {MAIN.map((t) => row(t))}
+      <button onClick={() => setMore(!more)} aria-expanded={more} className="nav-row" style={{ marginTop: 10, border: 0, background: "transparent", cursor: "pointer", width: "100%", font: "inherit" }}>
+        <span style={{ transform: more ? "none" : "rotate(-90deg)", transition: "transform .2s", display: "grid" }}><Icon name="chevron" size={16} /></span>More
+      </button>
+      {more && <div style={{ display: "flex", flexDirection: "column", gap: 1, paddingLeft: 10 }}>{MORE.map((t) => row(t, true))}</div>}
+      <div style={{ height: 1, background: "var(--line)", margin: "12px 8px" }} />
+      {INFO.map((t) => row(t, true))}
+    </nav>
+  );
+}
 
 export default function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const active = (href: string) => (href === "/app" ? path === "/app" : path.startsWith(href));
-  // Warm the main tabs one at a time once the page is idle, instead of all at once while it is still loading.
+  useEffect(() => setOpen(false), [path]);
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", k);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = prev; };
+  }, [open]);
+  // Warm the main pages one at a time once the page is idle, instead of all at once while it is still loading.
   useEffect(() => {
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-    const queue = TABS.map((t) => t.href).filter((h) => h !== path);
+    const queue = MAIN.map((t) => t.href).filter((h) => h !== path);
     let id = 0, stop = false;
     const next = () => {
       const h = queue.shift();
@@ -35,35 +95,48 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     const start = window.setTimeout(next, 3500);
     return () => { stop = true; clearTimeout(start); if (w.cancelIdleCallback) w.cancelIdleCallback(id); else clearTimeout(id); };
   }, [path, router]);
+
+  // Each copy of the mark needs its own gradient ids: a hidden copy's defs would blank the visible one.
+  const brand = (id: string) => (
+    <Link prefetch={false} href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", minHeight: 44 }}>
+      <Mark size={22} id={id} /><Wordmark size={20} />
+    </Link>
+  );
+
   return (
-    <div style={{ position: "relative", minHeight: "100vh", overflowX: "clip" }}>
-      <div className="blob" style={{ width: 300, height: 300, left: -110, top: 40, background: "#BDF3E7" }} />
-      <div className="blob" style={{ width: 280, height: 280, right: -100, top: 260, background: "#DCD7FF" }} />
-      <header style={{ position: "sticky", top: 10, zIndex: 20, padding: "0 10px" }}>
-        <div className="glass" style={{ maxWidth: 1080, margin: "0 auto", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "4px 4px 4px 14px", borderRadius: 999 }}>
-          <Link prefetch={false} href="/" aria-label="Amphora home" style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", minHeight: 44 }}>
-            <Mark size={26} id="hd" /><Wordmark size={22} />
-          </Link>
-          <nav className="hide-md" aria-label="App" style={{ display: "flex", gap: 4 }}>
-            {TABS.map((t) => (
-              <Link prefetch={false} key={t.href} href={t.href} aria-current={active(t.href) ? "page" : undefined}
-                style={{ display: "flex", alignItems: "center", gap: 6, minHeight: 44, padding: "0 16px", borderRadius: 999, textDecoration: "none", fontSize: 15, fontWeight: 600, color: active(t.href) ? "var(--on-navy)" : "var(--ink-2)", background: active(t.href) ? "var(--navy)" : "transparent" }}>
-                {t.label}
-              </Link>
-            ))}
-          </nav>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}><span className="hide-sm" style={{ display: "contents" }}><WhatsNew /></span><QuickSearch /><Link prefetch={false} className="hide-sm" href="/help" aria-label="Help center" title="Help center" style={{ display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: 999, textDecoration: "none", fontWeight: 700, fontSize: 16, color: "var(--ink-2)", boxShadow: "inset 0 0 0 1.5px var(--line-2)" }}>?</Link><ThemeToggle /><WalletButton /></div>
+    <div className="app-shell">
+      {/* Desktop: a fixed sidebar. */}
+      <aside className="app-side show-lg" aria-label="Sidebar">
+        <div style={{ padding: "14px 14px 18px" }}>{brand("sb")}</div>
+        <div style={{ flex: 1, overflowY: "auto", padding: "0 10px" }}><NavList active={active} /></div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderTop: "1px solid var(--line)" }}><Social /><ThemeToggle /></div>
+      </aside>
+
+      {/* Phone and tablet: a drawer from the left. */}
+      {open && <div className="app-scrim hide-lg" onClick={() => setOpen(false)} aria-hidden />}
+      <aside className="app-drawer hide-lg" data-open={open || undefined} aria-label="Menu" aria-hidden={!open} inert={!open || undefined}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 10px 14px 16px" }}>
+          {brand("dr")}
+          <button onClick={() => setOpen(false)} aria-label="Close menu" className="icon-btn"><Icon name="close" size={18} /></button>
         </div>
-      </header>
-      <main style={{ position: "relative", maxWidth: 1080, margin: "0 auto", padding: "28px 20px 130px" }}>{children}</main>
-      <nav className="show-md glass" aria-label="App" style={{ position: "fixed", left: 14, right: 14, maxWidth: 640, margin: "0 auto", bottom: 16, zIndex: 20, display: "flex", gap: 2, padding: 6, borderRadius: 24 }}>
-        {TABS.map((t) => (
-          <Link prefetch={false} key={t.href} href={t.href} aria-current={active(t.href) ? "page" : undefined}
-            style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 2, padding: "7px 0", minHeight: 52, borderRadius: 18, textDecoration: "none", fontSize: 11, fontWeight: 600, color: active(t.href) ? "var(--on-navy)" : "var(--ink-2)", background: active(t.href) ? "var(--navy)" : "transparent" }}>
-            <Icon name={t.icon} size={21} />{t.label}
-          </Link>
-        ))}
-      </nav>
+        <div style={{ flex: 1, overflowY: "auto", padding: "0 10px" }}><NavList active={active} onPick={() => setOpen(false)} /></div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderTop: "1px solid var(--line)" }}><Social /><ThemeToggle /></div>
+      </aside>
+
+      <div className="app-main">
+        <header className="app-top">
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <button onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="icon-btn hide-lg"><Icon name="menu" size={20} /></button>
+            <span className="hide-lg">{brand("hd")}</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span className="show-lg" style={{ display: "contents" }}><WhatsNew /></span>
+            <QuickSearch />
+            <WalletButton />
+          </div>
+        </header>
+        <main className="app-content">{children}</main>
+      </div>
     </div>
   );
 }

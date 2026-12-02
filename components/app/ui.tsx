@@ -2,10 +2,10 @@ import type { Tier } from "@/lib/risk";
 
 export function PageTitle({ eyebrow, title, sub }: { eyebrow?: string; title: React.ReactNode; sub?: string }) {
   return (
-    <div className="rise" style={{ marginBottom: 22 }}>
-      {eyebrow && <div className="label">{eyebrow}</div>}
-      <h1 className="serif" style={{ margin: "4px 0 0", fontSize: "clamp(40px, 6vw, 60px)", lineHeight: 1.02 }}>{title}</h1>
-      {sub && <p style={{ margin: "8px 0 0", fontSize: 16, lineHeight: 1.5, color: "var(--ink-2)", maxWidth: 560 }}>{sub}</p>}
+    <div style={{ marginBottom: 18 }}>
+      {eyebrow && <div className="label" style={{ fontSize: 10.5 }}>{eyebrow}</div>}
+      <h1 className="serif" style={{ margin: "2px 0 0", fontSize: "clamp(24px, 3vw, 30px)", lineHeight: 1.15, fontWeight: 650 }}>{title}</h1>
+      {sub && <p style={{ margin: "6px 0 0", fontSize: 14, lineHeight: 1.5, color: "var(--muted)", maxWidth: 620 }}>{sub}</p>}
     </div>
   );
 }
@@ -17,7 +17,7 @@ export function TierPill({ tier }: { tier: Tier }) {
 
 export function Stat({ label, value, tone }: { label: string; value: React.ReactNode; tone?: "aqua" | "dark" }) {
   return (
-    <div style={{ background: tone === "dark" ? "var(--navy)" : "var(--surface-2)", color: tone === "dark" ? "var(--on-navy)" : undefined, borderRadius: 14, padding: "10px 12px" }}>
+    <div style={{ background: tone === "dark" ? "var(--navy)" : "var(--surface-2)", color: tone === "dark" ? "var(--on-navy)" : undefined, borderRadius: 10, padding: "10px 12px" }}>
       <div style={{ fontSize: 12, color: tone === "dark" ? "var(--on-navy)" : "var(--muted)", opacity: tone === "dark" ? 0.7 : 1 }}>{label}</div>
       <div className="num" style={{ fontSize: 18, fontWeight: 600, color: tone === "aqua" ? "var(--aqua-deep)" : undefined }}>{value}</div>
     </div>
@@ -36,7 +36,7 @@ export function LoadError({ what, onRetry }: { what: string; onRetry: () => void
 }
 
 export function Skeleton({ h = 64, w }: { h?: number; w?: number }) {
-  return <div className="shim" style={{ height: h, width: w, borderRadius: w ? 6 : 18, display: w ? "inline-block" : undefined }} />;
+  return <div className="shim" style={{ height: h, width: w, borderRadius: w ? 6 : 12, display: w ? "inline-block" : undefined }} />;
 }
 
 const BODY = "M52 38 C36 42 26 56 26 74 C26 96 40 112 60 121 C80 112 94 96 94 74 C94 56 84 42 68 38 Z";
