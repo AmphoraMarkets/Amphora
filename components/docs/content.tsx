@@ -12,9 +12,8 @@ export const GROUPS = ["Get started", "Borrow", "Earn", "Risk", "Teams", "Builde
 export const DOCS: DocPage[] = [
   // ---------------------------------------------------------------- Get started
   {
-    slug: "", group: "Get started", title: "Introduction", description: "What Amphora is and how it reads the market.",
+    slug: "", group: "Get started", title: "Introduction", description: "What Amphora is, and how it reads the market from order-book depth.",
     body: () => (<>
-      <h1 className="serif" style={{ margin: "0 0 12px", fontSize: "clamp(38px, 5vw, 56px)", lineHeight: 1 }}>How Amphora <em className="grad">reads</em> the market.</h1>
       <P>Amphora is a credit and yield hub for the Hyperliquid stack (HyperEVM and Elysium). It compares every lender, sets borrowing limits from real order-book depth instead of oracle prices alone, and gives you the tools to protect, move, automate and close a loan without leaving one app. You always sign from your own wallet; Amphora never holds your collateral.</P>
       <Cards items={[
         ["Quickstart", "Connect, borrow at the best rate, protect the loan: 5 minutes.", "/docs/quickstart"],

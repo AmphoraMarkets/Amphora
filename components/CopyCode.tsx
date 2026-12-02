@@ -19,7 +19,7 @@ export function CopyCode({ text, style, className, dark = true }: { text: string
           position: "absolute", top: 8, right: 8, minHeight: 30, padding: "0 10px", borderRadius: 8, cursor: "pointer",
           display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, fontFamily: "var(--sans)",
           border: dark ? "1px solid rgba(255,255,255,0.16)" : "1px solid var(--line)",
-          background: dark ? "rgba(255,255,255,0.08)" : "var(--surface)", color: dark ? (done ? "#7BE3CB" : "#DDF5EF") : (done ? "var(--ok-fg)" : "var(--ink-2)")
+          background: dark ? "#1c2731" : "var(--surface)", boxShadow: "0 0 0 6px var(--code-bg, #0f1a33)", color: dark ? (done ? "#7BE3CB" : "#DDF5EF") : (done ? "var(--ok-fg)" : "var(--ink-2)")
         }}
       >
         {done ? (

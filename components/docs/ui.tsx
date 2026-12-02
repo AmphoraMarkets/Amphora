@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { CopyCode } from "@/components/CopyCode";
+import { Icon } from "@/components/Icon";
 
 /** Building blocks for docs pages (Mintlify-style: calm type, callouts, steps, cards, code). */
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 export function H2({ children, id }: { children: string; id?: string }) {
   const i = id ?? slug(children);
-  return <h2 id={i} data-toc={children} style={{ scrollMarginTop: 90, margin: "40px 0 10px", fontSize: 24, lineHeight: 1.25, fontWeight: 650, letterSpacing: "-0.01em" }}><a href={`#${i}`} style={{ color: "inherit", textDecoration: "none" }}>{children}</a></h2>;
+  return <h2 id={i} data-toc={children} className="docs-h2" style={{ scrollMarginTop: 90, margin: "40px 0 10px", fontSize: 22, lineHeight: 1.25, fontWeight: 650, letterSpacing: "-0.01em" }}><a href={`#${i}`} style={{ color: "inherit", textDecoration: "none" }}>{children}</a></h2>;
 }
 export function H3({ children }: { children: string }) {
   return <h3 id={slug(children)} style={{ scrollMarginTop: 90, margin: "26px 0 8px", fontSize: 18, fontWeight: 650 }}>{children}</h3>;
@@ -18,17 +19,27 @@ export const C = ({ children }: { children: React.ReactNode }) => <code classNam
 
 export function Code({ children, title }: { children: string; title?: string }) {
   return (
-    <div style={{ margin: "0 0 18px", borderRadius: 14, overflow: "hidden", border: "1px solid var(--line)", background: "var(--navy-deep)" }}>
+    <div style={{ margin: "0 0 18px", borderRadius: 12, overflow: "hidden", border: "1px solid var(--line)", background: "var(--code-bg)" }}>
       {title && <div className="num" style={{ padding: "8px 14px", fontSize: 12, color: "#9FB3C8", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>{title}</div>}
       <CopyCode className="num" text={children} style={{ margin: 0, padding: "14px 16px", color: "#DDF5EF", fontSize: 13, lineHeight: 1.6, overflowX: "auto" }} />
     </div>
   );
 }
 
-const TONE = { note: ["var(--surface-2)", "var(--aqua-deep)", "Note"], tip: ["var(--ok-bg)", "var(--ok-fg)", "Tip"], warn: ["var(--warn-bg, #FFF6E5)", "var(--warn-fg)", "Careful"] } as const;
+const TONE = {
+  note: ["var(--surface-2)", "var(--aqua-deep)", "Note", "info"],
+  tip: ["var(--ok-bg)", "var(--ok-fg)", "Tip", "check"],
+  warn: ["var(--warn-bg, #FFF6E5)", "var(--warn-fg)", "Careful", "warn"]
+} as const;
+/** A hint block: icon, label and text, tinted by tone. */
 export function Callout({ tone = "note", children }: { tone?: keyof typeof TONE; children: React.ReactNode }) {
-  const [bg, fg, label] = TONE[tone];
-  return <div style={{ margin: "0 0 16px", padding: "12px 14px", borderRadius: 12, background: bg, borderLeft: `3px solid ${fg}`, fontSize: 14.5, lineHeight: 1.65, color: "var(--ink-2)" }}><b style={{ color: fg, marginRight: 6 }}>{label}</b>{children}</div>;
+  const [bg, fg, label, icon] = TONE[tone];
+  return (
+    <div style={{ margin: "0 0 16px", padding: "12px 14px", borderRadius: 12, background: bg, border: "1px solid var(--line)", display: "flex", gap: 10, fontSize: 14.5, lineHeight: 1.65, color: "var(--ink-2)" }}>
+      <span style={{ color: fg, flex: "none", marginTop: 2 }}><Icon name={icon} size={17} /></span>
+      <div><b style={{ color: fg, marginRight: 6 }}>{label}</b>{children}</div>
+    </div>
+  );
 }
 
 export function Steps({ items }: { items: [string, React.ReactNode][] }) {
@@ -49,7 +60,7 @@ export function Cards({ items }: { items: [string, string, string][] }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))", gap: 10, margin: "0 0 18px" }}>
       {items.map(([t, d, href]) => (
-        <Link key={href} href={href} className="lift" style={{ display: "block", padding: "14px 16px", borderRadius: 14, border: "1px solid var(--line)", background: "var(--surface)", textDecoration: "none", color: "var(--ink)" }}>
+        <Link key={href} href={href} className="docs-card" style={{ display: "block", padding: "14px 16px", borderRadius: 12, border: "1px solid var(--line)", background: "var(--surface)", textDecoration: "none", color: "var(--ink)" }}>
           <div style={{ fontWeight: 650, fontSize: 15 }}>{t}</div><div style={{ fontSize: 13.5, lineHeight: 1.55, color: "var(--muted)", marginTop: 4 }}>{d}</div>
         </Link>
       ))}
