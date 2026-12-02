@@ -1,11 +1,8 @@
 import { SITE } from "@/lib/site";
 import Link from "next/link";
-import { Mark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
-import Landscape from "@/components/Landscape";
-import SmoothScroll from "@/components/SmoothScroll";
-import HeroVessel from "@/components/landing/HeroVessel";
+import DepthVessel from "@/components/landing/DepthVessel";
 import { loadRisk } from "@/lib/riskdata";
 import { kinetiqStats, loadLenderData, quotesFor } from "@/lib/rates";
 import { pendleMarkets } from "@/lib/pendle";
@@ -31,15 +28,10 @@ async function liveFacts() {
     stakeApy: k.status === "fulfilled" ? (k.value as { apy?: number } | null)?.apy ?? null : null,
     fixed: pt.status === "fulfilled" ? pt.value.slice().sort((a, b) => b.fixedApy - a.fixedApy)[0] ?? null : null,
     atRisk: rad.status === "fulfilled" ? rad.value.atRisk.length : null,
-    rows: rows.slice(0, 5)
+    rows: rows.slice(0, 5),
+    vessel: rows.filter((r) => r.safeLtv > 0).slice(0, 5)
   };
 }
-
-const LBL_NUM = (n: string, text: string, dark = false) => (
-  <div className="label" style={{ color: dark ? "var(--foam)" : undefined }}>
-    <span style={{ color: dark ? "var(--foam)" : "#1FB5A6" }}>{n}</span> <span style={{ opacity: 0.6 }}>//</span> {text}
-  </div>
-);
 
 const FAQ = [
   ["Does Amphora hold my funds?", "No. Loans and deposits settle directly on the lender you choose. Amphora's contracts only pass funds through inside a single transaction and hold nothing between them."],
@@ -65,213 +57,170 @@ const JSONLD = {
 export default async function Landing() {
   const f = await liveFacts();
   const hypeD2 = f.hype?.depth.find((d) => d.band === 0.02)?.bidUsd;
-  const ecosystem = ["Elysium", "Hyperliquid", "Kinetiq", "HyperLend", "HypurrFi", "Felix", "Morpho", "Pendle", "Euler", "Derive"];
+  const ecosystem = ["Hyperliquid", "Elysium", "HyperLend", "HypurrFi", "Morpho", "Felix", "Euler", "Kinetiq", "Pendle"];
   const tierPill = (t: string) => (t === "Deep" ? "pill-deep" : t === "Moderate" ? "pill-mod" : t === "Thin" ? "pill-thin" : "pill-none");
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSONLD) }} />
-    <div style={{ position: "relative", overflowX: "clip" }}>
-      <SmoothScroll />
-      <div className="blob" style={{ width: 520, height: 520, left: -200, top: -120, background: "#BDF3E7" }} />
-      <div className="blob" style={{ width: 480, height: 480, right: -160, top: 260, background: "#DCD7FF" }} />
-
-
-      {/* 1. Hero: one promise, two buttons, live proof */}
-      <section style={{ position: "relative", zIndex: 1, marginTop: -58, paddingTop: "clamp(92px, 11vw, 140px)", overflow: "hidden" }}>
-        <Landscape variant="light" />
-        <div aria-hidden style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 28%, rgba(var(--veil),0.95) 0%, rgba(var(--veil),0.6) 36%, rgba(var(--veil),0) 64%)" }} />
-        <div className="wrap" style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 20 }}>
-          <div className="rise glass" style={{ display: "inline-flex", alignItems: "center", gap: 8, borderRadius: 999, padding: "7px 14px", fontSize: 14, fontWeight: 600, color: "var(--aqua-deep)" }}>
-            <span className="dot-live" />Live on Elysium · Hyperliquid L2
-          </div>
-          <h1 className="serif rise" style={{ margin: 0, fontSize: "clamp(42px, 9vw, 120px)", lineHeight: 0.94, maxWidth: 1000, animationDelay: ".08s" }}>
-            Credit that <em className="grad">knows</em> the market.
-          </h1>
-          <p className="rise" style={{ margin: 0, fontSize: "clamp(17px, 1.5vw, 20px)", lineHeight: 1.55, color: "var(--ink-2)", maxWidth: 560, animationDelay: ".16s" }}>
-            The best rate across every lender in the Hyperliquid stack, limits set by real order-book depth, and loans that protect themselves.
-          </p>
-          <div className="rise" style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center", animationDelay: ".24s" }}>
-            <Link prefetch={false} href="/app" className="btn btn-dark" style={{ minHeight: 54, padding: "0 28px", fontSize: 16.5 }}>Open app <Icon name="arrow" size={17} /></Link>
-            <Link prefetch={false} href="/app?demo=1" className="btn btn-ghost glass" style={{ minHeight: 54, padding: "0 24px", fontSize: 16.5 }}>Try the demo</Link>
-          </div>
-
-          <div style={{ position: "relative", width: "100%", maxWidth: 860, height: "clamp(300px, 40vw, 480px)", marginTop: 4 }}>
-            <div aria-hidden className="hero-glow" style={{ position: "absolute", left: "50%", top: "50%", width: 400, height: 400, transform: "translate(-50%, -50%)", borderRadius: "50%", background: "conic-gradient(from 200deg, rgba(92,225,214,0.55), rgba(201,195,255,0.6), rgba(255,255,255,0.15), rgba(92,225,214,0.55))", filter: "blur(36px)" }} />
-            <div style={{ position: "absolute", inset: 0 }}><HeroVessel size={460} fill={0.62} /></div>
-            <div className="glass float" style={{ position: "absolute", right: 0, bottom: "10%", textAlign: "left", borderRadius: 18, padding: "12px 14px", width: 170, animationDelay: "-3s" }}>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>HYPE safe LTV · live</div>
-              <div className="num" style={{ fontSize: 22, fontWeight: 600, margin: "2px 0 8px" }}>{f.hype ? pct(f.hype.safeLtv, 0) : "—"}</div>
-              <div className="bar-track" style={{ height: 6 }}><div style={{ height: 6, width: `${(f.hype?.safeLtv ?? 0) * 100}%`, borderRadius: 3, background: "var(--aqua)" }} /></div>
-            </div>
-          </div>
-        </div>
-        <div style={{ position: "relative", borderTop: "1px solid rgba(20,33,61,0.08)", background: "var(--strip)", backdropFilter: "blur(10px)" }}>
-          <div className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 16, paddingTop: 22, paddingBottom: 22 }}>
-            {[
-              [f.best ? pct(f.best.borrowApy / 100, 1) : "—", "Cheapest USDC borrow now"],
-              [hypeD2 ? usd(hypeD2, true) : "—", "HYPE bids within 2%"],
-              [String(f.measured || "—"), "Markets measured live"]
-            ].map(([v, l]) => (
-              <div key={l}>
-                <div className="serif num" style={{ fontSize: "clamp(26px, 3.6vw, 46px)", lineHeight: 1 }}>{v}</div>
-                <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4, lineHeight: 1.35 }}>{l}</div>
+      <div className="lp">
+        {/* Hero: the promise on the left, the live vessel on the right. The vessel is the one bold thing on the page. */}
+        <section className="lp-hero">
+          <div className="lp-wrap lp-hero-grid">
+            <div className="lp-hero-copy">
+              <Link href="/status" className="lp-live"><span className="dot-live" />Live on HyperEVM and Elysium</Link>
+              <h1 className="lp-display">Credit that knows the market.</h1>
+              <p className="lp-lead">Amphora compares every lender in the Hyperliquid stack and sets how much you can borrow from what the order book can really absorb, not from a price feed alone. Then it keeps watch over the loan for you.</p>
+              <div className="lp-ctas">
+                <Link prefetch={false} href="/app" className="btn btn-aqua lp-btn">Open app</Link>
+                <Link prefetch={false} href="/app?demo=1" className="btn lp-btn lp-btn-ghost">Try the demo</Link>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Works with: one tidy row of real logos */}
-      <section aria-label="Works with" className="wrap" style={{ position: "relative", zIndex: 1, padding: "26px 0 4px" }}>
-        <div className="label" style={{ textAlign: "center", marginBottom: 14 }}>Works with</div>
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "14px 26px" }}>
-          {ecosystem.map((n) => (
-            <div key={n} style={{ display: "flex", alignItems: "center", gap: 8, opacity: 0.9 }}>
-              <Logo name={n} size={22} /><span style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", color: "var(--ink-2)" }}>{n}</span>
+              <p className="lp-now">
+                {f.best ? <>Right now the cheapest USDC loan against HYPE is <b className="num">{pct(f.best.borrowApy / 100)}</b> on {f.best.lender.name}{hypeD2 ? <>, with <b className="num">{usd(hypeD2, true)}</b> of HYPE bids within 2% of the price</> : null}.</> : "Comparing lenders live."}
+              </p>
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="lp-hero-art"><DepthVessel rows={f.vessel} /></div>
+          </div>
+          <div className="lp-wrap lp-with" aria-label="Works with">
+            <span className="lp-with-lead">Works with</span>
+            {ecosystem.map((n) => <span key={n} className="lp-with-item"><Logo name={n} size={20} />{n}</span>)}
+          </div>
+        </section>
 
-      {/* 3. Three pillars */}
-      <section id="products" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(56px, 8vw, 110px)", paddingBottom: "clamp(40px, 6vw, 80px)" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 720, marginBottom: 26 }}>
-          {LBL_NUM("01", "What you can do")}
-          <h2 className="serif" style={{ margin: 0, fontSize: "clamp(34px, 4.6vw, 62px)", lineHeight: 1 }}>Borrow better. <em className="grad">Stay safe.</em> Earn more.</h2>
-        </div>
-        <div className="products-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 14 }}>
-          {/* Borrow */}
-          <Link prefetch={false} href="/app/borrow" className="lift" style={{ position: "relative", overflow: "hidden", background: "var(--hero)", color: "#fff", borderRadius: 18, boxShadow: "inset 0 0 0 1px var(--line)", padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none" }}>
-            <div className="blob" style={{ width: 240, height: 240, right: -80, top: -100, background: "conic-gradient(from 200deg, #22B39A, #8C82FF, #22B39A)", opacity: 0.4 }} />
-            <div style={{ position: "relative", display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label" style={{ color: "var(--foam)" }}>Borrow</span><Icon name="arrow" size={18} /></div>
-            <div className="serif" style={{ position: "relative", fontSize: "clamp(24px, 2.4vw, 30px)", lineHeight: 1.08 }}>Every lender raced. The cheapest wins.</div>
-            <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 6, marginTop: "auto" }}>
+        {/* What you can do: three rows, each with a live piece of the app beside it. */}
+        <section id="products" className="lp-wrap lp-section">
+          <h2 className="lp-h2">One place to borrow, protect and earn.</h2>
+
+          <div className="lp-row">
+            <div className="lp-row-copy">
+              <h3 className="lp-h3">Borrow at the best live rate</h3>
+              <p>Every lender is quoted for your exact loan, and you are routed to the cheapest one that can actually fill it. Big loans can be split across lenders.</p>
+              <Link prefetch={false} href="/app/borrow" className="lp-link">Compare rates</Link>
+            </div>
+            <div className="lp-panel">
+              <div className="lp-panel-head"><span>USDC against HYPE</span><span className="lp-muted">borrow APY, live</span></div>
               {f.quotes.map((q, i) => (
-                <div key={q.lender.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 14, background: i === 0 ? "rgba(34,179,154,0.22)" : "rgba(255,255,255,0.07)", boxShadow: i === 0 ? "inset 0 0 0 1.5px #22B39A" : "none" }}>
-                  <Logo name={q.lender.name} size={26} /><span style={{ flexGrow: 1, fontSize: 14.5, fontWeight: 600 }}>{q.lender.name}</span><span className="num" style={{ fontSize: 14.5, fontWeight: 600 }}>{pct(q.borrowApy / 100)}</span>
+                <div key={q.lender.id} className="lp-quote" data-best={i === 0 || undefined}>
+                  <Logo name={q.lender.name} size={26} /><span className="lp-grow">{q.lender.name}</span>
+                  {i === 0 && <span className="pill pill-deep">Cheapest</span>}
+                  <span className="num lp-rate">{pct(q.borrowApy / 100)}</span>
                 </div>
               ))}
-              <div style={{ fontSize: 12, color: "#A9B4CC" }}>Live USDC borrow APY against HYPE · split big loans across lenders</div>
+              {f.quotes.length === 0 && <div className="lp-muted" style={{ padding: 12 }}>Comparing lenders…</div>}
             </div>
-          </Link>
-          {/* Protect & automate */}
-          <Link prefetch={false} href="/app/automations" className="card lift" style={{ borderRadius: 18, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label">Protect &amp; automate</span><Icon name="arrow" size={18} /></div>
-            <div className="serif" style={{ fontSize: "clamp(24px, 2.4vw, 30px)", lineHeight: 1.08 }}>Loans that look after themselves.</div>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14.5, lineHeight: 1.6, color: "var(--ink-2)", display: "flex", flexDirection: "column", gap: 3 }}>
-              <li>Auto-protect brings health back to your target before liquidation</li>
-              <li>Stop-loss and take-profit close the loan at your price</li>
-              <li>Auto-refinance moves it when another lender is cheaper</li>
-              <li>Move, swap or close a loan in one transaction</li>
-            </ul>
-            <div style={{ marginTop: "auto", display: "flex", alignItems: "center", gap: 6 }}>{["HyperLend", "HypurrFi", "Felix", "Morpho"].map((n) => <Logo key={n} name={n} size={26} />)}<span style={{ fontSize: 12, color: "var(--muted)", marginLeft: 6 }}>your limits, enforced on-chain</span></div>
-          </Link>
-          {/* Earn */}
-          <Link prefetch={false} href="/app/earn" className="card lift" style={{ borderRadius: 18, padding: "clamp(20px, 2.6vw, 28px)", display: "flex", flexDirection: "column", gap: 14, textDecoration: "none", color: "var(--ink)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="label">Earn</span><Icon name="arrow" size={18} /></div>
-            <div className="serif" style={{ fontSize: "clamp(24px, 2.4vw, 30px)", lineHeight: 1.08 }}>Real yield, from your own wallet.</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: "auto" }}>
+          </div>
+
+          <div className="lp-row lp-row-flip">
+            <div className="lp-row-copy">
+              <h3 className="lp-h3">Loans that look after themselves</h3>
+              <p>Set a trigger and a target. If health falls to the trigger, Amphora sells just enough collateral to bring it back. Stop-loss, take-profit and auto-refinance work the same way, inside limits the contract enforces.</p>
+              <Link prefetch={false} href="/app/automations" className="lp-link">See automations</Link>
+            </div>
+            <div className="lp-panel">
+              <div className="lp-panel-head"><span>Auto-protect</span><span className="lp-muted">health factor</span></div>
+              <div className="lp-health" aria-label="Health falls to the trigger at 1.15, auto-protect brings it back to the target at 1.40">
+                <div className="lp-health-track"><span className="lp-health-fill" /></div>
+                <div className="lp-health-marks">
+                  <span style={{ left: "8%" }}>1.00<br /><small>liquidation</small></span>
+                  <span style={{ left: "30%" }} data-tone="warn">1.15<br /><small>trigger</small></span>
+                  <span style={{ left: "62%" }} data-tone="ok">1.40<br /><small>target</small></span>
+                </div>
+              </div>
+              <div className="lp-tags">{["Stop-loss", "Take-profit", "Auto-refinance", "Soft liquidation", "One-click hedge"].map((t) => <span key={t}>{t}</span>)}</div>
+            </div>
+          </div>
+
+          <div className="lp-row">
+            <div className="lp-row-copy">
+              <h3 className="lp-h3">Yield you run from your own wallet</h3>
+              <p>Staking, fixed rates, curated vaults and the HYPE funding trade, side by side with what each one risks. Nothing leaves your custody.</p>
+              <Link prefetch={false} href="/app/earn" className="lp-link">Explore yield</Link>
+            </div>
+            <div className="lp-panel">
+              <div className="lp-panel-head"><span>Earn</span><span className="lp-muted">APY, live</span></div>
               {[
                 ["Kinetiq", "kHYPE staking", f.stakeApy != null ? pct(f.stakeApy / 100, 2) : "—"],
                 ["Pendle", f.fixed ? `Fixed PT-${f.fixed.name}` : "Fixed yield", f.fixed ? pct(f.fixed.fixedApy / 100, 2) : "—"],
                 ["Hyperliquid", "HYPE funding, delta-neutral", f.hype ? pct(f.hype.fundingApr) : "—"]
               ].map(([logo, l, v]) => (
-                <div key={l} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 14, background: "var(--surface-2)" }}>
-                  <Logo name={logo} size={24} /><span style={{ flexGrow: 1, fontSize: 14, fontWeight: 600 }}>{l}</span><span className="num" style={{ fontSize: 14, fontWeight: 600, color: "var(--aqua-deep)" }}>{v}</span>
-                </div>
+                <div key={l} className="lp-quote"><Logo name={logo} size={26} /><span className="lp-grow">{l}</span><span className="num lp-rate">{v}</span></div>
               ))}
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>Plus pools and curated Morpho and Felix vaults, side by side.</div>
-            </div>
-          </Link>
-        </div>
-      </section>
-
-      {/* 4. Why it is different: depth, live */}
-      <section id="risk" style={{ position: "relative", zIndex: 1, marginTop: "clamp(30px, 4vw, 60px)", background: "var(--navy-deep)", color: "#fff", overflow: "hidden" }}>
-        <Landscape variant="dark" peakX={0.72} top={0.35} />
-        <div className="wrap" style={{ position: "relative", paddingTop: "clamp(56px, 8vw, 110px)", paddingBottom: "clamp(56px, 8vw, 110px)", display: "flex", flexWrap: "wrap", gap: 40, alignItems: "center" }}>
-          <div style={{ flex: "1 1 360px", display: "flex", flexDirection: "column", gap: 16 }}>
-            {LBL_NUM("02", "Why it is different", true)}
-            <h2 className="serif" style={{ margin: 0, fontSize: "clamp(34px, 4.6vw, 62px)", lineHeight: 1 }}>Limits from <em style={{ color: "var(--foam)" }}>real</em> depth, not just a price.</h2>
-            <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.6, color: "#A9B4CC", maxWidth: 460 }}>Most lending breaks when liquidity is thin: the oracle says the price is fine, but nobody is there to buy the collateral. Amphora reads how much the HyperCore order book can really absorb and sets every limit from it.</p>
-            <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 10 }}>
-              {[["Measure", "bids within 2% of the price, every few minutes"], ["Score", "deep, moderate, thin or too thin"], ["Limit", "safe LTV from that depth, never above 70%"]].map(([t, d], i) => (
-                <li key={t} style={{ display: "flex", gap: 12, alignItems: "baseline", fontSize: 15 }}><span className="num" style={{ color: "var(--foam)", fontSize: 13 }}>{String(i + 1).padStart(2, "0")}</span><span><b>{t}</b> <span style={{ color: "#A9B4CC" }}>{d}</span></span></li>
-              ))}
-            </ol>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <Link prefetch={false} href="/app/markets" className="btn btn-light">Explore markets <Icon name="arrow" size={16} /></Link>
-              <Link href="/docs/risk-engine" className="btn" style={{ color: "#fff", boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.4)" }}>How it works</Link>
             </div>
           </div>
-          <div style={{ flex: "1 1 400px", background: "rgba(255,255,255,0.04)", borderRadius: 18, padding: "8px 20px", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.1)", backdropFilter: "blur(12px)" }}>
-            {f.rows.length === 0 && <div style={{ padding: 20, color: "#A9B4CC" }}>Live data is loading. Refresh in a moment.</div>}
-            {f.rows.map((r, i) => {
-              const d2 = r.depth.find((d) => d.band === 0.02)?.bidUsd ?? 0;
-              return (
-                <Link prefetch={false} key={r.coin} href={`/app/markets/${r.coin}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", borderTop: i ? "1px solid rgba(255,255,255,0.08)" : 0, textDecoration: "none", color: "#fff" }}>
-                  <div style={{ flex: "1 1 100px" }}><div style={{ fontSize: 15.5, fontWeight: 600 }}>{r.coin}</div><div className="num" style={{ fontSize: 12, color: "#A9B4CC" }}>{usd(d2, true)} at −2%</div></div>
-                  <div style={{ flex: "2 1 120px", height: 8, borderRadius: 4, background: "rgba(255,255,255,0.1)" }}><div className="bar-fill" style={{ width: `${(r.safeLtv / 0.7) * 100}%`, background: r.tier === "Thin" ? "var(--warn)" : r.tier === "Too thin" ? "var(--risk)" : "var(--aqua)" }} /></div>
-                  <div className="num" style={{ width: 48, textAlign: "right", fontWeight: 600 }}>{r.safeLtv ? pct(r.safeLtv, 0) : "—"}</div>
-                  <span className={`pill ${tierPill(r.tier)} hide-sm`}>{r.tier}</span>
-                </Link>
-              );
-            })}
-            <div style={{ fontSize: 12, color: "#A9B4CC", padding: "6px 0 10px" }}>Safe LTV per market, live</div>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 5. Safety */}
-      <section id="security" className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(56px, 8vw, 110px)", paddingBottom: "clamp(30px, 4vw, 60px)" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-end", gap: 16, marginBottom: 22 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 640 }}>
-            {LBL_NUM("03", "Safety")}
-            <h2 className="serif" style={{ margin: 0, fontSize: "clamp(34px, 4.6vw, 62px)", lineHeight: 1 }}>Built to be <em className="grad">boring</em> where it matters.</h2>
-          </div>
-          <Link href="/security" className="btn btn-ghost">Security details <Icon name="arrow" size={16} /></Link>
-        </div>
-        <div className="safety-grid">
-          {[
-            ["lock", "Funds stay with the lender", "Amphora's contracts hold nothing between transactions."],
-            ["refresh", "Your rules, on-chain", "Keepers act only at your trigger and price limit."],
-            ["markets", "Revoke in one place", "Every permission listed live, one tap to revoke."],
-            ["code", "Open and tested", "Public code, 240 tests, fuzzing, multisig owner."]
-          ].map(([ic, t, d]) => (
-            <div key={t} className="card" style={{ padding: 14, borderRadius: 14, display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span aria-hidden style={{ flex: "none", width: 30, height: 30, borderRadius: 9, background: "var(--ok-bg)", color: "var(--aqua-deep)", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={ic} size={16} /></span>
-                <div style={{ fontSize: 14.5, fontWeight: 650, lineHeight: 1.25, letterSpacing: "-0.01em" }}>{t}</div>
+        {/* Why depth: a real sequence, so it is numbered. */}
+        <section id="risk" className="lp-band">
+          <div className="lp-wrap lp-why">
+            <div>
+              <h2 className="lp-h2">Limits from real depth, not just a price.</h2>
+              <p className="lp-body">Lending breaks when liquidity is thin: the oracle says the price is fine, but nobody is there to buy the collateral. Amphora reads how much the HyperCore order book can absorb and sets every limit from it.</p>
+              <ol className="lp-steps">
+                <li><b>Measure</b> the bids within 2% of the price, every few minutes.</li>
+                <li><b>Score</b> each market as deep, moderate, thin or too thin.</li>
+                <li><b>Limit</b> the safe LTV to what that depth supports, never above 70%.</li>
+              </ol>
+              <div className="lp-ctas">
+                <Link prefetch={false} href="/app/markets" className="btn btn-aqua lp-btn">Explore markets</Link>
+                <Link href="/docs/risk-engine" className="btn lp-btn lp-btn-ghost">How limits are set</Link>
               </div>
-              <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--muted)" }}>{d}</div>
             </div>
-          ))}
-        </div>
-      </section>
+            <div className="lp-panel">
+              <div className="lp-panel-head"><span>Safe LTV by market</span><span className="lp-muted">bids within 2%, live</span></div>
+              {f.rows.map((r) => {
+                const d2 = r.depth.find((d) => d.band === 0.02)?.bidUsd ?? 0;
+                return (
+                  <Link prefetch={false} key={r.coin} href={`/app/markets/${r.coin}`} className="lp-mkt">
+                    <Logo name={r.coin} size={24} />
+                    <span className="lp-mkt-name"><b>{r.coin}</b><small>{usd(d2, true)}</small></span>
+                    <span className="lp-mkt-bar"><span style={{ width: `${(r.safeLtv / 0.7) * 100}%`, background: r.tier === "Thin" ? "var(--warn)" : r.tier === "Too thin" ? "var(--risk)" : "var(--aqua)" }} /></span>
+                    <span className="num lp-rate">{r.safeLtv ? pct(r.safeLtv, 0) : "—"}</span>
+                    <span className={`pill ${tierPill(r.tier)} hide-sm`}>{r.tier}</span>
+                  </Link>
+                );
+              })}
+              {f.rows.length === 0 && <div className="lp-muted" style={{ padding: 12 }}>Live data is loading. Refresh in a moment.</div>}
+            </div>
+          </div>
+        </section>
 
-      {/* 6. FAQ */}
-      <section className="wrap" style={{ position: "relative", zIndex: 1, paddingTop: "clamp(46px, 6vw, 90px)", paddingBottom: "clamp(30px, 4vw, 60px)", display: "flex", flexWrap: "wrap", gap: 32 }}>
-        <div style={{ flex: "1 1 280px", display: "flex", flexDirection: "column", gap: 10 }}>
-          {LBL_NUM("04", "FAQ")}
-          <h2 className="serif" style={{ margin: 0, fontSize: "clamp(34px, 4.6vw, 58px)", lineHeight: 1 }}>Questions, <em className="grad">answered.</em></h2>
-          <Link href="/help" style={{ fontSize: 15, color: "var(--aqua-deep)", fontWeight: 600, textDecoration: "none", marginTop: 6 }}>More in the Help center →</Link>
-        </div>
-        <div style={{ flex: "1.4 1 460px", display: "flex", flexDirection: "column", gap: 10 }}>
-          {FAQ.slice(0, 3).map(([q, a]) => (
-            <details key={q} className="card" style={{ padding: 0 }}>
-              <summary style={{ listStyle: "none", cursor: "pointer", padding: "18px 20px", fontSize: 16.5, fontWeight: 600, minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                {q}<span className="faq-plus" aria-hidden style={{ fontSize: 22, color: "var(--aqua-deep)" }}>+</span>
-              </summary>
-              <div style={{ padding: "0 20px 18px", fontSize: 15, lineHeight: 1.6, color: "var(--ink-2)" }}>{a}</div>
-            </details>
-          ))}
-        </div>
-      </section>
+        {/* Safety: plain statements, no cards. */}
+        <section id="security" className="lp-wrap lp-section">
+          <div className="lp-split-head">
+            <h2 className="lp-h2">Built to be boring where it matters.</h2>
+            <Link href="/security" className="lp-link">Security details</Link>
+          </div>
+          <div className="lp-facts">
+            {[
+              ["lock", "Your funds stay with the lender", "Loans and deposits settle on HyperLend, HypurrFi, Felix or Morpho. Amphora's contracts hold nothing between transactions."],
+              ["refresh", "Your rules, enforced on-chain", "Keepers can only act at your trigger and inside your price limit, checked by the contract."],
+              ["markets", "Revoke in one place", "Every permission you gave is listed live, with one button to take it back."],
+              ["code", "Open and tested", "Public code, 240 tests, fuzzing and static analysis. Owned by a multisig."]
+            ].map(([ic, t, d]) => (
+              <div key={t} className="lp-fact">
+                <span aria-hidden className="lp-fact-icon"><Icon name={ic} size={18} /></span>
+                <div><h3>{t}</h3><p>{d}</p></div>
+              </div>
+            ))}
+          </div>
+        </section>
 
-
-
-    </div>
+        {/* FAQ */}
+        <section className="lp-wrap lp-section lp-faq">
+          <div>
+            <h2 className="lp-h2">Questions</h2>
+            <Link href="/help" className="lp-link">Help center</Link>
+          </div>
+          <div>
+            {FAQ.slice(0, 3).map(([q, a]) => (
+              <details key={q} className="lp-q">
+                <summary>{q}<span className="faq-plus" aria-hidden>+</span></summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </div>
     </>
   );
 }
