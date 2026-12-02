@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Mark, Wordmark } from "../Mark";
 import { Icon } from "../Icon";
+import { BrandIcon } from "../BrandIcon";
 import WalletButton from "./WalletButton";
 import ThemeToggle from "./ThemeToggle";
 import { WhatsNew } from "./SeenRelease";
@@ -11,25 +12,25 @@ import QuickSearch from "./QuickSearch";
 
 type Item = { href: string; label: string; icon: string };
 const MAIN: Item[] = [
-  { href: "/app", label: "Dashboard", icon: "home" },
+  { href: "/app", label: "Dashboard", icon: "dashboard" },
   { href: "/app/borrow", label: "Borrow", icon: "borrow" },
   { href: "/app/earn", label: "Earn", icon: "earn" },
   { href: "/app/swap", label: "Swap", icon: "swap" },
   { href: "/app/markets", label: "Markets", icon: "markets" }
 ];
 const MORE: Item[] = [
-  { href: "/app/automations", label: "Automations", icon: "bolt" },
-  { href: "/app/history", label: "History", icon: "clock" },
-  { href: "/app/elysium", label: "Elysium", icon: "bridge" },
-  { href: "/app/watch", label: "Watch a wallet", icon: "eye" },
-  { href: "/app/permissions", label: "Permissions", icon: "lock" },
-  { href: "/app/curate", label: "Curator tools", icon: "layers" },
-  { href: "/app/receive", label: "Receive a loan", icon: "download" }
+  { href: "/app/automations", label: "Automations", icon: "automations" },
+  { href: "/app/history", label: "History", icon: "history" },
+  { href: "/app/elysium", label: "Elysium", icon: "elysium" },
+  { href: "/app/watch", label: "Watch a wallet", icon: "watch" },
+  { href: "/app/permissions", label: "Permissions", icon: "permissions" },
+  { href: "/app/curate", label: "Curator tools", icon: "curator" },
+  { href: "/app/receive", label: "Receive a loan", icon: "receive" }
 ];
 const INFO: Item[] = [
-  { href: "/docs", label: "Docs", icon: "book" },
-  { href: "/status", label: "Status", icon: "pulse" },
-  { href: "/changelog", label: "What's new", icon: "star" },
+  { href: "/docs", label: "Docs", icon: "docs" },
+  { href: "/status", label: "Status", icon: "status" },
+  { href: "/changelog", label: "What's new", icon: "spark" },
   { href: "/help", label: "Help", icon: "help" }
 ];
 
@@ -51,7 +52,7 @@ function NavList({ active, onPick }: { active: (h: string) => boolean; onPick?: 
   const [more, setMore] = useState(true);
   const row = (t: Item, small = false) => (
     <Link prefetch={false} key={t.href} href={t.href} onClick={onPick} aria-current={active(t.href) ? "page" : undefined} className="nav-row" data-small={small || undefined}>
-      <Icon name={t.icon} size={small ? 16 : 18} />{t.label}
+      <BrandIcon name={t.icon} size={small ? 17 : 19} />{t.label}
     </Link>
   );
   return (

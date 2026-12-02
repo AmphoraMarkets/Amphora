@@ -1,6 +1,6 @@
 import { SITE } from "@/lib/site";
 import Link from "next/link";
-import { Icon } from "@/components/Icon";
+import { BrandIcon } from "@/components/BrandIcon";
 import { Logo } from "@/components/Logo";
 import DepthVessel from "@/components/landing/DepthVessel";
 import { loadRisk } from "@/lib/riskdata";
@@ -193,13 +193,13 @@ export default async function Landing() {
           </div>
           <div className="lp-facts">
             {[
-              ["lock", "Your funds stay with the lender", "Loans and deposits settle on HyperLend, HypurrFi, Felix or Morpho. Amphora's contracts hold nothing between transactions."],
-              ["refresh", "Your rules, enforced on-chain", "Keepers can only act at your trigger and inside your price limit, checked by the contract."],
-              ["markets", "Revoke in one place", "Every permission you gave is listed live, with one button to take it back."],
-              ["code", "Open and tested", "Public code, 240 tests, fuzzing and static analysis. Owned by a multisig."]
+              ["security", "Your funds stay with the lender", "Loans and deposits settle on HyperLend, HypurrFi, Felix or Morpho. Amphora's contracts hold nothing between transactions."],
+              ["automations", "Your rules, enforced on-chain", "Keepers can only act at your trigger and inside your price limit, checked by the contract."],
+              ["permissions", "Revoke in one place", "Every permission you gave is listed live, with one button to take it back."],
+              ["sdk", "Open and tested", "Public code, 240 tests, fuzzing and static analysis. Owned by a multisig."]
             ].map(([ic, t, d]) => (
               <div key={t} className="lp-fact">
-                <span aria-hidden className="lp-fact-icon"><Icon name={ic} size={18} /></span>
+                <span aria-hidden className="lp-fact-icon"><BrandIcon name={ic} size={22} /></span>
                 <div><h3>{t}</h3><p>{d}</p></div>
               </div>
             ))}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Mark, Wordmark } from "@/components/Mark";
 import { Icon } from "@/components/Icon";
+import { BrandIcon } from "@/components/BrandIcon";
 import ThemeToggle from "@/components/app/ThemeToggle";
 
 type Entry = { slug: string; title: string; group: string; description: string; keywords: string };
@@ -14,7 +15,7 @@ const TABS = [
   { id: "guides", label: "Guides", groups: ["Get started", "Borrow", "Earn", "Risk", "Teams"] },
   { id: "dev", label: "Developers", groups: ["Builders", "Reference"] }
 ] as const;
-const GROUP_ICON: Record<string, string> = { "Get started": "home", Borrow: "borrow", Earn: "earn", Risk: "markets", Teams: "layers", Builders: "code", Reference: "book" };
+const GROUP_ICON: Record<string, string> = { "Get started": "launch", Borrow: "borrow", Earn: "earn", Risk: "protect", Teams: "safe", Builders: "sdk", Reference: "docs" };
 
 /** Docs frame in the GitBook manner, in Amphora's own look: spaces, a collapsible tree, breadcrumbs, "On this page", page cards. */
 export default function DocsShell({ index, groups, updated, children }: { index: Entry[]; groups: readonly string[]; updated: string; children: React.ReactNode }) {
@@ -89,7 +90,7 @@ export default function DocsShell({ index, groups, updated, children }: { index:
         return (
           <div key={g}>
             <button onClick={() => setShut({ ...shut, [g]: !shut[g] })} aria-expanded={!closed} className="docs-group">
-              <Icon name={GROUP_ICON[g] ?? "book"} size={15} /><span style={{ flex: 1 }}>{g}</span>
+              <BrandIcon name={GROUP_ICON[g] ?? "docs"} size={17} /><span style={{ flex: 1 }}>{g}</span>
               <span style={{ display: "grid", transform: closed ? "rotate(-90deg)" : "none", transition: "transform .2s" }}><Icon name="chevron" size={14} /></span>
             </button>
             {!closed && (
