@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 const REPORT = "https://github.com/AmphoraMarkets/Amphora/security/advisories/new";
 const AUDIT = "https://github.com/AmphoraMarkets/Amphora/blob/main/contracts/AUDIT.md";
 
-const H = ({ n, children }: { n: string; children: React.ReactNode }) => (
-  <h2 className="serif" style={{ margin: "52px 0 14px", fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.05, display: "flex", alignItems: "baseline", gap: 14 }}><span className="num" style={{ fontSize: 14, color: "#1FB5A6" }}>{n}</span>{children}</h2>
+const H = ({ children }: { n?: string; children: React.ReactNode }) => (
+  <h2 className="serif" style={{ margin: "52px 0 14px", fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.05, display: "flex", alignItems: "baseline", gap: 14 }}>{children}</h2>
 );
 const P = ({ children }: { children: React.ReactNode }) => <p style={{ margin: "0 0 14px", fontSize: 16, lineHeight: 1.7, color: "var(--ink-2)" }}>{children}</p>;
 

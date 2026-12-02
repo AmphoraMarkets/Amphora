@@ -30,8 +30,8 @@ const REVIEW: [string, string, string][] = [
 ];
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-const H = ({ n, children }: { n: string; children: React.ReactNode }) => (
-  <h2 className="serif" style={{ margin: "52px 0 14px", fontSize: "clamp(28px, 4vw, 40px)", lineHeight: 1.05, display: "flex", alignItems: "baseline", gap: 14 }}><span className="num" style={{ fontSize: 14, color: "#1FB5A6" }}>{n}</span>{children}</h2>
+const H = ({ children }: { n?: string; children: React.ReactNode }) => (
+  <h2 className="serif" style={{ margin: "52px 0 14px", fontSize: "clamp(28px, 4vw, 40px)", lineHeight: 1.05, display: "flex", alignItems: "baseline", gap: 14 }}>{children}</h2>
 );
 
 export default async function Launch() {
