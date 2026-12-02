@@ -1,10 +1,10 @@
 <p align="center">
-  <img src=".github/assets/banner.png" alt="Amphora: credit that knows the market" width="100%">
+  <img src=".github/assets/banner.png" alt="Amphora: borrow anywhere, stay clear of liquidation" width="100%">
 </p>
 
 <p align="center">
-  <b>Credit that knows the market.</b><br>
-  A non-custodial credit and yield hub for the Hyperliquid stack: Elysium and HyperEVM.
+  <b>Borrow anywhere. Stay clear of liquidation.</b><br>
+  The cheapest loan across every HyperEVM lender, sized to real order-book depth, with a keeper that steps in before liquidation. Plus Amphora's own Morpho vault and market.
 </p>
 
 <p align="center">
