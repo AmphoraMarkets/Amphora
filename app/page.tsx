@@ -7,6 +7,7 @@ import { loadRisk } from "@/lib/riskdata";
 import { kinetiqStats, loadLenderData, quotesFor } from "@/lib/rates";
 import { pendleMarkets } from "@/lib/pendle";
 import { radar } from "@/lib/radar";
+import { within } from "@/lib/within";
 import { pct, usd } from "@/lib/format";
 
 export const revalidate = 60;
@@ -16,7 +17,7 @@ export const fetchCache = "force-cache";
 export const dynamic = "force-static";
 
 async function liveFacts() {
-  const [risk, lenders, k, pt, rad] = await Promise.allSettled([loadRisk(14), loadLenderData(), kinetiqStats(), pendleMarkets(), radar()]);
+  const [risk, lenders, k, pt, rad] = await Promise.allSettled([loadRisk(14), loadLenderData(), kinetiqStats(), pendleMarkets(), within(radar(), 45_000, null)]);
   const rows = risk.status === "fulfilled" ? risk.value : [];
   const hype = rows.find((r) => r.coin === "HYPE");
   const quotes = lenders.status === "fulfilled" ? quotesFor(lenders.value, "HYPE", "USDC") : [];
@@ -27,7 +28,7 @@ async function liveFacts() {
     measured: rows.length,
     stakeApy: k.status === "fulfilled" ? (k.value as { apy?: number } | null)?.apy ?? null : null,
     fixed: pt.status === "fulfilled" ? pt.value.slice().sort((a, b) => b.fixedApy - a.fixedApy)[0] ?? null : null,
-    atRisk: rad.status === "fulfilled" ? rad.value.atRisk.length : null,
+    atRisk: rad.status === "fulfilled" && rad.value ? rad.value.atRisk.length : null,
     rows: rows.slice(0, 5),
     vessel: rows.filter((r) => r.safeLtv > 0).slice(0, 5)
   };

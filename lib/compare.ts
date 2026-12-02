@@ -1,3 +1,4 @@
+import { within } from "./within";
 import { GET as ratesGET } from "@/app/api/rates/route";
 import { GET as gradesGET } from "@/app/api/grades/route";
 import { badDebt } from "@/lib/badDebt";
@@ -33,9 +34,9 @@ async function quotes(collateral: string, borrow: string): Promise<Quote[]> {
 /** Live numbers for every comparable lender: cheapest open stablecoin loan per collateral, grade and bad debt. */
 async function load(): Promise<Record<LenderId, Side>> {
   const [grid, gradesRes, bd] = await Promise.all([
-    Promise.all(COLLS.flatMap((c) => BORROWS.map(async (b) => ({ c, b, q: await quotes(c, b) })))),
-    gradesGET(new Request("http://x/api/grades?compact=1")).catch(() => null),
-    badDebt().catch(() => null)
+    Promise.all(COLLS.flatMap((c) => BORROWS.map(async (b) => ({ c, b, q: await within(quotes(c, b), 60_000, [] as Awaited<ReturnType<typeof quotes>>) })))),
+    within(gradesGET(new Request("http://x/api/grades?compact=1")), 45_000, null),
+    within(badDebt(), 45_000, null)
   ]);
   const grades = gradesRes?.ok ? ((await gradesRes.json()) as Record<string, { grade: string; score: number }>) : {};
   const out = {} as Record<LenderId, Side>;

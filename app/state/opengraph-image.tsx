@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { issue } from "@/lib/weekly";
+import { within } from "@/lib/within";
 import { markDataUri, ogFonts } from "@/lib/ogKit";
 
 export const runtime = "nodejs";
@@ -11,7 +12,7 @@ const money = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 
 const COL: Record<string, [string, string]> = { A: ["#ddf5ef", "#0f6e5e"], B: ["#e4eefc", "#1d4fa8"], C: ["#fff1d6", "#7a4e00"], D: ["#fde7e2", "#9b2c16"] };
 
 export default async function Image() {
-  const r = await issue().catch(() => null);
+  const r = await within(issue(), 30_000, null);
   const w = r?.week;
   const lenders = (w?.grades ?? []).filter((g) => g.kind === "lender").sort((a, b) => b.sizeUsd - a.sizeUsd).slice(0, 3);
   const hype = w?.cascade.find((c) => c.coin === "HYPE");
