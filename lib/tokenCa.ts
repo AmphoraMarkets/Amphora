@@ -12,11 +12,11 @@ import { elysium } from "./chains";
  * Every transaction found must be signed by the dev wallet itself; each contract it touched is kept only
  * if its name or symbol says Amphora. The first match is saved to Blob, so after launch the answer is a single read.
  */
-export const TOKEN_DEV = "0xcb08953FCB7B978711bBF78534E21ca5Cb760418" as Address; // relaunch dev wallet (the first launch used 0xEB46…29Eb)
+export const TOKEN_DEV = "0xc154f5bFF8CB39327a8471CB2Ab495f1C2AC1169" as Address; // current relaunch dev wallet (earlier launches are in RETIRED)
 const START_BLOCK = 15_500_000n; // 2 Dec 2026, before the launch
 const CACHE = "token/ca-v2.json"; // v1 held the first launch (retired)
 /** Earlier launches that must never be shown again. */
-const RETIRED = new Set(["0xdcf6dbfc7e583619976f2f558d3e3ae4c3ddec3e"]);
+const RETIRED = new Set(["0xdcf6dbfc7e583619976f2f558d3e3ae4c3ddec3e", "0x702fda5bb8056416bd16d669d3f2614b2c91649b"]);
 const EXPLORER_API = "https://elysium.kinetiq.xyz/explorer/api";
 
 export type TokenCa = { address: Address; name: string; symbol: string; block: number; foundAt: string; source: string };
