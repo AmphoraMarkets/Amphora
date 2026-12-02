@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { FEATURES, recordEvent, recordOpen, type Feature } from "@/lib/stats";
+import { addCandidate } from "@/lib/points";
 
 /** Anonymous usage event from the app (wallet connect or a confirmed transaction). */
 export async function POST(req: Request) {
@@ -14,5 +15,6 @@ export async function POST(req: Request) {
   const feature = (FEATURES as readonly string[]).includes(b.feature ?? "") ? (b.feature as Feature) : "other";
   const usd = typeof b.usd === "number" && Number.isFinite(b.usd) ? b.usd : undefined;
   after(() => recordEvent({ type: b.type as "connect" | "tx", address: b.address!, feature, usd }).catch(() => {}));
+  if (b.type === "connect") after(() => addCandidate(b.address!).catch(() => {}));
   return NextResponse.json({ ok: true });
 }
