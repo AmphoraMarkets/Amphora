@@ -292,6 +292,8 @@ const s = stream(["rates:HYPE/USDC", "wallet:0xYourWallet"], (m) => {
         ["AmphoraLiquidator", "Amphora's own Morpho liquidations", <><A href="https://hyperevmscan.io/address/0x524a479C40cDD4Eba9fD66EdCB4484E40065D617"><C>0x524a…D617</C></A></>],
         ["AmphoraRiskOracle", "Publishes safe LTV on Elysium", <><A href="https://elysium.kinetiq.xyz/explorer/address/0x0200E52eb881926e2E5182F61c9F1516a7F6eB16"><C>0x0200…eB16</C></A></>],
         ["Amphora USDC vault", "Amphora's own Morpho vault (MetaMorpho V1.1, deployed from Morpho's audited factory)", <><A href="https://hyperevmscan.io/address/0x50938b0AFAE5D23fDdC57332bBEFE6aA366f5E6E"><C>0x5093…5E6E</C></A></>],
+        ["AmphoraMorphoOracle", "Prices USOL for Amphora's USDC/USOL Morpho market from Hyperliquid's SOL oracle price (no owner)", <><A href="https://hyperevmscan.io/address/0x778E4908fbca9aB5C5219c8e89a372bD1E507415"><C>0x778E…7415</C></A></>],
+        ["Morpho market USDC / USOL · 62.5%", "Amphora's own isolated Morpho market (immutable, no admin)", <><A href="https://app.morpho.org/hyperevm/market/0x77dac3bb30f03174f64a8a67995bdd5e95d740603d43dda49c1084d18d6c16a0"><C>0x77da…16a0</C></A></>],
         ["AmphoraMarket", "Amphora's own lending pools", "After an independent review"]
       ]} />
       <P>Every contract above is verified on Sourcify and owned by Amphora&apos;s admin Safe (the vault&apos;s code is Morpho&apos;s own, verified through its factory). Source, tests and self-review notes are in the <A href="https://github.com/AmphoraMarkets/Amphora/tree/main/contracts">repository</A>; security model and reporting: <A href="/security">Security</A>.</P>

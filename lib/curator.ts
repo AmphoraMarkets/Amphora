@@ -142,7 +142,7 @@ export async function runCurator(opts: { client?: PublicClient; send?: boolean; 
     const capUnits = BigInt(Math.floor(r.capUsd)) * 1_000_000n;
     if (pend[1] > 0n && Number(pend[1]) <= now) { await write("acceptCap", [toParams(r.market.params)], `accept cap ${r.market.collateral.symbol}`); continue; }
     const diff = Number(capUnits) - Number(cfg[0]);
-    if (pend[1] === 0n && Math.abs(diff) > Number(cfg[0]) * 0.2 + 50_000e6) await write("submitCap", [toParams(r.market.params), capUnits], `${diff > 0 ? "propose" : "lower"} cap ${r.market.collateral.symbol} to $${Math.round(r.capUsd).toLocaleString("en-US")}`);
+    if (pend[1] === 0n && (Math.abs(diff) > Number(cfg[0]) * 0.2 + 5_000e6 || (cfg[0] === 0n && capUnits > 0n))) await write("submitCap", [toParams(r.market.params), capUnits], `${diff > 0 ? "propose" : "lower"} cap ${r.market.collateral.symbol} to $${Math.round(r.capUsd).toLocaleString("en-US")}`);
   }
   // 3. Supply queue: enabled policy markets, highest APY first.
   const enabled: Hex[] = [];

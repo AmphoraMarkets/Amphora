@@ -151,5 +151,17 @@
     "tx": "0xe39fb40a80a42e33a63e2477f9e5a362e52fd56bbb963400d853851b5896506f",
     "at": "2026-12-02T09:06:01.220Z",
     "verified": true
+  },
+  "AmphoraMorphoOracle": {
+    "address": "0x778E4908fbca9aB5C5219c8e89a372bD1E507415",
+    "args": [
+      "5",
+      "2",
+      "9",
+      "6"
+    ],
+    "tx": "0x3b7052ceb2b79f16713ee77993c009a6336834fde9a4b3cb48bb1001860e5f80",
+    "at": "2026-12-02T11:43:03.046Z",
+    "verified": true
   }
 }
