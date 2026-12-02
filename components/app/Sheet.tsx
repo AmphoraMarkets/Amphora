@@ -12,7 +12,7 @@ export function Sheet({ title, onClose, locked, children }: { title: string; onC
   if (!mounted) return null;
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => { if (e.target === e.currentTarget && !locked) onClose(); }}
-      style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(11,20,38,0.45)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
+      style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(11,20,38,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
       <div className="card rise" style={{ background: "var(--surface)", width: "100%", maxWidth: 480, display: "flex", flexDirection: "column", gap: 14, maxHeight: "88vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontSize: 18, fontWeight: 600 }}>{title}</div>

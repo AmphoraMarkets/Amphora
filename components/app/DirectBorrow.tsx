@@ -107,7 +107,7 @@ export default function DirectBorrow({ lenderId, collateral, borrow, collateralA
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={`Borrow on ${m.name}`} onClick={(e) => { if (e.target === e.currentTarget && !running) onClose(); }}
-      style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(11,20,38,0.45)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
+      style={{ position: "fixed", inset: 0, zIndex: 80, background: "rgba(11,20,38,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
       <div className="card rise" style={{ background: "var(--surface)", width: "100%", maxWidth: 480, marginBottom: "max(12px, env(safe-area-inset-bottom))", display: "flex", flexDirection: "column", gap: 14, maxHeight: "88vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontSize: 18, fontWeight: 600 }}>Borrow on {m.name}</div>

@@ -55,9 +55,7 @@ button { font-family: inherit; }
 .wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 clamp(20px, 4vw, 48px); }
 
 .glass {
-  background: linear-gradient(135deg, rgba(255,255,255,0.8), rgba(255,255,255,0.5));
-  backdrop-filter: blur(20px) saturate(1.6);
-  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  background: var(--surface, #fff);
   box-shadow: 0 14px 36px rgba(20,33,61,0.10), inset 0 0 0 1px rgba(255,255,255,0.9);
 }
 .card {
@@ -112,7 +110,8 @@ button { font-family: inherit; }
 @keyframes shimmer-x { to { transform: translateX(100%); } }
 .bub { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.95), rgba(201,243,239,.35) 60%, rgba(255,255,255,0)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.85); animation: bub 9s linear infinite; }
 /* Blurred once into its own layer, then only composited. */
-.blob { position: absolute; border-radius: 50%; filter: blur(40px); pointer-events: none; will-change: transform; transform: translateZ(0); contain: strict; }
+/* Decorative glow blobs are retired: plain surfaces read as deliberate, blurred shapes read as template. */
+.blob { display: none; }
 
 @media (max-width: 700px) { .hide-sm { display: none !important; } }
 @media (min-width: 701px) { .show-sm { display: none !important; } }
@@ -187,7 +186,7 @@ html[data-theme="dark"] .glass.float { background: rgba(17,26,33,0.96); }
 .app-side { position: fixed; inset: 0 auto 0 0; width: 236px; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); z-index: 30; }
 .app-main { min-width: 0; }
 @media (min-width: 1101px) { .app-main { margin-left: 236px; } }
-.app-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; min-height: 60px; background: rgba(var(--veil), 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.app-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; min-height: 60px; background: rgb(var(--veil)); border-bottom: 1px solid var(--line); }
 @media (min-width: 1101px) { .app-top { justify-content: flex-end; padding: 8px 24px; } }
 .app-content { max-width: 1120px; margin: 0 auto; padding: 22px 16px 80px; }
 @media (min-width: 701px) { .app-content { padding: 28px 28px 80px; } }
@@ -221,7 +220,7 @@ html[data-theme="dark"] { --code-bg: #0d151b; }
 @media (min-width: 1024px) { .docs-sm { display: none !important; } }
 @media (max-width: 1279px) { .docs-xl { display: none !important; } }
 .docs-root { min-height: 100vh; }
-.docs-top { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--line); background: rgba(var(--veil), 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.docs-top { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--line); background: rgb(var(--veil)); }
 .docs-chip { font-size: 12px; font-weight: 600; color: var(--aqua-deep); background: var(--ok-bg); border-radius: 6px; padding: 2px 8px; }
 .docs-tab { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 550; text-decoration: none; color: var(--muted); }
 .docs-tab:hover { color: var(--ink); background: var(--surface-2); }
@@ -373,7 +372,7 @@ html[data-theme="dark"] .lp { --dv-line: #2b4c55; --dv-glass-a: rgba(185,238,223
 .lp-live-logos > * + * { margin-left: -6px; box-shadow: 0 0 0 2px var(--pearl); border-radius: 50%; }
 
 /* ---------------------------------------------------------------- site nav with dropdowns */
-.sn { position: sticky; top: 0; z-index: 30; background: rgba(var(--veil), 0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.sn { position: sticky; top: 0; z-index: 30; background: rgb(var(--veil)); border-bottom: 1px solid var(--line); }
 .sn-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
 .sn-brand { display: flex; align-items: center; gap: 9px; text-decoration: none; }
 .sn-links { display: flex; align-items: center; gap: 2px; }
