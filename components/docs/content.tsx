@@ -291,9 +291,10 @@ const s = stream(["rates:HYPE/USDC", "wallet:0xYourWallet"], (m) => {
         ["AmphoraRateOrder", "Borrow limit orders", <><A href="https://hyperevmscan.io/address/0x1FA5Ffd68ff17dCeC49C5D5BdEa36BabdF2918EE"><C>0x1FA5…18EE</C></A></>],
         ["AmphoraLiquidator", "Amphora's own Morpho liquidations", <><A href="https://hyperevmscan.io/address/0x524a479C40cDD4Eba9fD66EdCB4484E40065D617"><C>0x524a…D617</C></A></>],
         ["AmphoraRiskOracle", "Publishes safe LTV on Elysium", <><A href="https://elysium.kinetiq.xyz/explorer/address/0x0200E52eb881926e2E5182F61c9F1516a7F6eB16"><C>0x0200…eB16</C></A></>],
+        ["Amphora USDC vault", "Amphora's own Morpho vault (MetaMorpho V1.1, deployed from Morpho's audited factory)", <><A href="https://hyperevmscan.io/address/0x50938b0AFAE5D23fDdC57332bBEFE6aA366f5E6E"><C>0x5093…5E6E</C></A></>],
         ["AmphoraMarket", "Amphora's own lending pools", "After an independent review"]
       ]} />
-      <P>Every contract above is verified on Sourcify and owned by Amphora&apos;s admin Safe. Source, tests and self-review notes are in the <A href="https://github.com/AmphoraMarkets/Amphora/tree/main/contracts">repository</A>; security model and reporting: <A href="/security">Security</A>.</P>
+      <P>Every contract above is verified on Sourcify and owned by Amphora&apos;s admin Safe (the vault&apos;s code is Morpho&apos;s own, verified through its factory). Source, tests and self-review notes are in the <A href="https://github.com/AmphoraMarkets/Amphora/tree/main/contracts">repository</A>; security model and reporting: <A href="/security">Security</A>.</P>
     </>)
   },
   {
