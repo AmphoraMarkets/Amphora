@@ -85,14 +85,32 @@ function DeltaNeutral() {
   );
 }
 
+/** Covered calls run on Rysk (HyperEVM). Until Rysk opens taker access to integrators, this hands off to Rysk's app. */
+function CoveredCall() {
+  return (
+    <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <Logo name="Rysk" size={28} /><span style={{ fontSize: 13, color: "var(--muted)" }}>Covered calls on Rysk, HyperEVM</span>
+      </div>
+      <div className="serif" style={{ fontSize: 20, lineHeight: 1.25 }}>Covered call on HYPE</div>
+      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "var(--ink-2)" }}>Lock HYPE (or kHYPE) until expiry and get the premium in stablecoins straight away. If HYPE ends above your strike, it is sold at the strike and you keep the premium; otherwise it comes back to you.</p>
+      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, lineHeight: 1.6, color: "var(--muted)" }}>
+        <li>Expiries on Fridays at 08:00 UTC, settled automatically</li>
+        <li>Fully collateralised: no margin calls, no liquidation</li>
+        <li>You give up gains above the strike for the premium</li>
+      </ul>
+      <a href="https://app.rysk.finance" target="_blank" rel="noopener noreferrer" className="btn btn-dark" style={{ minHeight: 46, fontSize: 15 }}>Sell a covered call on Rysk <Icon name="ext" size={15} /></a>
+      <span style={{ fontSize: 12, color: "var(--muted)" }}>Opens Rysk in a new tab. You sign there from the same wallet; Amphora never holds the HYPE.</span>
+    </div>
+  );
+}
+
 function Soon({ title, body }: { title: React.ReactNode; body: string }) {
-  const [on, setOn] = useState(false);
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <span className="pill pill-thin" style={{ alignSelf: "flex-start" }}>Coming soon</span>
       <div className="serif" style={{ fontSize: 20, lineHeight: 1.25 }}>{title}</div>
       <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "var(--ink-2)" }}>{body}</p>
-      <button onClick={() => setOn(!on)} className="btn btn-ghost" style={{ minHeight: 46, fontSize: 15 }}>{on ? "We’ll show it here first" : "Notify me"}</button>
     </div>
   );
 }
@@ -148,7 +166,7 @@ export default function Earn() {
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <StakeKhype />
-            <Soon title="Covered call HYPE" body="Sell calls against HYPE you hold and collect the premium upfront, routed through Derive." />
+            <CoveredCall />
             <Soon title="Principal protected" body="Supply USDC to an Amphora pool. Only the interest buys upside exposure, so the deposit stays intact." />
           </div>
         </div>

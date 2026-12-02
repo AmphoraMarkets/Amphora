@@ -13,6 +13,7 @@ const SRC: Record<string, string> = {
   ETH: "/logos/eth.svg",
   HyperEVM: "/logos/hyperevm.webp",
   Derive: "/logos/derive.webp",
+  Rysk: "/logos/rysk.svg",
   Pendle: "/logos/pendle.webp",
   Euler: "/logos/euler.webp",
   Elysium: "/logos/kinetiq.webp",
