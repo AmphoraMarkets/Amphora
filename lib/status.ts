@@ -1,8 +1,8 @@
 import { get, put } from "@vercel/blob";
 import { createPublicClient, http, type Address } from "viem";
-import { elysium, hyperEvm } from "./chains";
+import { elysium } from "./chains";
 import { readIndex } from "./borrowerIndex";
-import { reserveStatuses } from "./onchain";
+import { evm, reserveStatuses } from "./onchain";
 import { morphoVaults } from "./morphoApi";
 import { swapQuote } from "./swap";
 import { pendleMarkets } from "./pendle";
@@ -24,7 +24,8 @@ export type Check = { id: string; name: string; group: "Chains" | "Data" | "Rout
 export type Incident = { id: string; name: string; from: number; to?: number; detail: string };
 type State = { fails: Record<string, number>; open: Record<string, Incident>; history: Incident[] };
 
-const evm = createPublicClient({ chain: hyperEvm, transport: http(undefined, { timeout: 8000, retryCount: 1 }) });
+// HyperEVM checks use the same node list as the app and keepers (private RPC first, public nodes as fallback), so
+// the status page reports what users and keepers actually get, not the rate limits of the public node alone.
 const ely = createPublicClient({ chain: elysium, transport: http(undefined, { timeout: 8000, retryCount: 1 }) });
 const STATE = "status/v1.json";
 const beatPath = (job: string) => `status/beat-${job}.json`;
