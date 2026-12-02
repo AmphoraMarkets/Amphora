@@ -10,7 +10,7 @@ export function CopyCode({ text, style, className, dark = true }: { text: string
   return (
     <div style={{ position: "relative" }}>
       {/* One-line snippets (URLs, commands) wrap so the button never hides the end of the line on a phone. */}
-      <pre className={className} style={{ ...style, paddingRight: 100, ...(text.includes("\n") ? {} : { whiteSpace: "pre-wrap", overflowWrap: "anywhere" }) }}>{text}</pre>
+      <pre className={className} tabIndex={text.includes("\n") ? 0 : undefined} style={{ ...style, paddingRight: 100, ...(text.includes("\n") ? {} : { whiteSpace: "pre-wrap", overflowWrap: "anywhere" }) }}>{text}</pre>
       <button
         type="button"
         onClick={copy}

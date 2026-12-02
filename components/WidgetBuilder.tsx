@@ -8,7 +8,7 @@ export default function WidgetBuilder({ coins, site }: { coins: string[]; site: 
   const script = `<div data-amphora-coin="${coin}" data-theme="${theme}"></div>\n<script async src="${site}/widget.js"></script>`;
   const iframe = `<iframe src="${site}/embed/${coin}?theme=${theme}" title="Amphora safe LTV for ${coin}" style="border:0;width:100%;max-width:340px;height:178px;border-radius:18px" loading="lazy"></iframe>`;
   const copy = async (k: string, t: string) => { await navigator.clipboard.writeText(t); setCopied(k); setTimeout(() => setCopied(null), 1500); };
-  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 44, padding: "0 16px", borderRadius: 999, border: "1px solid var(--line)", background: on ? "var(--navy)" : "#fff", color: on ? "#fff" : "var(--ink)", fontWeight: 600, fontSize: 14, cursor: "pointer" });
+  const pill = (on: boolean): React.CSSProperties => ({ minHeight: 44, padding: "0 16px", borderRadius: 999, border: "1px solid var(--line)", background: on ? "var(--navy)" : "var(--surface)", color: on ? "var(--on-navy)" : "var(--ink)", fontWeight: 600, fontSize: 14, cursor: "pointer" });
   return (
     <div style={{ display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
       <div className="card" style={{ flex: "1 1 340px", display: "flex", flexDirection: "column", gap: 16 }}>

@@ -156,7 +156,7 @@ html[data-theme="dark"] .pill-thin { background: var(--warn-bg); color: var(--wa
 html[data-theme="dark"] .pill-none { background: var(--err-bg); color: var(--err-fg); }
 html[data-theme="dark"] .shim { background: #16212a; }
 html[data-theme="dark"] .shim::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.07), transparent); }
-html[data-theme="dark"] .blob { opacity: 0.25; }
+html[data-theme="dark"] .blob { display: none; }
 html[data-theme="dark"] .lift:hover { box-shadow: 0 18px 40px rgba(0,0,0,0.45); }
 html[data-theme="dark"] input, html[data-theme="dark"] select { color: var(--ink); }
 html[data-theme="dark"] select, html[data-theme="dark"] option { background: var(--surface); }
