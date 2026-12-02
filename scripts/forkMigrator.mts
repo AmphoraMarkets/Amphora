@@ -55,6 +55,17 @@ await send(wu, WHYPE, encodeFunctionData({ abi, functionName: "approve", args: [
 await send(wu, HL.pool, encodeFunctionData({ abi, functionName: "supply", args: [WHYPE, parseEther("200"), user, 0] }));
 const acct = await pub.readContract({ address: HL.pool, abi, functionName: "getUserAccountData", args: [user] });
 const borrow = BigInt(Math.floor((Number(acct[0]) / 1e8) * 0.35 * 1e6)); // 35% LTV: fits every target market
+// The target Morpho markets can be fully lent out on mainnet; on the fork, top each one up so the moves below have room.
+const supplyAbi = parseAbi(["function supply((address loanToken, address collateralToken, address oracle, address irm, uint256 lltv) marketParams, uint256 assets, uint256 shares, address onBehalf, bytes data) returns (uint256, uint256)"]);
+for (const m of [M_USDT0, M_USDC]) {
+  const k = await pub.readContract({ address: MORPHO, abi: morphoAbi, functionName: "market", args: [await mid(m)] });
+  const need = borrow * 3n;
+  if (k[0] - k[2] >= need) continue;
+  const holder = await as((await tokens(m.loanToken))[0]); // HyperLend's aToken holds plenty of the loan token
+  await send(holder, m.loanToken, encodeFunctionData({ abi, functionName: "approve", args: [MORPHO, need] }));
+  await send(holder, MORPHO, encodeFunctionData({ abi: supplyAbi, functionName: "supply", args: [m, need, 0n, holder.account.address, "0x"] }));
+  console.log(`seeded Morpho ${m.loanToken === USDT0 ? "USD₮0" : "USDC"} market with ${Number(need) / 1e6}`);
+}
 await send(wu, HL.pool, encodeFunctionData({ abi, functionName: "borrow", args: [USDC, borrow, 2n, 0, user] }));
 const [, , vUsdc] = await tokens(USDC);
 const [aWhype, , vUsdt] = await tokens(WHYPE).then(async (w) => [w[0], 0, (await tokens(USDT0))[2]] as const);
