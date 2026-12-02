@@ -1020,5 +1020,131 @@
   "impact": "Medium",
   "description": "AmphoraAutoYield._repayMorpho(address,uint256) (src/AmphoraAutoYield.sol#162-175) ignores return value by (repaid,None) = MORPHO.repay(m,0,sh,user,) (src/AmphoraAutoYield.sol#173)",
   "reviewed": "SLITHER.md"
+ },
+ {
+  "id": "21c80adaf077cfb313e102799905112f66b79ea00b55387634072435f95ff05d",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-174):\n\tExternal call allowing reentrancy:\n\t- TokenOps.approve(asset,ROUTER,0) (src/AmphoraYieldToHype.sol#159)\n\tBalance read before the call:\n\t- before = IWrappedHype(WHYPE).balanceOf(address(this)) (src/AmphoraYieldToHype.sol#155)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#161)\n\t\t- stale variable `got`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "2472c646ee9836205705d2fae87210a03cd07e7d06a1545840fc534806370c1f",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-174):\n\tExternal call allowing reentrancy:\n\t- burned = IVault4626(p.vault).withdraw(y,address(this),user) (src/AmphoraYieldToHype.sol#150)\n\tBalance read before the call:\n\t- y = harvestable(user) (src/AmphoraYieldToHype.sol#145)\n\tPossible stale balance used after the call in a condition:\n\t- require(bool,string)(burned > 0,nothing withdrawn) (src/AmphoraYieldToHype.sol#151)\n\t\t- stale variable `burned`\n\t- got < floor (src/AmphoraYieldToHype.sol#161)\n\t\t- stale variable `floor`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "3014fa7b9765c03397365a82a7fc20f0d803684a8df93be50760f8a3b40363de",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-174):\n\tExternal call allowing reentrancy:\n\t- TokenOps.approve(asset,ROUTER,0) (src/AmphoraYieldToHype.sol#159)\n\tBalance read before the call:\n\t- y = harvestable(user) (src/AmphoraYieldToHype.sol#145)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#161)\n\t\t- stale variable `floor`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "4c72dec4bb5144855b8d5c2caaedff62a87b2c0a7fb7c84bde0bfeba432a2d33",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-174):\n\tExternal call allowing reentrancy:\n\t- TokenOps.approve(asset,ROUTER,y) (src/AmphoraYieldToHype.sol#156)\n\tBalance read before the call:\n\t- before = IWrappedHype(WHYPE).balanceOf(address(this)) (src/AmphoraYieldToHype.sol#155)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#161)\n\t\t- stale variable `got`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "b9e225216ee800d66b4c8b499fbe9e6b760d75ea97d4475992238e5774ae749d",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-174):\n\tExternal call allowing reentrancy:\n\t- TokenOps.approve(asset,ROUTER,y) (src/AmphoraYieldToHype.sol#156)\n\tBalance read before the call:\n\t- y = harvestable(user) (src/AmphoraYieldToHype.sol#145)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#161)\n\t\t- stale variable `floor`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "ed1b1e6411337727cf4a918034752d927722dd2d0610be16c82c379c5aebd4aa",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-174):\n\tExternal call allowing reentrancy:\n\t- (ok,None) = ROUTER.call(route) (src/AmphoraYieldToHype.sol#157)\n\tBalance read before the call:\n\t- before = IWrappedHype(WHYPE).balanceOf(address(this)) (src/AmphoraYieldToHype.sol#155)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#161)\n\t\t- stale variable `got`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "ef6448ebe6d6b76071d764276140fa1801027be37c8071ec45a9bb1e2910ff4d",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-174):\n\tExternal call allowing reentrancy:\n\t- (ok,None) = ROUTER.call(route) (src/AmphoraYieldToHype.sol#157)\n\tBalance read before the call:\n\t- y = harvestable(user) (src/AmphoraYieldToHype.sol#145)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#161)\n\t\t- stale variable `floor`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "1bd416ef99409df5e42ddd6665306ba1e3ad811f1b1606baf07ffcf740711aab",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173):\n\tExternal call allowing reentrancy:\n\t- TokenOps.approve(asset,ROUTER,y) (src/AmphoraYieldToHype.sol#155)\n\tBalance read before the call:\n\t- before = IWrappedHype(WHYPE).balanceOf(address(this)) (src/AmphoraYieldToHype.sol#154)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#160)\n\t\t- stale variable `got`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "63d6605ff1d87028d2109c9e418ba224af7ba80649abe132371acb72a51e2dcb",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173):\n\tExternal call allowing reentrancy:\n\t- IVault4626(p.vault).withdraw(y,address(this),user) (src/AmphoraYieldToHype.sol#150)\n\tBalance read before the call:\n\t- y = harvestable(user) (src/AmphoraYieldToHype.sol#145)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#160)\n\t\t- stale variable `floor`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "8a88e9d122ae7e97faa429137fc4f928e88bdeb100558acdb777b74a773aeb1d",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173):\n\tExternal call allowing reentrancy:\n\t- (ok,None) = ROUTER.call(route) (src/AmphoraYieldToHype.sol#156)\n\tBalance read before the call:\n\t- before = IWrappedHype(WHYPE).balanceOf(address(this)) (src/AmphoraYieldToHype.sol#154)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#160)\n\t\t- stale variable `got`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "b86e2507f488144c93b3991334d67ea5dbb0ae88274969567af1d35c3735872b",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173):\n\tExternal call allowing reentrancy:\n\t- (ok,None) = ROUTER.call(route) (src/AmphoraYieldToHype.sol#156)\n\tBalance read before the call:\n\t- y = harvestable(user) (src/AmphoraYieldToHype.sol#145)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#160)\n\t\t- stale variable `floor`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "e3dc513159422c401b85639cfa3a1f31aa27f282a0874d2ba9f225fd0eb2f976",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173):\n\tExternal call allowing reentrancy:\n\t- TokenOps.approve(asset,ROUTER,0) (src/AmphoraYieldToHype.sol#158)\n\tBalance read before the call:\n\t- y = harvestable(user) (src/AmphoraYieldToHype.sol#145)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#160)\n\t\t- stale variable `floor`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "e960ff36a6858ce702b8f9e334258a0b4a0a05faf73eb54d607a3d3a41443512",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173):\n\tExternal call allowing reentrancy:\n\t- TokenOps.approve(asset,ROUTER,0) (src/AmphoraYieldToHype.sol#158)\n\tBalance read before the call:\n\t- before = IWrappedHype(WHYPE).balanceOf(address(this)) (src/AmphoraYieldToHype.sol#154)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#160)\n\t\t- stale variable `got`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "f2ef278e85d2ef5f091b82d3455fb304420418089ae3860cc5b60bebf2178c26",
+  "check": "reentrancy-balance",
+  "impact": "High",
+  "description": "Reentrancy in AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173):\n\tExternal call allowing reentrancy:\n\t- TokenOps.approve(asset,ROUTER,y) (src/AmphoraYieldToHype.sol#155)\n\tBalance read before the call:\n\t- y = harvestable(user) (src/AmphoraYieldToHype.sol#145)\n\tPossible stale balance used after the call in a condition:\n\t- got < floor (src/AmphoraYieldToHype.sol#160)\n\t\t- stale variable `floor`\n",
+  "reviewed": "Reviewed: harvest() holds the contract-wide transient-storage lock (nonReentrant) for the whole call; balances are read around the single router call by design, and the result is checked against the oracle floor."
+ },
+ {
+  "id": "b4a58fb48c844c768fefa057a764bd0607091b00cfc4bb891508ff57604443ac",
+  "check": "divide-before-multiply",
+  "impact": "Medium",
+  "description": "AmphoraYieldToHype.minHypeFor(uint256) (src/AmphoraYieldToHype.sol#129-133) performs a multiplication on the result of a division:\n\t- (assets * 1e36 / price) * (10_000 - MAX_SLIPPAGE_BPS) / 10_000 (src/AmphoraYieldToHype.sol#132)\n",
+  "reviewed": "Reviewed: minHypeFor floors to whole wei before the slippage factor; the effect is under 1 wei of HYPE."
+ },
+ {
+  "id": "709559019bfbf975be0a31550d658dae9cd8eafee416060f856f8a09b59f3a3a",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraYieldToHype.setPlan(address,uint256,uint256,uint64) (src/AmphoraYieldToHype.sol#103-113) uses a dangerous strict equality:\n\t- every < MIN_EVERY || baseline == 0 || baseline > type()(uint128).max || minHarvest > type()(uint128).max (src/AmphoraYieldToHype.sol#107)\n",
+  "reviewed": "Reviewed: zero checks on uints, not balance-equality assumptions."
+ },
+ {
+  "id": "a3bb2b492aa5968aa43963be8c81227ebfcaf80a30bb0311a493c9451f9f708b",
+  "check": "incorrect-equality",
+  "impact": "Medium",
+  "description": "AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173) uses a dangerous strict equality:\n\t- y == 0 || y < p.minHarvest (src/AmphoraYieldToHype.sol#146)\n",
+  "reviewed": "Reviewed: zero checks on uints, not balance-equality assumptions."
+ },
+ {
+  "id": "881a8bf56d4bb87dc65b892ddd00c140e95b3423e98a1975581516cb9dc47d14",
+  "check": "unused-return",
+  "impact": "Medium",
+  "description": "AmphoraYieldToHype.harvest(address,bytes,uint256) (src/AmphoraYieldToHype.sol#139-173) ignores return value by IVault4626(p.vault).withdraw(y,address(this),user) (src/AmphoraYieldToHype.sol#150)\n",
+  "reviewed": "Reviewed: the shares burned by the vault withdraw are not needed; the assets amount is fixed by the call."
  }
 ]
