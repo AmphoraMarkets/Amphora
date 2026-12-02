@@ -33,11 +33,15 @@ const ay = (await pub.waitForTransactionReceipt({ hash: await dw.deployContract(
 console.log("AmphoraAutoYield", ay);
 
 // From a V1 vault with deposit room into the best other USDC vault that still takes deposits and has liquidity.
-const vaults = (await morphoVaults()).filter((v) => v.asset.address.toLowerCase() === USDC.toLowerCase() && (v.liquidShare ?? 0) > 0.1 && v.roomUsd !== 0);
-const low = vaults.filter((v) => (v.roomUsd ?? 0) > 5_000).sort((a, b) => a.apy - b.apy)[0];
-const high = vaults.filter((v) => v.address !== low?.address && v.apy > (low?.apy ?? 0)).sort((a, b) => b.apy - a.apy)[0];
+// Only the source needs free liquidity (the move withdraws from it); the target only has to accept deposits.
+const vaults = (await morphoVaults()).filter((v) => v.asset.address.toLowerCase() === USDC.toLowerCase() && v.roomUsd !== 0);
+const low = vaults.filter((v) => (v.roomUsd ?? 0) > 5_000 && (v.liquidShare ?? 0) > 0.1).sort((a, b) => a.apy - b.apy)[0];
+// The keeper only moves into a vault with some free liquidity. Mainnet rates may not offer a better such vault today,
+// so the test picks the most liquid other vault and presents it to the keeper as the better one: this checks the move, not the market.
+const high = vaults.filter((v) => v.address !== low?.address && (v.liquidShare ?? 0) > 0.05).sort((a, b) => (b.liquidShare ?? 0) - (a.liquidShare ?? 0))[0];
+const ranked = vaults.map((v) => (v.address === high?.address ? { ...v, apy: Math.max(...vaults.map((x) => x.apy)) + 1 } : v));
 if (!low || !high) fail("need two USDC vaults");
-console.log("vaults", low.name, low.apy.toFixed(2) + "%", "→", high.name, high.apy.toFixed(2) + "%");
+console.log("vaults", low.name, low.apy.toFixed(2) + "%", "→", high.name, "(liquid share " + ((high.liquidShare ?? 0) * 100).toFixed(1) + "%)");
 
 const user = `0x${"5e5e".padEnd(32, "0")}${Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, "0")}` as Address;
 const wu = await as(user), whale = await as(MORPHO);
@@ -48,7 +52,7 @@ for (const v of [low, high]) await send(wu, v.address, encodeFunctionData({ abi,
 await send(wu, ay, encodeFunctionData({ abi: autoYieldAbi, functionName: "setVaults", args: [[low.address, high.address], true, 86_400n] }));
 
 const items = [{ user, asset: USDC, minGapPts: -100 }];
-const r1 = await runAutoYield({ client: pub, send: true, items, contract: ay, key: KEY, vaults });
+const r1 = await runAutoYield({ client: pub, send: true, items, contract: ay, key: KEY, vaults: ranked });
 console.log(JSON.stringify(r1.results ?? r1));
 const inHigh = await pub.readContract({ address: high.address, abi, functionName: "balanceOf", args: [user] });
 const val = await pub.readContract({ address: high.address, abi, functionName: "convertToAssets", args: [inHigh] });
@@ -63,7 +67,7 @@ await send(wu, MORPHO, encodeFunctionData({ abi: morphoAbi, functionName: "borro
 await send(wu, ay, encodeFunctionData({ abi: autoYieldAbi, functionName: "setRepayMorpho", args: [high.address, M, val - 5_000_000n, 1_000_000n, 86_400n] }));
 await test.increaseTime({ seconds: 86_401 }); await test.mine({ blocks: 1 });
 const before = (await pub.readContract({ address: MORPHO, abi: morphoAbi, functionName: "position", args: [MID, user] }))[1];
-const r2 = await runAutoYield({ client: pub, send: true, items, contract: ay, key: KEY, vaults });
+const r2 = await runAutoYield({ client: pub, send: true, items, contract: ay, key: KEY, vaults: ranked });
 console.log(JSON.stringify(r2.results ?? r2));
 const after = (await pub.readContract({ address: MORPHO, abi: morphoAbi, functionName: "position", args: [MID, user] }))[1];
 console.log("borrow shares", before.toString(), "→", after.toString());
