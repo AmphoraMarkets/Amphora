@@ -51,11 +51,8 @@ export function Logo({ name, size = 32 }: { name: string; size?: number }) {
   const key = logoKey(name);
   const src = key ? SRC[key] : undefined;
   if (name === "Amphora") {
-    return (
-      <span style={{ width: size, height: size, borderRadius: "50%", background: "linear-gradient(135deg,#22B39A,#8C82FF)", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: size * 0.42, fontWeight: 700, flexShrink: 0, boxShadow: "0 0 0 2px #fff" }} aria-hidden>
-        A
-      </span>
-    );
+    // The Strata mark on its dark tile (same file as the app icon).
+    return <Image src="/icons/icon-192.png" alt="Amphora logo" width={size} height={size} style={{ borderRadius: "50%", flexShrink: 0, boxShadow: "0 0 0 2px #fff", objectFit: "cover" }} />;
   }
   if (src) {
     return <Image src={src} unoptimized={src.endsWith(".svg")} alt={`${name} logo`} width={size} height={size} style={{ borderRadius: "50%", flexShrink: 0, boxShadow: "0 0 0 2px #fff", objectFit: "cover" }} />;
