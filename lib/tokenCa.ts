@@ -16,7 +16,7 @@ export const TOKEN_DEV = "0xc154f5bFF8CB39327a8471CB2Ab495f1C2AC1169" as Address
 const START_BLOCK = 15_500_000n; // 2 Dec 2026, before the launch
 const CACHE = "token/ca-v2.json"; // v1 held the first launch (retired)
 /** Earlier launches that must never be shown again. */
-const RETIRED = new Set(["0xdcf6dbfc7e583619976f2f558d3e3ae4c3ddec3e", "0x702fda5bb8056416bd16d669d3f2614b2c91649b"]);
+const RETIRED = new Set(["0xdcf6dbfc7e583619976f2f558d3e3ae4c3ddec3e", "0x702fda5bb8056416bd16d669d3f2614b2c91649b", "0xcc1eaf3bfa9e60f1accb05d68561394be1f0b112"]);
 const EXPLORER_API = "https://elysium.kinetiq.xyz/explorer/api";
 
 export type TokenCa = { address: Address; name: string; symbol: string; block: number; foundAt: string; source: string };
