@@ -12,7 +12,7 @@ import { elysium } from "./chains";
  * Every transaction found must be signed by the dev wallet itself; each contract it touched is kept only
  * if its name or symbol says Amphora. The first match is saved to Blob, so after launch the answer is a single read.
  */
-export const TOKEN_DEV = "0xc154f5bFF8CB39327a8471CB2Ab495f1C2AC1169" as Address; // current relaunch dev wallet (earlier launches are in RETIRED)
+export const TOKEN_DEV = "0xC71D418e70cf78Eff3c2FE2fe88B29F6433e5f65" as Address; // current relaunch dev wallet (earlier launches are in RETIRED)
 const START_BLOCK = 15_500_000n; // 2 Dec 2026, before the launch
 const CACHE = "token/ca-v2.json"; // v1 held the first launch (retired)
 /** Earlier launches that must never be shown again. */
